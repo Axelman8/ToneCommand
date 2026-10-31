@@ -94,8 +94,10 @@ CONFIRM and SEND: 481 edit-buffer writes, with all eight scene maps verified.
 The Controllers GUI also passed source roundtrips for Wah, Volume and Pitch;
 GUI scene selection passed independently.
 
-Axe-Edit independently compared 285 control readings across 49 block channels,
-all eight scene assignments and the three modifier source/scope/Auto Engage
-dialogs. A complete native read after closing the editor matched the state
+Axe-Edit independently compared 276 numeric/control displays across 49 block
+channels. Nine controller-owned controls were excluded from static-value
+comparison; their three modifier source/scope/Auto Engage dialogs were checked
+separately, along with all eight scene assignments. A complete native read
+after closing the editor matched the state
 before inspection. No Store, NAM/IR upload, global change or listening test
 was part of this acceptance. Physical MK1 acceptance remains separate.
