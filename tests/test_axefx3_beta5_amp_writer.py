@@ -11,7 +11,7 @@ from devices.axefx3.readonly_adapter import ReadOnlyRegistry
 from fm9.device import ReadOnly
 from tests.test_axefx3_amp_writer import AmpPorts
 from tests.test_axefx3_edit_routes import payload
-from tests.test_axefx3_firmware_identity import BETA5
+from tests.axefx3_beta5_identity import BETA5
 
 
 @pytest.fixture(autouse=True)

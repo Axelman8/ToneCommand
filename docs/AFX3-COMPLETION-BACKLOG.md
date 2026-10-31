@@ -1,5 +1,15 @@
 # Axe-Fx III completion backlog
 
+## Current continuation, 2026-10-31
+
+PR294 and295 have been merged upstream. Their older draft/pending descriptions
+below are historical. Source reconciliation through f7cb2db preserves the
+existing full fork and its hardware evidence, not a second MK1 application.
+The last official TC release remains1.6.2. The owner installed official33.01
+and Axe-Edit1.15.03; the new full identity and native state have been read.
+Official33.01 write acceptance, broader effects, scenes and controllers are
+in progress, not inherited from Beta5 merely because the bulk sizes match.
+
 ## Shared MK1/MK2 foundation, 2026-10-30
 
 One central chassis definition supplies capacity to the shared read-only

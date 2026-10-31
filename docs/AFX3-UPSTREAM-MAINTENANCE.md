@@ -20,7 +20,19 @@ certify untested firmware, controllers, NAM formats or upstream features.
 
 ## Repeatable update check
 
-### Current source reconciliation, 2026-10-30
+### Current source reconciliation, 2026-10-31
+
+The foundation is nowf7cb2db, including merged PR294 and295. The fork already
+contained their runtime behavior; reconciliation retains the full adapter and
+the explicit upstream read-only namespace. The independent upstream Beta5
+identity fixture is retained. The last official TC release is still1.6.2;
+this is main-branch integration, not a new release or broad firmware approval.
+
+The owner has installed official33.01 and Axe-Edit1.15.03. A fresh complete
+GET-only snapshot identifies the actual build independently from earlier
+33.00/Beta5 fingerprints. No new write is approved by this source update.
+
+### Historical source reconciliation, 2026-10-30
 
 The maintained foundation is7c6b59f, including the maintainer's merged289/290
 and shared security fix292. The full FX3 adapter/protocol and historical

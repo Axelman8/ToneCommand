@@ -13,7 +13,7 @@ from devices.axefx3 import readonly_protocol as p
 from devices.axefx3.readonly_adapter import AxeFxIII, ReadOnlyOutput
 from devices.axefx3.amp_writer import AmpEdit, AmpWriter, AmpReadbackError, _AmpOutput
 from devices.axefx3.beta5_amp_writer import Beta5AmpWriter
-from tests.test_axefx3_firmware_identity import BETA5
+from tests.axefx3_beta5_identity import BETA5
 from devices.axefx3.name_writer import MK2_FW33_IDENTITY
 from fm9.device import ReadOnly
 from fm9.safety import BrickGuardRefusal

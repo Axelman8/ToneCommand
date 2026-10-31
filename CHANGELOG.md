@@ -4,6 +4,10 @@ Notable changes to ToneCommand. Dates are UTC.
 
 ## Unreleased
 
+- Reconcile upstream main through f7cb2db, including merged PR294 and PR295,
+  retaining the full FX3 workspace, independent Beta5 identity fixture and
+  existing native acceptance records. Official FW33 write acceptance is separate.
+
 - Add an opt-in, exact-Beta5 minimal AMP/CAB workspace experiment: one scene,
   channel A, four fixed cells, reviewed AI model/cabinet choices, explicit IR1
   mix and conservative staging. Read back every step; consume failed reviews
@@ -759,6 +763,10 @@ Notable changes to ToneCommand. Dates are UTC.
   Windows account cannot create symlinks. All other OS errors still fail;
   the production path containment rule is unchanged.
 ### Added
+- Add a separate, explicitly opt-in Gain/Mid edit for the Axe-Fx III MK2 on
+  firmware 33.00 beta 5, pinned to its exact identity and limited to an
+  existing 59 Bassguy Bright on Amp 1, channel A. The FW33 writer, default
+  read-only behavior and Store restrictions are unchanged.
 - Add an explicitly opt-in, single Gain/Mid edit through the existing
   REVIEW/CONFIRM/SEND screens. The measured MK2 writer retains its exact
   firmware pin, shared-channel warning, explicit external-mute confirmation,
@@ -772,6 +780,8 @@ Notable changes to ToneCommand. Dates are UTC.
   live discovery, firmware/chassis promotion or account workflow is enabled.
 
 ### Fixed
+- Give every test its own pending-install cache, so a download left over by
+  one test module can no longer fail another depending on run order (#293).
 - The local server answers only to 127.0.0.1, localhost and ::1, and
   refuses a state-changing request from another site's page, so a web page
   cannot reach it through a name pointed at this machine (#291).
