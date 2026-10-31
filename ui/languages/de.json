@@ -1,11 +1,13 @@
 {
   "schema": 1,
   "catalog_version": "1.6.2-lang.2",
-  "catalog_sha256": "dc57ca64ebf72d91e1c28d491ab8ff2670725a5d995b42c7999d97374aeec522",
+  "catalog_sha256": "de9662bda21c2ef4534eb44537a5fc0e698ce4b38ebeb4b33f6fdf1714cfe3cb",
   "locale": "de",
   "name": "Deutsch",
   "coverage": "Core request, Settings and navigation labels; untranslated and protected text stays English.",
   "translations": {
+    "Current on the Fractal, unchanged until SEND: {{bindings}}": "Aktuell im Fractal, unverändert bis SEND: {{bindings}}",
+    "Choose each effect's source separately. External 1/2 are Fractal modifiers, not physical jacks or CC numbers. Volume/Pitch Auto Engage is Off. Existing bindings stay unchanged until SEND.": "Wähle die Quelle für jeden Effekt einzeln. External 1/2 sind Fractal-Modifier, keine physischen Anschlüsse oder CC-Nummern. Volume/Pitch Auto Engage ist Off. Bestehende Zuordnungen bleiben bis SEND unverändert.",
     "Volume expression source": "Expression-Quelle für Volume",
     "Pitch expression source": "Expression-Quelle für Pitch",
     "Keep existing / ask before a new binding": "Beibehalten / vor einer neuen Zuordnung fragen",

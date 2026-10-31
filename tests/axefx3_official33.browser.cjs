@@ -23,6 +23,7 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('n
    return route.fulfill({status:404,body:''});
   });
   await page.goto('http://tc.local/axefx3');await page.waitForFunction(()=>!busy&&state?.connected);
+  assert(!(await page.locator('#requestNext').innerText()).includes('Import an available cab'));
   await page.locator('#requestOptions').evaluate(e=>e.open=true);await page.selectOption('#scenes','8');
   await page.selectOption('#volumeSource','External 1');await page.selectOption('#pitchSource','External 2');
   await page.fill('#prompt','Create an eight-scene preset. Each voice serves two scenes. Wah on External 2.');

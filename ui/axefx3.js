@@ -9,7 +9,7 @@ for(const [target,label] of [['volume',tcText("Volume expression source")],['pit
   const wrapper=document.createElement('label');wrapper.textContent=label;
   const select=document.createElement('select');select.id=target+'Source';
   select.append(new Option(tcText("Keep existing / ask before a new binding"),''),new Option('External 1','External 1'),new Option('External 2','External 2'));
-  select.onchange=()=>{resetDialogue();invalidate();controls();};wrapper.append(select);expressionOptions.append(wrapper);expressionSelectors[target]=select;
+  select.onchange=()=>{resetDialogue();invalidate();controls();};wrapper.append(document.createTextNode(' '),select);expressionOptions.append(wrapper);expressionSelectors[target]=select;
 }
 const expressionHint=document.createElement('p');expressionHint.className='hint';expressionHint.textContent=tcText("Choose each effect's expression source yourself. These are Fractal modifier sources, not physical pedal jacks or MIDI CC numbers. Only verified sources are offered. Volume and Pitch use Auto Engage Off.");
 expressionOptions.append(expressionHint);el('requestOptions').append(expressionOptions);
@@ -185,7 +185,9 @@ function stage(index){
 function controls(){
   expressionOptions.hidden=!state?.official33_supported;
   for(const select of Object.values(expressionSelectors))select.disabled=busy||!state?.official33_supported||adjusting;
-  expressionCurrent.textContent=Object.entries(state?.expression_bindings||{}).map(([target,binding])=>`${target}: ${binding.source} / Auto Engage ${binding.auto_engage}`).join(' | ');
+  const currentBindings=Object.entries(state?.expression_bindings||{}).map(([target,binding])=>`${target}: ${binding.source}`).join(' | ');
+  expressionCurrent.textContent=currentBindings?tcText("Current on the Fractal, unchanged until SEND: {{bindings}}",{bindings:currentBindings}):'';
+  expressionHint.hidden=!!state?.official33_supported;
   historyControls();
   comparisonPanel.hidden=state?.audio_analysis_version!==2;
   for(const id of ['compareAudio','recordingFile','recordingStart','recordingLength'])el(id).disabled=busy;
@@ -241,7 +243,7 @@ function controls(){
     !state?.connected?tcText("Connect the Fractal first; nothing is sent automatically."):
     switchingDevice?tcText("Click OPEN FM9 to open the selected device interface."):
     state.route_problem?state.route_problem:
-    !fw33&&!state.cab_count?tcText("Import an available cab name list through CAB LIBRARY first."):
+    !fw33&&!state.beta5_core_supported&&!state.official33_supported&&!state.cab_count?tcText("Import an available cab name list through CAB LIBRARY first."):
     (serial||album)&&state.scene!==1?tcText("Select scene 1 in the scene strip first. This does not store unsaved preset changes."):
     adjusting?tcText("Select scenes and describe your listening feedback. The button creates a new proposal only."):
     chooseRoute&&!routeExploration?tcText("Start with your request and GENERATE PLAN. TC explores the routes, then asks for your choice."):
@@ -271,7 +273,8 @@ function controls(){
     tcText("The existing Auto Engage mode is preserved. A new binding uses the device default; check its behavior.");
   if(!fw33&&state?.multiscene_planning_supported)el('controllerHint').textContent+=tcText(" Up to eight scenes, with at most four different settings per block. Matching settings share channels; bypass and output level can distinguish rhythm and solo.");
   if(album&&state?.wah_planning_supported)el('controllerHint').textContent+=tcText(" Fast Pos can override scene bypass through pedal movement; Off uses scene-controlled bypass. Global CC mapping stays on your device.");
-  if(state?.official33_supported)el('controllerHint').textContent=tcText("Choose a source separately for each expression effect. Wah Fast Pos is restricted to its active scene channel; scenes without Wah use bypassed channel B. A blank source preserves a known existing binding or asks before creating one. Global pedal/CC mapping is unchanged.");
+  el('controllerHint').className=state?.official33_supported?'hint':'warning';
+  if(state?.official33_supported)el('controllerHint').textContent=tcText("Choose each effect's source separately. External 1/2 are Fractal modifiers, not physical jacks or CC numbers. Volume/Pitch Auto Engage is Off. Existing bindings stay unchanged until SEND.");
   if(fw33&&state?.firmware_migration?.wah_controller_workspace){
     el('controllerHint').textContent=el('controllerHint').textContent.replace(tcText("New controller bindings are not yet verified for this profile."),tcText("This NAM build route does not create new controller bindings."));
     el('controllerHint').textContent+=state?.wah_planning_supported&&album?tcText(" Wah 1/2 can also be bound separately through CONTROLLERS. Raising pitch is a different function."):tcText(" Wah 1/2 can be bound separately through CONTROLLERS. This build route does not create the binding itself.");

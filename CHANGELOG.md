@@ -9,6 +9,8 @@ Notable changes to ToneCommand. Dates are UTC.
   source and Wah Auto Engage choice; a source chosen for one effect does not
   authorize another effect. Preserve known existing bindings and associate
   clarification answers only with the controller target the user answered.
+  Show current bindings separately from unsubmitted choices and do not demand
+  a User cab import when the official route can use named Factory cabinets.
   No new modifier source, MIDI-CC mapping or native writer is enabled.
 
 - Add a separate exact official FW33.01 guitar workspace: up to eight scenes,

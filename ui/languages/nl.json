@@ -1,11 +1,13 @@
 {
   "schema": 1,
   "catalog_version": "1.6.2-lang.2",
-  "catalog_sha256": "dc57ca64ebf72d91e1c28d491ab8ff2670725a5d995b42c7999d97374aeec522",
+  "catalog_sha256": "de9662bda21c2ef4534eb44537a5fc0e698ce4b38ebeb4b33f6fdf1714cfe3cb",
   "locale": "nl",
   "name": "Nederlands",
   "coverage": "Core request, Settings and navigation labels; untranslated and protected text stays English.",
   "translations": {
+    "Current on the Fractal, unchanged until SEND: {{bindings}}": "Nu op de Fractal, ongewijzigd tot SEND: {{bindings}}",
+    "Choose each effect's source separately. External 1/2 are Fractal modifiers, not physical jacks or CC numbers. Volume/Pitch Auto Engage is Off. Existing bindings stay unchanged until SEND.": "Kies de bron afzonderlijk per effect. External 1/2 zijn Fractal-modifiers, geen fysieke aansluitingen of CC-nummers. Volume/Pitch Auto Engage is Off. Bestaande koppelingen blijven ongewijzigd tot SEND.",
     "Choose a source separately for each expression effect. Wah Fast Pos is restricted to its active scene channel; scenes without Wah use bypassed channel B. A blank source preserves a known existing binding or asks before creating one. Global pedal/CC mapping is unchanged.": "Kies de bron afzonderlijk voor elk expressie-effect. Wah Fast Pos geldt alleen voor het actieve scenekanaal; scenes zonder Wah gebruiken het gebypasste kanaal B. Een leeg bronveld behoudt een bekende bestaande koppeling of laat TC om een keuze vragen. De globale pedaal/CC-toewijzing blijft ongewijzigd.",
     "Volume expression source": "Expressiebron voor Volume",
     "Pitch expression source": "Expressiebron voor Pitch",

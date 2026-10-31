@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "catalog_version": "1.6.2-lang.2",
-  "catalog_sha256": "dc57ca64ebf72d91e1c28d491ab8ff2670725a5d995b42c7999d97374aeec522",
+  "catalog_sha256": "de9662bda21c2ef4534eb44537a5fc0e698ce4b38ebeb4b33f6fdf1714cfe3cb",
   "locale": "en",
   "name": "English",
   "translations": {
@@ -152,6 +152,7 @@
     "Choose after the route advice": "Choose after the route advice",
     "Choose an executable build route. No proposal has been made and nothing has been sent yet.": "Choose an executable build route. No proposal has been made and nothing has been sent yet.",
     "Choose each effect's expression source yourself. These are Fractal modifier sources, not physical pedal jacks or MIDI CC numbers. Only verified sources are offered. Volume and Pitch use Auto Engage Off.": "Choose each effect's expression source yourself. These are Fractal modifier sources, not physical pedal jacks or MIDI CC numbers. Only verified sources are offered. Volume and Pitch use Auto Engage Off.",
+    "Choose each effect's source separately. External 1/2 are Fractal modifiers, not physical jacks or CC numbers. Volume/Pitch Auto Engage is Off. Existing bindings stay unchanged until SEND.": "Choose each effect's source separately. External 1/2 are Fractal modifiers, not physical jacks or CC numbers. Volume/Pitch Auto Engage is Off. Existing bindings stay unchanged until SEND.",
     "Choose scenes and describe your listening feedback.": "Choose scenes and describe your listening feedback.",
     "Choose the language for menus and controls.": "Choose the language for menus and controls.",
     "Choose the scene count explicitly": "Choose the scene count explicitly",
@@ -189,6 +190,7 @@
     "Connection: {{v0}}": "Connection: {{v0}}",
     "Control": "Control",
     "Current NAM {{v0}} preserved": "Current NAM {{v0}} preserved",
+    "Current on the Fractal, unchanged until SEND: {{bindings}}": "Current on the Fractal, unchanged until SEND: {{bindings}}",
     "Current setup and test instructions": "Current setup and test instructions",
     "Curve": "Curve",
     "DANGER ZONE": "DANGER ZONE",
