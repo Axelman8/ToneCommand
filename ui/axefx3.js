@@ -209,14 +209,14 @@ function controls(){
   const fw33=state?.firmware==='33.00-beta.20261006';
   const awaitingRoute=chooseRoute&&!el('buildRoute').value&&!adjusting;
   const ampAvailable=awaitingRoute&&!!state?.album_build_supported;
-  const maxScenes=state?.beta5_core_supported?1:album||ampAvailable?Math.max(...albumCounts):serial?1:fw33?(state.route?.length?2:1):state?.multiscene_planning_supported?8:4;
+  const maxScenes=state?.official33_supported?8:state?.beta5_core_supported?1:album||ampAvailable?Math.max(...albumCounts):serial?1:fw33?(state.route?.length?2:1):state?.multiscene_planning_supported?8:4;
   for(const option of el('scenes').options)option.disabled=album||ampAvailable?!albumCounts.includes(Number(option.value)):Number(option.value)>maxScenes;
   if(intakeSceneCount===null){
     if((album||ampAvailable)&&!albumCounts.includes(Number(el('scenes').value)))el('scenes').value=String(albumCounts[0]);
     if(Number(el('scenes').value)>maxScenes)el('scenes').value=String(maxScenes);
   }
   el('requestOptionsSummary').textContent=tcText("DESIGN OPTIONS: {{v0}} SCENE(S), SOURCE AND CONTROLLERS", {v0:(el('scenes').value)});
-  el('generate').disabled=busy||el('deviceChoice').value!=='axefx3'||!state?.connected||!!state.route_problem||(!fw33&&!state.beta5_core_supported&&!state.cab_count);
+  el('generate').disabled=busy||el('deviceChoice').value!=='axefx3'||!state?.connected||!!state.route_problem||(!fw33&&!state.beta5_core_supported&&!state.official33_supported&&!state.cab_count);
   if((serial||album)&&state?.scene!==1)el('generate').disabled=true;
   const chosenRoute=routeExploration?.routes.find(r=>r.mode===el('buildRoute').value);
   if(chooseRoute&&!adjusting&&chosenRoute&&!chosenRoute.enabled)el('generate').disabled=true;
@@ -247,6 +247,7 @@ function controls(){
   el('wah').disabled=busy||!wahSupported||adjusting; if(!wahSupported)el('wah').value='';
   el('wahMode').disabled=busy||!wahSupported||adjusting||!el('wah').value;
   el('storePrepare').disabled=busy||!fw33||!state?.connected;
+  el('storePanel').hidden=!fw33;
   el('storeCommit').disabled=busy||!storePreview||!el('storeMute').checked||!el('storeFlash').checked;
   el('send').disabled=busy||currentStage!==3||el('deviceChoice').value!=='axefx3'||!proposal||!el('confirmed').checked||!el('muted').checked;
   stage(currentStage);
@@ -464,7 +465,12 @@ el('navigationSelect').onclick=()=>run(async()=>{
   el('navigationDialog').close();await refresh();note(tcText("{{v0}} selected and read back from the Fractal. Nothing stored.", {v0:(result.kind==='preset'?'Preset':'Scene')}));
 });
 for(const id of ['prompt','scenes','wah','wahMode'])el(id).addEventListener('input',invalidate);
-el('prompt').addEventListener('input',()=>{resetIntake();clearRouteExploration();controls();});
+el('prompt').addEventListener('input',()=>{
+  const explicitCount=intakeResolution.scene_count_override?Number(el('scenes').value):null;
+  resetIntake();
+  if(explicitCount!==null){intakeResolution.scene_count_override=true;intakeSceneCount=explicitCount;}
+  clearRouteExploration();controls();
+});
 el('scenes').addEventListener('change',()=>{resetDialogue();intakeResolution.scene_count_override=true;intakeSceneCount=Number(el('scenes').value);});
 el('audioFile').addEventListener('input',()=>{resetDialogue();clearRouteExploration();controls();});
 el('buildRoute').onchange=()=>{if(lastDialogueRoute&&lastDialogueRoute!==el('buildRoute').value)resetDialogue();lastDialogueRoute=el('buildRoute').value;
@@ -840,6 +846,25 @@ function showDesign(plan){
     const hint=document.createElement('p');hint.textContent=tcText("Design check, not listening evidence. ")+(plan.adjustment?tcText("Adjusted: {{v0}}. Protected: {{v1}}. The full design is reapplied with verification, not a minimal live patch.", {v0:(plan.adjustment.changed_scenes.join(', ')), v1:(plan.adjustment.preserved_scenes.join(', ')||tcText("none"))}):tcText("After SEND, check tone and balance at low physical volume."));intentPanel.append(hint);
   }
   const design=plan.design, controller=plan.controller;
+  if(plan.mode==='official33'){
+    el('toneChoice').textContent=`Official33.01 | ${design.voices.length} channel voice(s), ${design.scenes.length} scenes | AMP / CAB + configured effects`;
+    el('controllerChoice').textContent=design.controllers.length?design.controllers.map(c=>`${c.target}: ${c.source}, Auto Engage ${c.auto_engage}`).join(' | '):tcText('No new controller assignment. Global CC mapping unchanged.');
+    el('planWarnings').replaceChildren();for(const warning of plan.warnings||[]){const li=document.createElement('li');li.textContent=warning;el('planWarnings').append(li);}
+    el('sceneTable').hidden=false;el('sceneRows').replaceChildren();
+    for(const [index,scene] of design.scenes.entries()){
+      const v=design.voices[scene.voice],on=name=>scene.effects.includes(name),row=document.createElement('tr');
+      const extra=[`${plan.cab_choices[scene.voice].name} | IR1 only | Output A -18 dB`];
+      for(const name of ['drive','compressor','geq','peq','pitch','volume'])if(on(name))extra.push(`${name}: ${JSON.stringify(v[name])}`);
+      const values=[`${index+1}. ${scene.name} / ${'ABCD'[scene.voice]}`,
+        `${v.amp_model} | gain ${v.amp.gain} | EQ ${v.amp.bass}/${v.amp.mid}/${v.amp.treble} | master ${v.amp.master} | depth ${v.amp.depth} | presence ${v.amp.presence} | ${v.amp.level} dB`,
+        on('wah')?`Cry Babe | ${v.wah.frequency_min}-${v.wah.frequency_max} Hz`:tcText('Off'),
+        on('chorus')?`${v.chorus.rate_hz} Hz / depth ${v.chorus.depth}% / mix ${v.chorus.mix}%`:tcText('Off'),
+        on('delay')?`${v.delay.time_ms} ms / feedback ${v.delay.feedback}% / mix ${v.delay.mix}%`:tcText('Off'),
+        on('reverb')?`${v.reverb.time_s} s / mix ${v.reverb.mix}%`:tcText('Off'),extra.join('\n')];
+      for(const value of values){const td=document.createElement('td');td.textContent=value;row.append(td);}el('sceneRows').append(row);
+    }
+    return;
+  }
   if(plan.mode==='beta5-core'){
     el('toneChoice').textContent=`Amp: ${design.amp_model} | IR1: ${plan.cab_choices[0].name} (${plan.cab_choices[0].position})`;
     el('controllerChoice').textContent=tcText("One AMP/CAB scene, channel A. No effects, controllers or NAM.");
@@ -949,7 +974,7 @@ el('generate').onclick=()=>run(async()=>{
     ...(state.scene_contract_supported?{scene_contract:el('buildRoute').value==='amp'&&Number(el('scenes').value)>1&&!adjusting}:{}),
     nam_query:el('namWithRequest').checked?(el('namQuery').value||null):null,
     ...(adjusting?{refine_token:refineContext.token,adjust_scenes:adjustTargets}:{}),
-    ...(state.request_intake_supported?{resolution:intakeResolution}:{}),
+    ...(state.request_intake_supported||state.official33_supported?{resolution:intakeResolution}:{}),
     ...dialoguePayload(),
     ...(state.nam_selection_supported&&(!state.route_options_supported||el('buildRoute').value==='nam')?{nam_slot:captureSlot.value?Number(captureSlot.value):null}:{}),
     ...(state.source_support?.rig_reader?{source_kind:sourceKind.value,rig_mode:rigMode.value}:{})});

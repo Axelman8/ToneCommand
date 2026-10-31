@@ -1,6 +1,8 @@
 """Explicit human navigation, separate from AI actions and automatic reload."""
 import secrets
 import time
+from copy import deepcopy
+from dataclasses import replace
 
 import mido
 from fastapi import HTTPException
@@ -12,7 +14,8 @@ from .controller_review import digest
 
 
 def supported(dev):
-    return dev.reg.firmware in ('32.06',fw33_profile.KEY)
+    from . import official33_build
+    return dev.reg.firmware in ('32.06',fw33_profile.KEY) or official33_build.supported(dev)
 
 
 def snapshot(dev):
@@ -53,6 +56,22 @@ def switch_preset(dev,number,source,*,external_audio_muted,confirm_discard_edits
 
 def switch_scene(dev,number,source,*,external_audio_muted):
     if type(number) is not int or number not in range(1,9):raise ValueError('Scene must be 1..8.')
+    from . import official33_build,official33_controls
+    if official33_build.supported(dev):
+        if external_audio_muted is not True:raise PermissionError('Confirm external mute')
+        before=snapshot(dev)
+        if before['preset']!=source:raise ValueError('Navigation source changed')
+        frame=official33_controls.scene_frame(number);dev.guard.check(frame[5])
+        dev.outp.send(mido.Message('sysex',data=frame[1:-1]))
+        for _ in range(8):
+            time.sleep(.15);after=snapshot(dev)
+            if after['scene']!=number:continue
+            old={b.effect_id:b for b in before['blocks']};new={b.effect_id:b for b in after['blocks']}
+            if set(old)!=set(new):raise RuntimeError('Scene recall changed inventory; no retry')
+            wanted=deepcopy(before);wanted['scene']=number
+            wanted['blocks']=[replace(b,channel=new[b.effect_id].channel,bypassed=new[b.effect_id].bypassed) for b in before['blocks']]
+            if wanted==after:return number
+        raise RuntimeError('Scene recall not independently preserved; no retry or rollback')
     frame=protocol.envelope(0x0c,[number-1])
     with dev.edit_session(external_audio_muted=external_audio_muted,expected_preset=source[0]):
         dev._navigation_frame_permit=tuple(frame)

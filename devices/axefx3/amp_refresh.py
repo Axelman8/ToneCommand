@@ -43,7 +43,10 @@ def refresh(reg):
     active=amp_inventory.roster(reg.firmware)
     if reg.firmware==fw33_profile.KEY and active!=MODELS:
         raise ValueError('The TC model list changed on disk. Restart TC with the verified update; refresh does not change active AI choices.')
-    usable=reg.firmware==fw33_profile.KEY and getattr(reg,'hardware_variant',None)=='mk2'
+    from . import firmware_identity,official33_controls
+    official=(reg.firmware==firmware_identity.RELEASE3301_KEY and official33_controls.RELEASED
+              and getattr(reg,'hardware_variant',None) in ('mk1','mk2'))
+    usable=official or (reg.firmware==fw33_profile.KEY and getattr(reg,'hardware_variant',None)=='mk2')
     result=dict(inventory=amp_inventory.report(reg) if usable else None,
         firmware=reg.firmware,hardware_written=False,permissions_changed=False,
         live_list_fetched=False,source_count=None,source_file=None,

@@ -100,7 +100,8 @@ class AxeFxIII:
                     or (fn in (0x0A, 0x0B) and len(payload) == 3 and payload[2] == 127)
                     or (fn == 1 and len(payload) == 6 and payload[:2] == [0x10, 0]
                         and (shared.decode14(payload[4], payload[5]) != 0
-                             or (self.reg.firmware in SUPPORTED_FIRMWARE and
+                             or ((self.reg.firmware in SUPPORTED_FIRMWARE
+                                  or self.reg.firmware=='33.01.20261031') and
                                  shared.decode14(payload[2],payload[3]) in protocol.NUMERIC_ZERO_EFFECTS)))
                     or frame == grid.reframe(shared.build_request_grid_layout()))
         if not readonly:

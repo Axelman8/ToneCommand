@@ -17,6 +17,7 @@ from . import cab_inventory,cab_mix,design_history,cab_metadata
 from . import audio_measurements, request_intake, design_dialogue,wah_voicing,scene_contract
 from .audio_measurements import Measurements
 from . import beta5_core, beta5_core_plan
+from . import official33_build,official33_plan
 from .readonly_adapter import is_readonly_device
 
 AnnotatedSceneNumber = Annotated[StrictInt, Field(ge=1,le=8)]
@@ -104,6 +105,7 @@ class ResumeDesign(BaseModel):
 def register(app, host):
     reviews, planning_lock = tone_review.Reviews(), threading.Lock()
     core_reviews = beta5_core.Reviews()
+    official_reviews = official33_build.Reviews()
     conversations = design_dialogue.Sessions()
     workspace = runtime.identity()
 
@@ -156,6 +158,32 @@ def register(app, host):
                 runtime_error=fw33.runtime_write_error(dev)
                 if runtime_error:policy={**policy,'write_supported':False}
                 nam_profile_missing = dev.reg.firmware == fw33_profile.KEY and policy['variant'] != 'mk2'
+                if official33_build.supported(dev):
+                    try:now=official33_build.snapshot(dev)
+                    except ValueError as exc:
+                        current=navigation.snapshot(dev)
+                        return dict(connected=True,workspace=workspace,firmware=dev.reg.firmware,
+                            profile=policy,audio_analysis_version=2,official33_supported=True,
+                            navigation_supported=True,amp_refresh_supported=True,
+                            preset=current['preset'][0],name=current['preset'][1],scene=current['scene'],
+                            scene_names=current['scene_names'],request_scene_limit=8,
+                            cab_count=len(dev.reg.cab_catalog.names),route=[],route_blocks=[],
+                            route_problem=str(exc),warning='Existing preset is read-only for this bounded builder. Select an empty test preset explicitly; nothing will be cleared.')
+                    try:
+                        official33_build.prepare_base(now)
+                        problem='Reconnect after uncertain execution; do not retry automatically.' if dev in official_reviews.uncertain or official33_build.uncertain(dev) else None
+                    except ValueError as exc:problem=str(exc)
+                    return dict(connected=True,workspace=workspace,firmware=dev.reg.firmware,
+                        profile={**policy,'bounded_write_supported':True},audio_analysis_version=2,
+                        official33_supported=True,ai_clarification_supported=True,amp_refresh_supported=True,
+                        navigation_supported=navigation.supported(dev),amp_inventory=amp_inventory.report(dev.reg),
+                        preset=now['preset'][0],name=now['preset'][1],scene=now['scene'],
+                        cab_count=len(dev.reg.cab_catalog.names),route_problem=problem,
+                        route=list(official33_plan.LABELS) if now['grid']==official33_build.c.grid(True) else [],
+                        route_blocks=[dict(label=official33_plan.LABELS[i],channel='ABCD'[next(b['channel'] for b in now['status'] if b['effect_id']==eid)],
+                            bypassed=next(b['bypassed'] for b in now['status'] if b['effect_id']==eid)) for i,eid in enumerate(official33_plan.NODES)] if now['grid']==official33_build.c.grid(True) else [],
+                        scene_names=now['scenes'],request_scene_limit=8,
+                        warning='Official33.01 bounded AMP/CAB route: up to8 scenes, four voices, configured guitar effects and External controllers. Edit buffer only; no NAM, Dyna-Cabs, Store or automatic Undo.')
                 if beta5_core.supported(dev):
                     now=beta5_core.snapshot(dev)
                     try:
@@ -230,6 +258,7 @@ def register(app, host):
             dev = selected()
             reviews.clear()
             core_reviews.clear()
+            official_reviews.clear()
             return dict(profile=profile.apply(dev.reg, body.variant), hardware_written=False)
 
     @app.post('/api/axefx3/search')
@@ -348,25 +377,35 @@ def register(app, host):
             if acquired:host._settings_lock.release()
             planning_lock.release()
 
-    def build_core(body):
+    def build_core(body,official=False):
+        engine=official33_build if official else beta5_core
+        grammar=official33_plan if official else beta5_core_plan
+        pending_reviews=official_reviews if official else core_reviews
         if not planning_lock.acquire(blocking=False):
             raise HTTPException(409,'Another plan is being prepared')
         acquired=False
         try:
             with host._lock:
                 editable();dev=selected()
-                core_reviews.clear();reviews.clear()
-                if dev in core_reviews.uncertain:
+                core_reviews.clear();official_reviews.clear();reviews.clear()
+                if dev in pending_reviews.uncertain or (official and official33_build.uncertain(dev)):
                     raise ValueError('Reconnect and inspect after uncertain execution; no new AI call or write retry')
-                if (body.scenes!=1 or body.mode not in ('auto','amp') or body.wah_source
-                        or body.nam_slot is not None or body.nam_query or body.refine_token or body.source_kind!='tone'):
+                if (not official and (body.scenes!=1 or body.mode not in ('auto','amp') or body.wah_source
+                        or body.nam_slot is not None or body.nam_query or body.refine_token or body.source_kind!='tone')):
                     raise ValueError('This bounded Beta5 experiment supports one AMP/CAB scene only; no controllers, NAM, rig translation or refinement')
-                initial=beta5_core.snapshot(dev);beta5_core.prepare_base(initial)
+                if official and (body.mode not in ('auto','amp') or body.nam_slot is not None
+                        or body.nam_query or body.refine_token or body.source_kind!='tone'):
+                    raise ValueError('This official route supports AMP/CAB, effects, up to8 scenes and External controllers; not NAM, rig translation or refinement')
+                if official:
+                    counts=request_intake.scene_counts(body.prompt)
+                    if len(counts)==1 and 1<=counts[0]<=8 and not body.resolution.scene_count_override:
+                        body=body.model_copy(update=dict(scenes=counts[0]))
+                initial=engine.snapshot(dev);engine.prepare_base(initial)
                 if initial['preset'][0]!=body.expected_preset:raise ValueError('Target changed; regenerate')
-                intake=dict(ready=True,scenes=1,questions=[],message='One-scene Beta5 core')
+                intake=dict(ready=True,scenes=body.scenes,questions=[],message='Bounded official guitar route' if official else 'One-scene Beta5 core')
                 binding=dict(request=body.model_dump(exclude={'dialogue_token','answers'}),
-                    variant=initial['variant'],firmware=initial['firmware'],catalogs=initial['catalogs'])
-                turn=conversations.begin(body.dialogue_token,body.answers,binding,dev,'amp','plan',beta5_core.digest(initial))
+                    variant=initial['variant'],firmware=initial['firmware'],catalogs=initial.get('catalogs',sorted((b,o,n) for (b,o),n in dev.reg.cab_catalog.names.items())))
+                turn=conversations.begin(body.dialogue_token,body.answers,binding,dev,'amp','plan',engine.digest(initial))
             acquired=host._settings_lock.acquire(blocking=False)
             if not acquired:raise HTTPException(423,'AI settings are in use')
             ai_settings.apply_to_env()
@@ -374,21 +413,33 @@ def register(app, host):
                 raise ValueError('Choose one explicit AI backend; no automatic or paid fallback')
             def validate(raw):
                 proposal,question=design_dialogue.unwrap(raw)
-                return dict(ai_question=question) if question else beta5_core_plan.compile_design(dev.reg,proposal)
-            shape=design_dialogue.schema(beta5_core_plan.Design.model_json_schema())
+                if question:return dict(ai_question=question)
+                compiled=grammar.compile_design(dev.reg,proposal)
+                if official and len(compiled['scenes'])!=body.scenes:
+                    raise ValueError('Provide the requested scene count or ask a clarification; do not omit scenes')
+                if official:
+                    import re
+                    explicit=body.prompt+' '+str(body.wah_source or '')+' '+' '.join(a.text for a in body.answers)
+                    sources={'External '+x for x in re.findall(r'\bexternal\s*([12])\b',explicit,re.I)}
+                    if any(v['source'] not in sources for v in compiled['design']['controllers']):
+                        raise ValueError('Ask which External source to use; do not guess a controller')
+                return compiled
+            shape=design_dialogue.schema(grammar.Design.model_json_schema())
             context=design_dialogue.context(turn)
+            if official:
+                context+='\nRequired scene count: '+str(body.scenes)+'. Explicit controller form choice: '+str(body.wah_source or 'none')+'. Auto Engage form choice: '+str(body.wah_auto_engage or 'not selected')
             if body.audio_reference:
                 context+='\nUser supplied local measurements, not hearing or an isolated guitar: '+body.audio_reference.model_dump_json()
             result=planner.plan(body.prompt+context,json.dumps(dict(preset=initial['preset'],scene=1,route=initial['grid'])),
-                beta5_core_plan.reference(dev.reg),system=beta5_core_plan.SYSTEM+'\n'+design_dialogue.SYSTEM,
+                grammar.reference(dev.reg),system=grammar.SYSTEM+'\n'+design_dialogue.SYSTEM,
                 shape=json.dumps(shape),schema=shape,validate=validate)
             with host._lock:
                 editable()
-                if selected() is not dev or beta5_core.snapshot(dev)!=initial:
+                if selected() is not dev or engine.digest(engine.snapshot(dev))!=engine.digest(initial):
                     raise ValueError('Device changed while planning; nothing sent')
                 if result.get('ai_question'):
                     return design_dialogue.response(intake,result['ai_question'],conversations.finish(turn,result['ai_question']))
-                prepared=core_reviews.prepare(dev,result,initial)
+                prepared=pending_reviews.prepare(dev,result,initial)
                 prepared.update(conversations.finish(turn))
                 prepared.update({k:result[k] for k in ('backend','model') if k in result})
                 return prepared
@@ -414,6 +465,8 @@ def register(app, host):
         with host._lock:
             ctx=host.device_context()
             core_mode=ctx.kind=='axefx3' and ctx.adapter is not None and beta5_core.supported(ctx.adapter)
+            official_mode=ctx.kind=='axefx3' and ctx.adapter is not None and official33_build.supported(ctx.adapter)
+        if official_mode:return build_core(body,official=True)
         if core_mode:return build_core(body)
         if not planning_lock.acquire(blocking=False):
             raise HTTPException(409,'A text plan is already being prepared; no second AI call started.')
@@ -651,6 +704,7 @@ def register(app, host):
         with host._lock:
             reviews.clear()
             core_reviews.clear()
+            official_reviews.clear()
             return dict(ok=True)
 
     @app.get('/api/axefx3/history')
@@ -673,11 +727,16 @@ def register(app, host):
         with host._lock:
             editable()
             try:
+                if official_reviews.owns(body.token):
+                    return official_reviews.send(selected(),**body.model_dump())
                 if core_reviews.owns(body.token):
                     return core_reviews.send(selected(),**body.model_dump())
                 return reviews.send(selected(),**body.model_dump())
             except (ValueError,RuntimeError,OSError,KeyError) as exc:
                 raise HTTPException(409,str(exc)) from exc
 
-    navigation.register(app,host,reviews,planning_lock,editable,selected)
+    def clear_pending_navigation():
+        reviews.clear();core_reviews.clear();official_reviews.clear()
+    from types import SimpleNamespace
+    navigation.register(app,host,SimpleNamespace(clear=clear_pending_navigation),planning_lock,editable,selected)
     return reviews

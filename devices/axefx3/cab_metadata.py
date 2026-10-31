@@ -14,7 +14,10 @@ def path_for(reg):
     override=os.environ.get('TONECOMMAND_AXEFX3_STATE_DIR','').strip()
     if os.environ.get('TONECOMMAND_SIM')=='1' and not override:return None
     root=Path(override) if override else Path.home()/'.tonecommand'/'axefx3'
-    build = 'fw33' if reg.firmware == fw33_profile.KEY else 'fw33-beta5-20261026'
+    build = {fw33_profile.KEY:'fw33','33.00-beta5.20261026':'fw33-beta5-20261026',
+             '33.00.20261030':'fw33-release-20261030',
+             '33.01.20261031':'fw3301-release-20261031'}.get(reg.firmware)
+    if build is None:return None
     return root/f'cab-names-{build}-{variant}.json'
 
 

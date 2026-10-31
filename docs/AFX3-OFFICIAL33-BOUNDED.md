@@ -1,0 +1,101 @@
+# Official FW33.01 guitar workspace
+
+This unofficial workspace has its own exact release profile. It does not alias
+official firmware to a beta or enable the generic FM9 executor. The current
+qualified identity is `33.01.20261031`; another build remains read-only until
+its own verification. Windows x64, Python 3.12 and the mido backend are required
+for the native bounded writer. Select MK1 or MK2 explicitly.
+
+## Request, review, confirm, send
+
+Select an empty preset and scene 1, enter a text request, choose 1-8 scenes and
+any desired External controller sources, then generate a proposal. The selected
+AI can ask a clarification; answering it does not authorize transmission.
+Review each voice, scene assignment, effect setting and cabinet before confirming
+the destination and external audio mute. SEND changes the edit buffer only.
+There is no automatic Store, Undo, failed-write retry or preset reload.
+
+The route is deliberately bounded, first instances only:
+
+```text
+Input > Wah > Drive > Compressor > Amp > Cab > Chorus > Delay > Reverb
+      > Graphic EQ > Parametric EQ > Pitch > Volume/Pan > Output
+```
+
+Unused effects are present but bypassed. TC accepts an empty grid or this exact
+connected route, not an arbitrary existing graph. Other presets stay visible
+for read-only inspection and explicit navigation; TC never clears them to fit.
+Free routing, additional instances, Send/Return and feedback loops are outside
+this writer. This is not a claim that every Fractal effect or parameter is enabled.
+
+## Voices and effects
+
+- Up to four channel voices A-D, reused explicitly across up to eight scenes.
+  Scenes sharing a voice share its settings. The review compares programmed
+  differences; it does not claim audible contrast or an exact recording match.
+- All 336 catalogued amplifier models; gain, bass, mid, treble, master, depth,
+  presence and level. A metadata refresh reads the matching editor cache and
+  never grants new write permissions.
+- Legacy Cab IR1 selection from named Factory or imported User cab lists.
+  IR2-4 are explicitly muted. Importing names does not upload IR audio.
+- Fixed, measured effect models: Cry Babe, T808 Mod, Modern VCA Compressor,
+  Analog Stereo Chorus, Digital Mono Delay, Small Room Reverb, 10 Band Variable
+  Q GEQ, PEQ with measured band types, Advanced Whammy and Volume.
+- Explicit drive, compressor, chorus, delay, reverb, EQ, pitch and volume
+  settings. Delay and chorus Tempo NONE are verified before absolute timing.
+  Compressor automatic makeup and timing modes are explicitly OFF.
+
+Wah, Volume and Pitch can bind to an explicitly chosen External 1 or 2.
+TC preserves the measured native curve and does not change global MIDI-CC
+mapping. Volume and Pitch have Auto Engage OFF. Wah Fast Pos uses shared
+channel A voicing, modifier scope A and bypassed B for scenes without wah.
+An unknown/custom modifier curve blocks rebuilding rather than being erased.
+The separate Controllers screen can review an existing supported target's
+source/Auto Engage without rebuilding the preset.
+
+## Safety and verification
+
+External muting is a user acknowledgement, not an automatic audio limiter.
+Output is staged at -18 dB, amp levels no higher than -12 dB, delay feedback
+at most 35 percent, and effects have conservative parameter bounds. TC stages
+channels/models bypassed, compares complete observed state after each write,
+checks device-formatted scalar displays where measured and verifies all scene
+maps. Discrete flags, bank/slot indices and semitones require exact equality;
+one-LSB rounding tolerance applies only to continuous normalized values.
+Uncertain writes stop the build and consume its permission. Partial edits can
+remain; keep audio muted, inspect and reconnect. Never automatically resend.
+
+Readback does not prove safe physical loudness, physical pedal direction,
+pitch tracking or musical similarity. Audition separately at low physical level.
+
+## Chassis and remaining boundaries
+
+MK1 and MK2 share this control grammar, but physical MK1 acceptance remains an
+external tester responsibility; the owner's native tests use MK2. MK1 has 512
+presets, 128 NAM slots and loses User Cab 2 in NAM-era firmware. MK2 has 1024
+presets, 256 dedicated NAM slots and retains both User cab banks. Custom
+persistent FullRes storage is 0 on MK1 and 64 on MK2. These facts do not grant
+memory-writing permissions.
+
+NAM installation/selection, Dyna-Cabs, FullRes selection, arbitrary routing,
+additional effect models, automatic listening refinement and permanent Store
+are not enabled by this release profile. Existing older-profile acceptance
+records remain preserved; they are not proof of a new firmware operation.
+Official33.00 identification is read-only, not a write alias for 33.01.
+The new global Digital Output Level is not modified by TC.
+
+## Functional acceptance on 31 October 2026
+
+The owner's MK2 with official FW33.01 and Axe-Edit III 1.15.03 passed native
+component tests, including all 336 amplifier ordinals, scalar controls,
+cabinet banks and eight scene recalls. A separate actual selected-AI/browser
+test built four amplifier voices and eight scenes through normal REVIEW,
+CONFIRM and SEND: 481 edit-buffer writes, with all eight scene maps verified.
+The Controllers GUI also passed source roundtrips for Wah, Volume and Pitch;
+GUI scene selection passed independently.
+
+Axe-Edit independently compared 285 control readings across 49 block channels,
+all eight scene assignments and the three modifier source/scope/Auto Engage
+dialogs. A complete native read after closing the editor matched the state
+before inspection. No Store, NAM/IR upload, global change or listening test
+was part of this acceptance. Physical MK1 acceptance remains separate.

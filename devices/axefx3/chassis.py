@@ -10,7 +10,8 @@ from types import MappingProxyType
 CONTROL_FAMILY = 'axe-fx-iii'
 MODEL_BYTE = 0x10
 # Name-list layouts, not selector encodings or firmware write aliases.
-MODERN_CAB_FIRMWARE = frozenset({'33.00-beta.20261006', '33.00-beta5.20261026'})
+MODERN_CAB_FIRMWARE = frozenset({'33.00-beta.20261006', '33.00-beta5.20261026',
+                               '33.00.20261030', '33.01.20261031'})
 
 
 @dataclass(frozen=True)
@@ -20,12 +21,13 @@ class Chassis:
     persistent_fullres: int
     retains_user2_with_nam: bool
     control_family: str = CONTROL_FAMILY
+    nam_slots: int = 0
 
 
 CHASSIS = MappingProxyType({
-    'mk1': Chassis('mk1', 512, 0, False),
-    'mk2': Chassis('mk2', 1024, 64, True),
-    'turbo': Chassis('turbo', 1024, 64, True),
+    'mk1': Chassis('mk1', 512, 0, False, nam_slots=128),
+    'mk2': Chassis('mk2', 1024, 64, True, nam_slots=256),
+    'turbo': Chassis('turbo', 1024, 64, True, nam_slots=256),
 })
 UNKNOWN = Chassis(None, 512, 0, False)
 PRESET_COUNTS = MappingProxyType({key: value.presets for key, value in CHASSIS.items()})

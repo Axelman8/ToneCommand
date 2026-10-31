@@ -30,6 +30,15 @@ invariant this codebase is organised around.
 
 ## Layers, in dependency order
 
+The separate exact official33.01 bounded workspace is described in
+`docs/AFX3-OFFICIAL33-BOUNDED.md`. `official33_plan` validates musical intent,
+`official33_controls` and `official33_ops` encode only measured typed operations,
+`official33_state` reads complete state and `official33_build` owns consumed,
+state-bound reviews and per-write preservation checks. Controller-only reviews
+use `official33_controllers`; navigation remains an explicit human operation.
+This does not populate the generic registry parameter table, change the FM9
+executor, grant Store or promote a beta profile. `server.py` remains 8,918 lines.
+
 Experimental AFX3 work is isolated in `devices/axefx3`; the `/controllers`
 workspace explicitly connects its own device context for reviewed Wah/Volume
 bindings. `/axefx3` adds bounded text designs compiled by `planning.py`, with

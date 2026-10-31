@@ -10,6 +10,12 @@ from . import fw33_profile
 
 
 def roster(firmware):
+    from . import firmware_identity,official33_controls
+    if firmware==firmware_identity.RELEASE3301_KEY and official33_controls.RELEASED:
+        # Current33p1 metadata names/ordinals were compared byte-for-byte and
+        # every ordinal replayed independently. Reuse facts, not an old writer.
+        from . import amp_catalog
+        return amp_catalog.roster(amp_catalog.FIRMWARE)
     if firmware != fw33_profile.KEY:
         return {}
     data=json.loads(files('devices.axefx3').joinpath('data','fw33_amp_models.json').read_text(encoding='utf-8'))
@@ -38,5 +44,5 @@ def report(reg):
         models=[dict(ordinal=k,name=v) for k,v in names.items()],
         source='Bundled exact-firmware Axe-Edit definition names/IDs, not a live device enumeration',
         live_list_fetched=False,
-        selection_scope='Reviewed FW33/MK2 Amp1 A-D build only',
+        selection_scope='Reviewed first Amp1 A-D route; exact build proof required',
         generic_setter_enabled=False)

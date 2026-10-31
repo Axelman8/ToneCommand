@@ -21,6 +21,8 @@ def digest(value):
 
 def inspect(dev):
     """No connection, selection, modifier allocation or SET is performed."""
+    from . import official33_build,official33_controllers
+    if official33_build.supported(dev):return official33_controllers.inspect(dev)
     with dev._lock:
         preset, scene = dev.current_preset(), dev.current_scene()
         blocks = dev.status_dump()
@@ -73,8 +75,11 @@ class Reviews:
     def __init__(self, clock=time.monotonic):
         self.clock = clock
         self.pending = None
+        from .official33_controllers import Reviews as OfficialReviews
+        self.official=OfficialReviews(clock=clock)
 
     def clear(self):
+        self.official.clear()
         if self.pending and self.pending.get('pitch_writer'):
             self.pending['pitch_writer'].pending=None
         self.pending = None
@@ -82,6 +87,8 @@ class Reviews:
     def prepare(self, dev, request):
         self.clear()
         request = dict(request)
+        from . import official33_build
+        if official33_build.supported(dev):return self.official.prepare(dev,request)
         with dev._lock:
             if request.get('effect_id')==110:
                 if set(request)-{'effect_id','source','auto_engage'} or request.get('auto_engage') not in (None,'Off'):
@@ -114,6 +121,8 @@ class Reviews:
                 new_binding=slot is None, stored=False)
 
     def send(self, dev, token, *, external_audio_muted, target_confirmed):
+        if self.official.owns(token):
+            return self.official.send(dev,token,external_audio_muted=external_audio_muted,target_confirmed=target_confirmed)
         if external_audio_muted is not True or target_confirmed is not True:
             raise PermissionError("Confirm target and external audio mute before sending.")
         pending = self.pending

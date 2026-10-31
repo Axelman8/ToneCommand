@@ -24,6 +24,7 @@ def memory_policy(firmware, variant=None):
                 control_family=chassis.control_family,
                 preset_count=chassis.presets,
                 persistent_fullres_slots=chassis.persistent_fullres,
+                nam_slots=0 if old else chassis.nam_slots,
                 user2_cabs=user2, nam_storage='user2' if variant == 'mk1' and not old else
                 'separate' if variant == 'mk2' and not old else 'unverified',
                 nam_writes=firmware == fw33_profile.KEY and variant == 'mk2',

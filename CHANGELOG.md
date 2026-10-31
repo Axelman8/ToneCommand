@@ -4,6 +4,23 @@ Notable changes to ToneCommand. Dates are UTC.
 
 ## Unreleased
 
+- Add a separate exact official FW33.01 guitar workspace: up to eight scenes,
+  four AMP/CAB voices, all 336 catalogued amp models, named Legacy IR1 choices
+  and configured Wah, Drive, Compressor, Chorus, Delay, Reverb, GEQ, PEQ,
+  Advanced Whammy and Volume. Review External1/2 bindings explicitly; isolate
+  Wah Auto Engage from inactive scenes and preserve global CC mapping. Keep
+  full-state/readback checks, quiet staging, one-use consent and a shared
+  uncertain-connection latch. No generic writer, NAM, Dyna-Cab, arbitrary graph,
+  Store or automatic Undo is enabled. See `docs/AFX3-OFFICIAL33-BOUNDED.md`.
+- Preserve an explicitly selected scene count while editing the request and
+  pass that choice to the official workspace. Existing noncanonical presets
+  remain connected for read-only inspection/navigation, not automatic clearing.
+- Require exact equality for discrete compressor modes, pitch semitones and
+  cabinet bank/slot/mute values; reserve one-LSB tolerance for continuous knobs.
+  Read device-formatted numeric displays after measured scalar setters.
+- Correct official33 NAM capacity facts: MK1 128 slots using User Cab2 memory,
+  MK2 256 dedicated slots. Capacity is not memory-write authorization.
+
 - Recognize the independently observed official33.00/33.01 replies without
   approving writes. Parse nonzero minor versions in local editor metadata and
   select the matching release cache instead of an older beta97 file. Keep all
