@@ -10,6 +10,10 @@ from . import fw33_profile, protocol
 
 BETA5_KEY = '33.00-beta5.20261026'
 BETA5_IDENTITY_SHA256 = '15e9277d25e2180599d6d8a9d1fda73373ee592cdc0ce8682a1f7c007b67a616'
+RELEASE3300_KEY = '33.00.20261030'
+RELEASE3300_IDENTITY_SHA256 = '946a6b36256826887d72b6f5e3263996bab058cdf8144479762e5136115799a3'
+RELEASE3301_KEY = '33.01.20261031'
+RELEASE3301_IDENTITY_SHA256 = '5cb7d1d51cfd96ce65058e10f33e2e3c9722d57ff0b3c41b07ee7b63d05fb2d7'
 
 
 def parse_response(reply):
@@ -28,6 +32,8 @@ def identify(reply):
     previous = fw33_profile.identity_key(reply)
     if previous is not None:
         return previous
-    if hashlib.sha256(bytes(reply)).hexdigest() == BETA5_IDENTITY_SHA256:
-        return BETA5_KEY
-    return None
+    return {
+        BETA5_IDENTITY_SHA256: BETA5_KEY,
+        RELEASE3300_IDENTITY_SHA256: RELEASE3300_KEY,
+        RELEASE3301_IDENTITY_SHA256: RELEASE3301_KEY,
+    }.get(hashlib.sha256(bytes(reply)).hexdigest())

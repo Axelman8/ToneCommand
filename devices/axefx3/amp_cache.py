@@ -47,7 +47,8 @@ def amp_names(data):
     """Consume declared records to EOF, with no scan/resync or executable input."""
     if not 46<len(data)<=MAX_BYTES:raise CacheError('Invalid editor metadata size')
     if (not 1<=struct.unpack_from('<I',data)[0]<=65535
-            or data[4:42]!=bytes(4)+struct.pack('<I',4)+bytes(30)):
+            or struct.unpack_from('<I',data,4)[0]>65535
+            or data[8:42]!=struct.pack('<I',4)+bytes(30)):
         raise CacheError('Unknown Gen-3 metadata header')
     reader=Reader(data);sections=set();models=None
     while reader.pos<len(data):

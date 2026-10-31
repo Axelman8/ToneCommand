@@ -26,6 +26,18 @@ def latest_cache():
     return max(candidates,key=lambda item:item[0])[1] if candidates else None
 
 
+def cache_for_firmware(firmware):
+    """Release caches must not lose to numerically higher old beta97 files."""
+    from .firmware_identity import RELEASE3300_KEY, RELEASE3301_KEY
+    builds={RELEASE3300_KEY:(33,0),RELEASE3301_KEY:(33,1)}
+    if firmware not in builds:return latest_cache()
+    root=cache_directory()
+    if root is None or not root.is_dir():return None
+    major,minor=builds[firmware]
+    path=root/f'effectDefinitions_10_{major}p{minor}.cache'
+    return path if path.is_file() and not path.is_symlink() else None
+
+
 def refresh(reg):
     from .album_planning import MODELS
     active=amp_inventory.roster(reg.firmware)
@@ -40,7 +52,7 @@ def refresh(reg):
     if not usable:
         result.update(status='verification_required',message='This firmware/chassis is not released for model writes. Refresh only compares local model names; it releases no capability automatically.')
     try:
-        path=latest_cache()
+        path=cache_for_firmware(reg.firmware)
         if path is None:return result
         with path.open(mode='rb') as stream:data=stream.read(amp_cache.MAX_BYTES+1)
         names=amp_cache.amp_names(data)

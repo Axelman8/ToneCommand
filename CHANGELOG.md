@@ -4,6 +4,11 @@ Notable changes to ToneCommand. Dates are UTC.
 
 ## Unreleased
 
+- Recognize the independently observed official33.00/33.01 replies without
+  approving writes. Parse nonzero minor versions in local editor metadata and
+  select the matching release cache instead of an older beta97 file. Keep all
+  firmware-operation, MK1 and memory-write restrictions separate.
+
 - Reconcile upstream main through f7cb2db, including merged PR294 and PR295,
   retaining the full FX3 workspace, independent Beta5 identity fixture and
   existing native acceptance records. Official FW33 write acceptance is separate.
