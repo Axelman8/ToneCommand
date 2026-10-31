@@ -1,11 +1,16 @@
 {
   "schema": 1,
   "catalog_version": "1.6.2-lang.2",
-  "catalog_sha256": "e91bb87ada84441b37fc93f5a5a4d695e03ebc46173ce50f7e8aed62c1ac0aa6",
+  "catalog_sha256": "dc57ca64ebf72d91e1c28d491ab8ff2670725a5d995b42c7999d97374aeec522",
   "locale": "de",
   "name": "Deutsch",
   "coverage": "Core request, Settings and navigation labels; untranslated and protected text stays English.",
   "translations": {
+    "Volume expression source": "Expression-Quelle für Volume",
+    "Pitch expression source": "Expression-Quelle für Pitch",
+    "Keep existing / ask before a new binding": "Beibehalten / vor einer neuen Zuordnung fragen",
+    "Choose each effect's expression source yourself. These are Fractal modifier sources, not physical pedal jacks or MIDI CC numbers. Only verified sources are offered. Volume and Pitch use Auto Engage Off.": "Wähle die Expression-Quelle für jeden Effekt selbst. Dies sind Fractal-Modifierquellen, keine physischen Pedalanschlüsse oder MIDI-CC-Nummern. Nur geprüfte Quellen werden angeboten. Volume und Pitch verwenden Auto Engage Off.",
+    "Choose a source separately for each expression effect. Wah Fast Pos is restricted to its active scene channel; scenes without Wah use bypassed channel B. A blank source preserves a known existing binding or asks before creating one. Global pedal/CC mapping is unchanged.": "Wähle die Quelle für jeden Expression-Effekt einzeln. Wah Fast Pos gilt nur für seinen aktiven Szenenkanal; Szenen ohne Wah verwenden den umgangenen Kanal B. Ein leeres Quellenfeld behält eine bekannte bestehende Zuordnung bei oder lässt TC nachfragen. Die globale Pedal/CC-Zuordnung bleibt unverändert.",
     "One AMP/CAB scene, channel A. No effects, controllers or NAM.": "Eine AMP/CAB-Szene, Kanal A. Keine Effekte, Controller oder NAM.",
     "Send Pitch setup": "Pitch-Einrichtung senden",
     "Pitch setup read back and confirmed": "Pitch-Einstellungen ausgelesen und bestätigt",

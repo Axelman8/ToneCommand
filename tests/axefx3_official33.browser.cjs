@@ -24,10 +24,12 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('n
   });
   await page.goto('http://tc.local/axefx3');await page.waitForFunction(()=>!busy&&state?.connected);
   await page.locator('#requestOptions').evaluate(e=>e.open=true);await page.selectOption('#scenes','8');
+  await page.selectOption('#volumeSource','External 1');await page.selectOption('#pitchSource','External 2');
   await page.fill('#prompt','Create an eight-scene preset. Each voice serves two scenes. Wah on External 2.');
   assert(await page.evaluate(()=>intakeResolution.scene_count_override&&intakeSceneCount===8));
   await page.click('#engage');await page.waitForFunction(()=>!busy&&currentStage===1);
   assert.equal(plans.length,1);assert.equal(plans[0].scenes,8);assert.equal(plans[0].resolution.scene_count_override,true);
+  assert.equal(plans[0].volume_source,'External 1');assert.equal(plans[0].pitch_source,'External 2');
   assert.equal(await page.locator('#sceneRows tr').count(),8);assert.match(await page.locator('#controllerChoice').innerText(),/External 2/);
   assert(await page.locator('#storePanel').isHidden());
   assert.equal(sends.length,0);await page.click('#reviewbtn');await page.click('#toconfirm');

@@ -3,6 +3,17 @@ const tcText=(key,values={})=>window.TCLanguage?.t(key,values)??key.replace(/\{\
 const viewIds={planPanel:'pane-plan',review:'pane-review',confirmPanel:'pane-confirm',result:'pane-send',generate:'engage',toReview:'reviewbtn',toConfirm:'toconfirm',send:'apply'};
 const el=id=>document.getElementById(viewIds[id]||id);
 let state=null, proposal=null, busy=false;
+const expressionSelectors={};
+const expressionOptions=document.createElement('div');expressionOptions.id='expressionOptions';expressionOptions.className='formbar';expressionOptions.hidden=true;
+for(const [target,label] of [['volume',tcText("Volume expression source")],['pitch',tcText("Pitch expression source")]]){
+  const wrapper=document.createElement('label');wrapper.textContent=label;
+  const select=document.createElement('select');select.id=target+'Source';
+  select.append(new Option(tcText("Keep existing / ask before a new binding"),''),new Option('External 1','External 1'),new Option('External 2','External 2'));
+  select.onchange=()=>{resetDialogue();invalidate();controls();};wrapper.append(select);expressionOptions.append(wrapper);expressionSelectors[target]=select;
+}
+const expressionHint=document.createElement('p');expressionHint.className='hint';expressionHint.textContent=tcText("Choose each effect's expression source yourself. These are Fractal modifier sources, not physical pedal jacks or MIDI CC numbers. Only verified sources are offered. Volume and Pitch use Auto Engage Off.");
+expressionOptions.append(expressionHint);el('requestOptions').append(expressionOptions);
+const expressionCurrent=document.createElement('p');expressionCurrent.className='hint';expressionOptions.append(expressionCurrent);
 function renderDeviceChoices(info, connected=!!state?.connected) {
   const detected = new Set((Array.isArray(info?.detected) ? info.detected : []).map(device => device?.kind));
   if (connected) detected.add('axefx3');
@@ -172,6 +183,9 @@ function stage(index){
   el('navHelp').textContent=[tcText("Tell TC what you want."),tcText("Proposal only; nothing sent yet."),tcText("Review all changes."),tcText("Confirm the target and external audio muting."),tcText("Transmission result.")][index];
 }
 function controls(){
+  expressionOptions.hidden=!state?.official33_supported;
+  for(const select of Object.values(expressionSelectors))select.disabled=busy||!state?.official33_supported||adjusting;
+  expressionCurrent.textContent=Object.entries(state?.expression_bindings||{}).map(([target,binding])=>`${target}: ${binding.source} / Auto Engage ${binding.auto_engage}`).join(' | ');
   historyControls();
   comparisonPanel.hidden=state?.audio_analysis_version!==2;
   for(const id of ['compareAudio','recordingFile','recordingStart','recordingLength'])el(id).disabled=busy;
@@ -257,6 +271,7 @@ function controls(){
     tcText("The existing Auto Engage mode is preserved. A new binding uses the device default; check its behavior.");
   if(!fw33&&state?.multiscene_planning_supported)el('controllerHint').textContent+=tcText(" Up to eight scenes, with at most four different settings per block. Matching settings share channels; bypass and output level can distinguish rhythm and solo.");
   if(album&&state?.wah_planning_supported)el('controllerHint').textContent+=tcText(" Fast Pos can override scene bypass through pedal movement; Off uses scene-controlled bypass. Global CC mapping stays on your device.");
+  if(state?.official33_supported)el('controllerHint').textContent=tcText("Choose a source separately for each expression effect. Wah Fast Pos is restricted to its active scene channel; scenes without Wah use bypassed channel B. A blank source preserves a known existing binding or asks before creating one. Global pedal/CC mapping is unchanged.");
   if(fw33&&state?.firmware_migration?.wah_controller_workspace){
     el('controllerHint').textContent=el('controllerHint').textContent.replace(tcText("New controller bindings are not yet verified for this profile."),tcText("This NAM build route does not create new controller bindings."));
     el('controllerHint').textContent+=state?.wah_planning_supported&&album?tcText(" Wah 1/2 can also be bound separately through CONTROLLERS. Raising pitch is a different function."):tcText(" Wah 1/2 can be bound separately through CONTROLLERS. This build route does not create the binding itself.");
@@ -970,6 +985,7 @@ el('generate').onclick=()=>run(async()=>{
   audioReference=sourceKind.value==='rig'?null:await analyseRequestAudio();
   proposal=await api('plan',{prompt:el('prompt').value,expected_preset:state.preset,scenes:Number(el('scenes').value),wah_source:el('wah').value||null,
     wah_auto_engage:el('wah').value?(el('wahMode').value||null):null,audio_reference:audioReference,
+    ...(state.official33_supported?{volume_source:expressionSelectors.volume.value||null,pitch_source:expressionSelectors.pitch.value||null}:{}),
     ...(state.route_options_supported?{mode:el('buildRoute').value}:{}),
     ...(state.scene_contract_supported?{scene_contract:el('buildRoute').value==='amp'&&Number(el('scenes').value)>1&&!adjusting}:{}),
     nam_query:el('namWithRequest').checked?(el('namQuery').value||null):null,

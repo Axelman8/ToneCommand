@@ -18,6 +18,7 @@ from . import audio_measurements, request_intake, design_dialogue,wah_voicing,sc
 from .audio_measurements import Measurements
 from . import beta5_core, beta5_core_plan
 from . import official33_build,official33_plan
+from . import expression_choices
 from .readonly_adapter import is_readonly_device
 
 AnnotatedSceneNumber = Annotated[StrictInt, Field(ge=1,le=8)]
@@ -30,6 +31,8 @@ class Request(BaseModel):
     scenes: StrictInt = Field(ge=1,le=8)
     wah_source: Literal['External 1','External 2'] | None = None
     wah_auto_engage: Literal['Off','Fast Pos'] | None = 'Fast Pos'
+    volume_source: Literal['External 1','External 2'] | None = None
+    pitch_source: Literal['External 1','External 2'] | None = None
     audio_reference: Measurements | None = None
     nam_query: str | None = Field(default=None, min_length=1, max_length=250)
     mode: Literal['auto','amp','nam','serial'] = 'auto'
@@ -176,6 +179,7 @@ def register(app, host):
                     return dict(connected=True,workspace=workspace,firmware=dev.reg.firmware,
                         profile={**policy,'bounded_write_supported':True},audio_analysis_version=2,
                         official33_supported=True,ai_clarification_supported=True,amp_refresh_supported=True,
+                        expression_bindings=expression_choices.existing(now),
                         navigation_supported=navigation.supported(dev),amp_inventory=amp_inventory.report(dev.reg),
                         preset=now['preset'][0],name=now['preset'][1],scene=now['scene'],
                         cab_count=len(dev.reg.cab_catalog.names),route_problem=problem,
@@ -390,7 +394,7 @@ def register(app, host):
                 core_reviews.clear();official_reviews.clear();reviews.clear()
                 if dev in pending_reviews.uncertain or (official and official33_build.uncertain(dev)):
                     raise ValueError('Reconnect and inspect after uncertain execution; no new AI call or write retry')
-                if (not official and (body.scenes!=1 or body.mode not in ('auto','amp') or body.wah_source
+                if (not official and (body.scenes!=1 or body.mode not in ('auto','amp') or body.wah_source or body.volume_source or body.pitch_source
                         or body.nam_slot is not None or body.nam_query or body.refine_token or body.source_kind!='tone')):
                     raise ValueError('This bounded Beta5 experiment supports one AMP/CAB scene only; no controllers, NAM, rig translation or refinement')
                 if official and (body.mode not in ('auto','amp') or body.nam_slot is not None
@@ -418,16 +422,16 @@ def register(app, host):
                 if official and len(compiled['scenes'])!=body.scenes:
                     raise ValueError('Provide the requested scene count or ask a clarification; do not omit scenes')
                 if official:
-                    import re
-                    explicit=body.prompt+' '+str(body.wah_source or '')+' '+' '.join(a.text for a in body.answers)
-                    sources={'External '+x for x in re.findall(r'\bexternal\s*([12])\b',explicit,re.I)}
-                    if any(v['source'] not in sources for v in compiled['design']['controllers']):
-                        raise ValueError('Ask which External source to use; do not guess a controller')
+                    choices=dict(wah=body.wah_source,volume=body.volume_source,pitch=body.pitch_source)
+                    explicit=body.prompt+' '+' '.join(a.text for a in body.answers)
+                    expression_choices.validate(compiled['design'],choices,explicit,initial,
+                        body.wah_auto_engage if body.wah_source else None,turn['history'])
                 return compiled
             shape=design_dialogue.schema(grammar.Design.model_json_schema())
             context=design_dialogue.context(turn)
             if official:
                 context+='\nRequired scene count: '+str(body.scenes)+'. Explicit controller form choice: '+str(body.wah_source or 'none')+'. Auto Engage form choice: '+str(body.wah_auto_engage or 'not selected')
+                context+=expression_choices.context(dict(wah=body.wah_source,volume=body.volume_source,pitch=body.pitch_source),initial)
             if body.audio_reference:
                 context+='\nUser supplied local measurements, not hearing or an isolated guitar: '+body.audio_reference.model_dump_json()
             result=planner.plan(body.prompt+context,json.dumps(dict(preset=initial['preset'],scene=1,route=initial['grid'])),
@@ -468,6 +472,8 @@ def register(app, host):
             official_mode=ctx.kind=='axefx3' and ctx.adapter is not None and official33_build.supported(ctx.adapter)
         if official_mode:return build_core(body,official=True)
         if core_mode:return build_core(body)
+        if body.volume_source or body.pitch_source:
+            raise HTTPException(409,'Volume/Pitch expression choices in a new design require the verified official33.01 route. Other controller workflows are unchanged.')
         if not planning_lock.acquire(blocking=False):
             raise HTTPException(409,'A text plan is already being prepared; no second AI call started.')
         acquired = False

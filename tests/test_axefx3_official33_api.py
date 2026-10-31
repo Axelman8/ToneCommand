@@ -103,6 +103,29 @@ def test_ai_clarification_does_not_authorize_any_device_write(workspace):
     dev.outp.send.assert_not_called()
 
 
+@pytest.mark.parametrize('target,field',[('wah','wah_source'),('volume','volume_source'),('pitch','pitch_source')])
+def test_explicit_target_source_is_binding_not_just_a_general_permission(workspace,target,field):
+    client,dev,now,host,ai=workspace
+    raw=design();raw['controllers']=[dict(target=target,source='External 1',auto_engage='Off')];raw['scenes'][0]['effects'].append(target)
+    ai.side_effect=lambda *a,**kw:kw['validate'](dict(proposal=raw,clarification=None))
+    body={**BODY,field:'External 2','wah_auto_engage':'Off'}
+    refused=client.post('/api/axefx3/plan',json=body);assert refused.status_code==409 and 'user-selected' in refused.text
+    raw['controllers'][0]['source']='External 2'
+    accepted=client.post('/api/axefx3/plan',json=body);assert accepted.status_code==200,accepted.text
+    assert 'per effect' in ai.call_args.args[0];dev.outp.send.assert_not_called()
+
+
+def test_wah_form_choice_does_not_authorize_an_unrequested_volume_binding(workspace):
+    client,dev,now,host,ai=workspace
+    raw=design();raw['controllers']=[dict(target='wah',source='External 2',auto_engage='Off'),dict(target='volume',source='External 2',auto_engage='Off')]
+    raw['scenes'][0]['effects']+=['wah','volume']
+    ai.side_effect=lambda *a,**kw:kw['validate'](dict(proposal=raw,clarification=None))
+    refused=client.post('/api/axefx3/plan',json={**BODY,'wah_source':'External 2','wah_auto_engage':'Off'})
+    assert refused.status_code==409 and 'do not guess' in refused.text
+    accepted=client.post('/api/axefx3/plan',json={**BODY,'wah_source':'External 2','wah_auto_engage':'Off','volume_source':'External 2'})
+    assert accepted.status_code==200,accepted.text;dev.outp.send.assert_not_called()
+
+
 @pytest.mark.parametrize('change',[{'mode':'nam'},{'nam_slot':250},{'source_kind':'rig'}])
 def test_unmeasured_structured_routes_never_call_ai_or_native(workspace,change):
     client,dev,now,host,ai=workspace

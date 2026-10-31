@@ -4,6 +4,13 @@ Notable changes to ToneCommand. Dates are UTC.
 
 ## Unreleased
 
+- Add separate user-selected Volume and Pitch expression sources beside Wah
+  in FW33.01 design options. Require the AI to honor each target's exact
+  source and Wah Auto Engage choice; a source chosen for one effect does not
+  authorize another effect. Preserve known existing bindings and associate
+  clarification answers only with the controller target the user answered.
+  No new modifier source, MIDI-CC mapping or native writer is enabled.
+
 - Add a separate exact official FW33.01 guitar workspace: up to eight scenes,
   four AMP/CAB voices, all 336 catalogued amp models, named Legacy IR1 choices
   and configured Wah, Drive, Compressor, Chorus, Delay, Reverb, GEQ, PEQ,

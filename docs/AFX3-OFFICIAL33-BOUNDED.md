@@ -46,6 +46,12 @@ this writer. This is not a claim that every Fractal effect or parameter is enabl
   Compressor automatic makeup and timing modes are explicitly OFF.
 
 Wah, Volume and Pitch can bind to an explicitly chosen External 1 or 2.
+Open DESIGN OPTIONS in the request screen to choose each source separately;
+Volume and Pitch have their own selectors alongside the Wah choice. The AI
+must use those per-effect choices or ask a clarification. Choosing External 2
+for Wah does not also authorize that source for Volume. Leaving a field
+unchanged preserves an existing supported binding, or requires a user choice
+before a new binding is created.
 TC preserves the measured native curve and does not change global MIDI-CC
 mapping. Volume and Pitch have Auto Engage OFF. Wah Fast Pos uses shared
 channel A voicing, modifier scope A and bypassed B for scenes without wah.
