@@ -61,7 +61,19 @@ def scenes(plan):
     """Canonical per-scene stored sound, including inactive shared settings."""
     d = plan['design']
     result = []
-    if plan.get('mode') == 'album':
+    if plan.get('mode') == 'official33':
+        controlled={c['target'] for c in d['controllers']}
+        for s in d['scenes']:
+            voice=d['voices'][s['voice']];effects={}
+            for key in ('wah','drive','compressor','chorus','delay','reverb','geq','peq','pitch','volume'):
+                if voice.get(key) is None:continue
+                value={**voice[key],'active':key in s['effects']}
+                if value.get('mix',1)==0 or key=='chorus' and value.get('depth')==0:value['active']=False
+                if key in controlled:value.pop('control' if key in ('wah','pitch') else 'volume',None)
+                effects[key]=value
+            result.append(dict(name=s['name'],base=dict(model=voice['amp_model'],amp=voice['amp'],cab=voice['cab']),
+                effects=effects,channels={key:s['voice'] for key in ('amp','cab',*effects)}))
+    elif plan.get('mode') == 'album':
         from .album_planning import layout
         for item in layout(d):
             amp, cab = d['albums'][item['amp_channel']], d['albums'][item['cab_channel']]
@@ -122,6 +134,7 @@ def _base(sound):
     for family in ('wah','drive','compressor','geq','peq'):
         value=sound['effects'].get(family)
         if value and (not isinstance(value,dict) or value.get('active')):
+            if family in ('geq','peq') and isinstance(value,dict) and value.get('gains') and not any(value['gains']):continue
             base[family]={k:v for k,v in value.items() if k!='level'} if isinstance(value,dict) else value
     return base
 
@@ -144,8 +157,12 @@ def assess(plan, *, require=False):
     warnings, comparisons = [], []
     for goal in goals:
         sound=sounds[goal.scene-1]
+        controller=plan.get('controller')
+        if plan.get('mode')=='official33':
+            bindings={c['target']:c for c in plan['design']['controllers']}
+            controller={**bindings.get('wah',{}),'volume':bindings.get('volume',{})}
         for feature in goal.required_features:
-            if not effect_capabilities.realized(feature, sound, plan.get('controller')):
+            if not effect_capabilities.realized(feature, sound, controller):
                 raise MissingFeature(goal.scene, feature)
         if len(set(goal.distinct_from)) != len(goal.distinct_from):
             raise ValueError('Een scenevergelijking mag niet dubbel voorkomen.')

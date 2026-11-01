@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "catalog_version": "1.6.2-lang.2",
-  "catalog_sha256": "eab54b23c4aa5262d511d2c45710b73980048c504c58a1a5af68c5e9b739ff37",
+  "catalog_sha256": "d3948c9d3bfe4422f221a42451d22dc9d5d3c246a673480680a0943d5ae21429",
   "locale": "en",
   "name": "English",
   "translations": {
@@ -367,6 +367,7 @@
     "Mid": "Mid",
     "Missing translations stay English. Preset names, AI replies and technical identifiers are unchanged.": "Missing translations stay English. Preset names, AI replies and technical identifiers are unchanged.",
     "Missing translations stay in English. Your requests, plans and device names are not translated.": "Missing translations stay in English. Your requests, plans and device names are not translated.",
+    "Musical role advisories included.": "Musical role advisories included.",
     "My external audio is fully muted and will remain muted while sending. TC has no physical volume limiter.": "My external audio is fully muted and will remain muted while sending. TC has no physical volume limiter.",
     "My external audio is muted and will remain muted throughout the build.": "My external audio is muted and will remain muted throughout the build.",
     "My speakers/headphones are externally muted and will remain muted while sending. TC cannot measure this and has no physical volume limiter.": "My speakers/headphones are externally muted and will remain muted while sending. TC cannot measure this and has no physical volume limiter.",
@@ -552,6 +553,7 @@
     "Save / Storage": "Save / Storage",
     "Saved design": "Saved design",
     "Scene / channel": "Scene / channel",
+    "Scene intentions checked before parameter choices.": "Scene intentions checked before parameter choices.",
     "Scenes": "Scenes",
     "Scenes 5-8 may share these channels. IR1/IR2 are slots, not stereo channels.": "Scenes 5-8 may share these channels. IR1/IR2 are slots, not stereo channels.",
     "Search available cabs": "Search available cabs",
@@ -569,6 +571,7 @@
     "Sending with verification. Keep external audio muted.": "Sending with verification. Keep external audio muted.",
     "Set up a MIDI device": "Set up a MIDI device",
     "Settings": "Settings",
+    "Shared FM9 musical rules {{hash}} with FX3 execution limits. {{status}} Not a listening test.": "Shared FM9 musical rules {{hash}} with FX3 execution limits. {{status}} Not a listening test.",
     "Shared as instructions, not preset files. PROPOSE validates every step against your device, then enters the normal Plan-Review-Confirm-Send flow.": "Shared as instructions, not preset files. PROPOSE validates every step against your device, then enters the normal Plan-Review-Confirm-Send flow.",
     "Show the signal chain": "Show the signal chain",
     "Sign in to your own TONE3000 account so a recipe's\n          capture is fetched under your entitlement. Nothing paid or private\n          is fetched through ToneCommand; it shows the link instead. Needs\n          TONE3000_PUBLISHABLE_KEY in .env (generate it in your TONE3000\n          settings).": "Sign in to your own TONE3000 account so a recipe's\n          capture is fetched under your entitlement. Nothing paid or private\n          is fetched through ToneCommand; it shows the link instead. Needs\n          TONE3000_PUBLISHABLE_KEY in .env (generate it in your TONE3000\n          settings).",

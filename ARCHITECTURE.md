@@ -46,6 +46,13 @@ The official route stages Output 1 at -18 dB and applies the owner-requested
 -6 dB final level only after scene verification. `official33_controls` owns
 both constants; compiled proposal metadata supplies the review display. Older
 profiles retain their own output policy. This is not an amp-gain/tone change.
+`official33_quality` reads the same musical rulebook as the FM9 planner and
+calls the shared pure `fm9.tone_review` checker. Explicit FX3 execution overrides
+keep FM9 level/routing/storage recipes out of hardware authority. Multi-scene
+GUI requests freeze `scene_contract` before concrete settings; the canonical
+official plan retains that brief through recompile, controller choices and
+SEND. The existing `scene_intent` representation now covers official scenes,
+including dry effects and modifier-owned controls. No native operation changes.
 Controller-only reviews use `official33_controllers`; navigation remains an explicit human operation.
 This does not populate the generic registry parameter table, change the FM9
 executor, grant Store or promote a beta profile. `server.py` remains 8,918 lines.

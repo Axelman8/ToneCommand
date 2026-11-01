@@ -119,6 +119,8 @@ const ampChanges=document.createElement('ul');ampChanges.id='ampChanges';ampChan
 el('ampCount').after(ampRefreshButton,ampRefreshStatus,ampChanges);
 const intentPanel=document.createElement('section');intentPanel.id='sceneIntent';intentPanel.hidden=true;
 el('controllerChoice').after(intentPanel);
+const musicalRuleSource=document.createElement('p');musicalRuleSource.id='musicalRuleSource';musicalRuleSource.className='hint';musicalRuleSource.hidden=true;
+el('who').after(musicalRuleSource);
 const comparisonPanels=['pane-plan','pane-review'].map((id,index)=>{
   const panel=document.createElement('section');panel.id=index?'sceneComparisonReview':'sceneComparison';panel.hidden=true;
   panel.setAttribute('aria-label',tcText("Review of planned tone differences"));
@@ -1094,7 +1096,7 @@ el('generate').onclick=()=>run(async()=>{
   }
   if(!await ensureIntake(el('buildRoute').value||'auto'))return;
   invalidate();el('result').hidden=true;
-  note(state.scene_contract_supported&&el('buildRoute').value==='amp'&&Number(el('scenes').value)>1&&!adjusting?tcText("TC records musical scene differences first, then develops the settings. Nothing is sent..."):tcText("AI is developing the proposal. Nothing is sent to the Fractal yet..."));
+  note(state.scene_contract_supported&&(state.official33_supported||el('buildRoute').value==='amp')&&Number(el('scenes').value)>1&&!adjusting?tcText("TC records musical scene differences first, then develops the settings. Nothing is sent..."):tcText("AI is developing the proposal. Nothing is sent to the Fractal yet..."));
   stage(1);
   if(el('namWithRequest').checked&&!el('namQuery').value.trim())throw new Error(tcText("Enter a Tone3000 search term or disable search for this proposal."));
   const adjustTargets=[...adjustPanel.querySelectorAll('input:checked')].map(input=>Number(input.value));
@@ -1105,7 +1107,7 @@ el('generate').onclick=()=>run(async()=>{
     wah_auto_engage:el('wah').value?(el('wahMode').value||null):null,audio_reference:audioReference,
     ...(state.official33_supported?{volume_source:expressionSelectors.volume.value||null,pitch_source:expressionSelectors.pitch.value||null}:{}),
     ...(state.route_options_supported?{mode:el('buildRoute').value}:{}),
-    ...(state.scene_contract_supported?{scene_contract:el('buildRoute').value==='amp'&&Number(el('scenes').value)>1&&!adjusting}:{}),
+    ...(state.scene_contract_supported?{scene_contract:(state.official33_supported||el('buildRoute').value==='amp')&&Number(el('scenes').value)>1&&!adjusting}:{}),
     nam_query:el('namWithRequest').checked?(el('namQuery').value||null):null,
     ...(adjusting?{refine_token:refineContext.token,adjust_scenes:adjustTargets}:{}),
     ...(state.request_intake_supported||state.official33_supported?{resolution:intakeResolution}:{}),
@@ -1124,6 +1126,9 @@ function showProposal(){
   el('who').textContent=tcText("AI: {{v0}} / {{v1}} | Target: preset {{v2}} | Proposal valid for 10 minutes", {v0:(proposal.backend||tcText("unknown")), v1:(proposal.model||tcText("unknown")), v2:(proposal.target.preset)})+
     (proposal.capture?` | NAM ${String(proposal.capture.slot).padStart(3,'0')}: ${proposal.capture.name}`:'');
   el('sceneNames').textContent=proposal.scenes.map((name,i)=>`${i+1}. ${name}`).join('\n');
+  musicalRuleSource.hidden=!proposal.musical_rules;
+  musicalRuleSource.textContent=proposal.musical_rules?tcText("Shared FM9 musical rules {{hash}} with FX3 execution limits. {{status}} Not a listening test.",{
+    hash:proposal.musical_rules.sha256.slice(0,8),status:proposal.musical_contract?tcText("Scene intentions checked before parameter choices."):tcText("Musical role advisories included.")}):'';
   showDesign(proposal);
   el('rigReport').hidden=!proposal.rig_report;el('rigComponents').replaceChildren();
   if(proposal.rig_report){

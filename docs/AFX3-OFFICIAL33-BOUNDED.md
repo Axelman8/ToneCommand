@@ -91,16 +91,45 @@ remain; keep audio muted, inspect and reconnect. Never automatically resend.
 Readback does not prove safe physical loudness, physical pedal direction,
 pitch tracking or musical similarity. Audition separately at low physical level.
 
-The bounded musical planner currently uses its own short instruction, not the
-FM9 planner's full `config/tone_rules.md`. Fixed effect models, four shared
-channel voices and safe parameter ranges are separate from musical choices:
-those do not require low effect mixes or a dark Presence setting. More output
-alone is not a correction for an overly restrained interpretation. This output
-policy change does not silently replace the musical planner or its scene logic.
-The older request-first `scene_contract` is not connected to this official
-branch either: its current scene comparison reports settings/reuse, rather
-than validating a separately frozen musical brief. That is a planner-integration
-follow-up, not evidence that the Axe-Fx cannot produce more expressive tones.
+## Shared musical planning
+
+The official planner reads the same `config/tone_rules.md` used by the FM9,
+not a copied private rulebook. Source and adaptation fingerprints accompany
+the proposal, and changes to the shared text are picked up on the next build.
+The shared pure `fm9.tone_review` checker also supplies musical advisories.
+Device-specific overrides take precedence: no positive clean-amp level recipe,
+scene output-trim writes, stereo-delay claim, unmeasured model, extra route,
+automatic controller assignment, NAM installation or Store is inherited.
+The numeric-floor experiment recorded in `config/tone_targets.json` remains
+rejected; no minimum effect mix is invented as proof of a good sound.
+
+For multi-scene GUI requests, TC first freezes musical roles, contrasts and
+required features, then develops concrete settings. `scene_contract` checks
+the compiled official scene representation against that earlier brief. Dry
+mixes, flat EQ, renamed channels, post levels and controller-owned static
+positions do not manufacture another tone. Only a literal user choice can
+authorize exact reuse. The same brief survives controller changes and SEND
+recompilation. An invalid design gets one bounded correction on the selected
+backend, never a hardware retry or weakened requirement. Existing direct API
+clients can retain `scene_contract=false`; they still receive shared rules,
+role advisories and factual comparisons, not a frozen-brief certificate.
+
+Fixed effect models, four voices and safe ranges do not require tiny mixes or
+low Presence. All ten supported effect families can be configured within the
+existing bounds. More output is not a correction for poor gain/EQ/IR choices.
+These are structural/parameter checks, not an audible-quality guarantee.
+
+## Requests to change an existing preset
+
+An empty preset or the exact supported chain can be built/revoiced, but the
+current official workflow is a full reviewed rebuild, not a minimal text patch.
+It does not yet adopt arbitrary existing presets or provide the older route's
+listening-refinement/history workflow. An adjustment request that must preserve
+other settings needs that separate workflow; the planner must explain the
+distinction instead of claiming preservation it cannot prove. A future targeted
+editor must read current values, protect untargeted/shared channels and show
+the exact delta before ordinary REVIEW/CONFIRM/SEND. This change does not
+silently enable that editor or permanent storage.
 
 ## Chassis and remaining boundaries
 

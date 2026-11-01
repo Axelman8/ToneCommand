@@ -16,7 +16,7 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('n
    if(u.pathname==='/axefx3'||u.pathname==='/axefx3.js')return route.fulfill({contentType:name.endsWith('.js')?'text/javascript':'text/html',body:fs.readFileSync(path.join(__dirname,'../ui',name==='axefx3'?'axefx3.html':name))});
    if(u.pathname==='/axefx3.css')return route.fulfill({contentType:'text/css',body:fs.readFileSync(path.join(__dirname,'../ui/index.html'),'utf8').split('<style>')[1].split('</style>')[0]});
    if(u.pathname==='/api/device')return route.fulfill({json:{detected:[{kind:'axefx3'}],active:'axefx3'}});
-   if(u.pathname==='/api/axefx3/state')return route.fulfill({json:{connected,preset:324,name:'<EMPTY>',scene:1,firmware:'33.01.20261031',profile:{variant:'mk2',preset_count:1024},official33_supported:profileMode==='official',beta5_core_supported:profileMode==='beta5',ai_clarification_supported:true,request_scene_limit:8,route:[],cab_count:0,route_problem:blocked?'Existing graph is read-only':null}});
+   if(u.pathname==='/api/axefx3/state')return route.fulfill({json:{connected,preset:324,name:'<EMPTY>',scene:1,firmware:'33.01.20261031',profile:{variant:'mk2',preset_count:1024},official33_supported:profileMode==='official',beta5_core_supported:profileMode==='beta5',scene_contract_supported:profileMode==='official',ai_clarification_supported:true,request_scene_limit:8,route:[],cab_count:0,route_problem:blocked?'Existing graph is read-only':null}});
    if(u.pathname==='/api/axefx3/plan'){plans.push(req.postDataJSON());return route.fulfill({json:proposal});}
    if(u.pathname==='/api/axefx3/plan/controllers'){
     const body=req.postDataJSON();revisions.push(body);
@@ -45,6 +45,7 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('n
   assert(await page.evaluate(()=>intakeResolution.scene_count_override&&intakeSceneCount===8));
   await page.click('#engage');await page.waitForFunction(()=>!busy&&currentStage===1);
   assert.equal(plans.length,1);assert.equal(plans[0].scenes,8);assert.equal(plans[0].resolution.scene_count_override,true);
+  assert.equal(plans[0].scene_contract,true);
   assert.equal(plans[0].volume_source,'External 1');assert.equal(plans[0].pitch_source,'External 2');
   assert.equal(await page.locator('#sceneRows tr').count(),8);assert.match(await page.locator('#controllerChoice').innerText(),/External 2/);
   assert.match(await page.locator('#sceneRows').innerText(),/Output A -6 dB \(construction -18 dB\)/);

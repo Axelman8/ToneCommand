@@ -83,13 +83,13 @@ def validate(raw,count,evidence):
     return brief.model_dump()
 
 
-def prepare(ask,prompt,reference,count,turn,*,request_text=None):
+def prepare(ask,prompt,reference,count,turn,*,request_text=None,musical_rules=''):
     """Selected backend, small separate schema, no device handle or writes."""
     evidence=user_evidence(prompt if request_text is None else request_text,turn)
     facts=json.loads(reference)
     reference=json.dumps({key:facts[key] for key in ('firmware','scene_counts','amp_channels',
         'drive_executable','compressor_executable','geq_executable','wah_controller','route',
-        'effect_catalog') if key in facts})
+        'effect_catalog','output_level_db','amp_level_db_max','musical_rules') if key in facts})
     shape=design_dialogue.schema(Brief.model_json_schema())
     failures=[]
     def check(raw):
@@ -98,7 +98,7 @@ def prepare(ask,prompt,reference,count,turn,*,request_text=None):
         try:return dict(scene_contract=validate(proposal,count,evidence))
         except ValueError as exc:
             failures.append(str(exc));raise
-    arguments=dict(system=SYSTEM+'\n'+design_dialogue.SYSTEM,schema=shape,shape=json.dumps(shape),validate=check)
+    arguments=dict(system=SYSTEM+'\n'+musical_rules+'\n'+design_dialogue.SYSTEM,schema=shape,shape=json.dumps(shape),validate=check)
     message=prompt+'\n'+design_dialogue.context(turn)
     state='Request-first scene brief; no concrete design has been made.'
     try:return ask(message,state,reference,**arguments)
@@ -110,6 +110,7 @@ def prepare(ask,prompt,reference,count,turn,*,request_text=None):
 def _effects(sound):
     result={}
     for key,value in sound['effects'].items():
+        if key=='volume':continue  # Post-chain level is not another tonal character.
         if not value or isinstance(value,dict) and not value.get('active'):continue
         if isinstance(value,dict):
             if key in ('delay','chorus','reverb') and value.get('mix')==0:continue
@@ -151,6 +152,8 @@ def _signature(sound):return dict(base=_base(sound),effects=_effects(sound),spat
 
 
 def _cab_names(plan,scene):
+    if plan.get('mode')=='official33':
+        return [plan['cab_choices'][plan['design']['scenes'][scene-1]['voice']]['name']]
     if plan.get('mode')!='album':return []
     from .album_planning import layout
     item=layout(plan['design'])[scene-1]

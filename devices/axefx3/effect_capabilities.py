@@ -74,6 +74,20 @@ def _profiles(reg, mode):
     from . import serial_build, fw33_profile, effect_voicing, wah_voicing, models
     if mode not in ('amp', 'serial', 'nam'):
         raise ValueError('Choose an explicit AMP, serial or NAM planning route')
+    from . import official33_controls,firmware_identity
+    if (mode=='amp' and official33_controls.RELEASED
+            and reg.firmware==firmware_identity.RELEASE3301_KEY
+            and getattr(reg,'hardware_variant',None) in ('mk1','mk2')):
+        # Planning facts only. Native identity/context acceptance is separate.
+        result={key:(model,'A-D follow the selected complete voice') for key,model in (
+            ('wah','Cry Babe'),('drive','T808 Mod'),('compressor','Modern VCA Compressor'),
+            ('chorus','Analog Stereo'),('delay','Digital Mono'),('reverb','Room: Small Room'),
+            ('graphic_eq','10 Band Variable Q'),('parametric_eq','Five measured PEQ bands'),
+            ('post_eq','Measured GEQ/PEQ bands'),('pitch','Advanced Whammy, 0 to +12 semitones'),
+            ('volume','Volume'))}
+        result['wah_controller']=('User-selected External 1/2, Off/Fast Pos','Shared A for Auto Engage; inactive scenes on B')
+        result['volume_controller']=('User-selected External 1/2, Auto Engage Off','Existing global CC mapping is not changed')
+        return result
     result = {}
     measured = serial_build.supported(reg)
     if measured and mode in ('amp', 'serial', 'nam'):
@@ -110,7 +124,7 @@ def _profiles(reg, mode):
 def reference(reg, mode='amp'):
     from . import fw33_profile
     profiles = _profiles(reg, mode)
-    unknown = reg.firmware not in ('32.06', fw33_profile.KEY)
+    unknown = not profiles and reg.firmware not in ('32.06', fw33_profile.KEY)
     effects = []
     for key, (label, purpose) in EFFECTS.items():
         profile = profiles.get(key)
@@ -149,6 +163,12 @@ def realized(feature, sound, controller):
         return active('chorus') and effects['chorus'].get('depth', 1) > 0
     if feature == 'wah_controller':
         return bool(controller and controller.get('source')) and active('wah')
+    if feature=='volume':return active('volume')
+    if feature=='volume_controller':
+        return bool(controller and controller.get('volume',{}).get('source')) and active('volume')
+    if feature=='pitch':
+        value=effects.get('pitch')
+        return active('pitch') and isinstance(value,dict) and value.get('start')!=value.get('stop')
     def shaping(key):
         voice = effects.get(key)
         return active(key) and isinstance(voice, dict) and (

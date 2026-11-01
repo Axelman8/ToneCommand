@@ -4,6 +4,15 @@ Notable changes to ToneCommand. Dates are UTC.
 
 ## Unreleased
 
+- Read the shared FM9 `config/tone_rules.md` in the official33.01 musical
+  planner, with explicit FX3 execution overrides, source fingerprints and the
+  shared pure FM9 role checker. Reconnect request-first musical briefs in the
+  multi-scene GUI; validate real active-effect/voicing differences, ignore dry
+  mixes, flat EQ, post levels and controller-owned static values as fake colour.
+  Keep frozen intentions through review, controller revision and SEND, with
+  one bounded design correction and no backend or hardware retry. Do not
+  promote models, routing, storage, controller sources or numeric limits.
+
 - Set the owner-requested official33.01 final Output 1 level to -6 dB.
   Keep -18 dB during construction and raise only after all scene checks.
   Share the policy between planning, validation and review text, warn about

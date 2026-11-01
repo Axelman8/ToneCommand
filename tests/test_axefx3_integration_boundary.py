@@ -9,6 +9,7 @@ from fastapi.testclient import TestClient
 import server
 from devices.axefx3.readonly_adapter import AxeFxIII, is_readonly_device
 from devices.axefx3.registry import Registry
+from devices.axefx3.tone_review import Reviews
 from tests.test_axefx3_readonly import FakePorts
 
 
@@ -31,6 +32,9 @@ def boundary(monkeypatch):
     monkeypatch.setattr(server, '_gig_mode', {'on': False})
     monkeypatch.setattr(server, '_plan_revisions', {})
     monkeypatch.setattr(server, '_audition', {'open': False})
+    # Store policy also checks tone reviews; do not inherit a proposal left
+    # by an earlier API test and accidentally exercise the pending-plan gate.
+    monkeypatch.setattr(server, '_afx3_tone_reviews', Reviews())
     monkeypatch.setattr(server, 'detected_devices', lambda: [{'kind': 'axefx3'}])
     server._controller_reviews.clear()
     with TestClient(server.app) as client:

@@ -19,6 +19,7 @@ from .audio_measurements import Measurements
 from . import beta5_core, beta5_core_plan
 from . import official33_build,official33_plan
 from . import expression_choices
+from . import official33_quality
 from .readonly_adapter import is_readonly_device
 
 AnnotatedSceneNumber = Annotated[StrictInt, Field(ge=1,le=8)]
@@ -191,7 +192,7 @@ def register(app, host):
                     except ValueError as exc:problem=str(exc)
                     return dict(connected=True,workspace=workspace,firmware=dev.reg.firmware,
                         profile={**policy,'bounded_write_supported':True},audio_analysis_version=2,
-                        official33_supported=True,ai_clarification_supported=True,amp_refresh_supported=True,
+                        official33_supported=True,ai_clarification_supported=True,amp_refresh_supported=True,scene_contract_supported=True,
                         expression_bindings=expression_choices.existing(now),
                         navigation_supported=navigation.supported(dev),amp_inventory=amp_inventory.report(dev.reg),
                         preset=now['preset'][0],name=now['preset'][1],scene=now['scene'],
@@ -428,10 +429,16 @@ def register(app, host):
             ai_settings.apply_to_env()
             if not planner._env('PLANNER_BACKEND').strip() or len(planner.candidates())!=1:
                 raise ValueError('Choose one explicit AI backend; no automatic or paid fallback')
+            frozen=None;rule_facts=None;failures=[]
             def validate(raw):
                 proposal,question=design_dialogue.unwrap(raw)
                 if question:return dict(ai_question=question)
-                compiled=grammar.compile_design(dev.reg,proposal)
+                try:
+                    compiled=grammar.compile_design(dev.reg,proposal,frozen) if official else grammar.compile_design(dev.reg,proposal)
+                except ValueError as exc:
+                    failures.append(str(exc));raise
+                if official and compiled['musical_rules']!=rule_facts:
+                    raise ValueError('Shared musical rules changed during planning; generate a fresh proposal')
                 if official and len(compiled['scenes'])!=body.scenes:
                     raise ValueError('Provide the requested scene count or ask a clarification; do not omit scenes')
                 if official:
@@ -447,9 +454,31 @@ def register(app, host):
                 context+=expression_choices.context(dict(wah=body.wah_source,volume=body.volume_source,pitch=body.pitch_source),initial)
             if body.audio_reference:
                 context+='\nUser supplied local measurements, not hearing or an isolated guitar: '+body.audio_reference.model_dump_json()
-            result=planner.plan(body.prompt+context,json.dumps(dict(preset=initial['preset'],scene=1,route=initial['grid'])),
-                grammar.reference(dev.reg),system=grammar.SYSTEM+'\n'+design_dialogue.SYSTEM,
+            reference=grammar.reference(dev.reg);musical_rules=''
+            if official:
+                rule_facts,musical_rules=official33_quality.rules()
+                if json.loads(reference)['musical_rules']!=rule_facts:
+                    raise ValueError('Shared musical rules changed before planning; generate a fresh proposal')
+            prompt=body.prompt+context
+            if official and body.scene_contract:
+                strategy=scene_contract.prepare(planner.plan,prompt,reference,body.scenes,turn,
+                    request_text=body.prompt,musical_rules=musical_rules)
+                if strategy.get('ai_question'):
+                    with host._lock:
+                        editable()
+                        if selected() is not dev or engine.digest(engine.snapshot(dev))!=engine.digest(initial):
+                            raise ValueError('Device changed during musical brief; nothing planned')
+                        return design_dialogue.response(intake,strategy['ai_question'],conversations.finish(turn,strategy['ai_question']))
+                frozen=strategy['scene_contract']
+                reference=json.dumps(dict(json.loads(reference),scene_contract=frozen),ensure_ascii=False)
+                prompt+='\nFROZEN REQUEST-FIRST MUSICAL BRIEF: implement these earlier musical decisions. Do not redefine them or invent a user reuse quote.\n'+json.dumps(frozen,ensure_ascii=False)
+            arguments=dict(system=grammar.SYSTEM+'\n'+musical_rules+'\n'+design_dialogue.SYSTEM,
                 shape=json.dumps(shape),schema=shape,validate=validate)
+            state_text=json.dumps(dict(preset=initial['preset'],scene=1,route=initial['grid']))
+            try:result=planner.plan(prompt,state_text,reference,**arguments)
+            except (ValueError,RuntimeError):
+                if not official or not failures:raise
+                result=planner.plan(design_dialogue.repair_prompt(prompt,failures[-1]),state_text,reference,**arguments)
             with host._lock:
                 editable()
                 if selected() is not dev or engine.digest(engine.snapshot(dev))!=engine.digest(initial):

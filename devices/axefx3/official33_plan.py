@@ -184,8 +184,9 @@ def values(voice):
     return result
 
 
-def compile_design(reg,raw):
+def compile_design(reg,raw,contract=None):
     from .official33_controls import control
+    from . import official33_quality,scene_contract
     d=Design.model_validate(raw);amps=amp_catalog.roster(amp_catalog.FIRMWARE)
     cabs=beta5_core_plan.cabinet_choices(reg);ordinals=[];choices=[]
     for index,voice in enumerate(d.voices):
@@ -198,12 +199,16 @@ def compile_design(reg,raw):
             for pid,value in params.items():control(eid,pid).validate(value)
     name=d.name if d.name.startswith('AI-') else 'AI-'+d.name
     if len(name)>31:raise ValueError('Name including AI-prefix exceeds31 characters')
-    return dict(mode='official33',name=name,summary=d.summary,design=d.model_dump(),
+    rule_facts,_=official33_quality.rules()
+    result=dict(mode='official33',name=name,summary=d.summary,design=d.model_dump(),
         amp_ordinals=ordinals,cab_choices=choices,scenes=[s.name for s in d.scenes],
         output_level_db=OUTPUT_FINAL_DB,output_staging_level_db=OUTPUT_STAGING_DB,
+        musical_rules=rule_facts,musical_contract=contract,
+        channel_mapping=[dict(scene=n+1,
+            wah=('A' if 'wah' in s.effects else 'B') if any(c.target=='wah' and c.auto_engage=='Fast Pos' for c in d.controllers) else 'ABCD'[s.voice],
+            **{key:'ABCD'[s.voice] for key in ('amp','cab','drive','compressor','chorus','delay','reverb','geq','peq','pitch','volume')}) for n,s in enumerate(d.scenes)],
         scene_intent=dict(goals=[dict(scene=i+1,role=s.name,target=s.intent,
             realization='Channel '+ 'ABCD'[s.voice]+': '+d.voices[s.voice].amp_model+'; effects: '+(', '.join(s.effects) or 'none')) for i,s in enumerate(d.scenes)]),
-        scene_comparison=comparison(d,choices),
         required_route=list(LABELS),warnings=[
             'Bounded serial guitar route, first instances only. Unused effects are bypassed.',
             'Up to four channel voices and eight scenes. Scenes using the same voice share its settings.',
@@ -212,39 +217,28 @@ def compile_design(reg,raw):
             f'Final Output 1 is {OUTPUT_FINAL_DB:g} dB, {OUTPUT_FINAL_DB-OUTPUT_STAGING_DB:g} dB above the previous {OUTPUT_STAGING_DB:g} dB default. Lower physical monitoring before auditioning.',
             'Controller sources do not configure global CC mapping or prove physical sweep. Auto wah uses a shared A voicing; inactive scenes use bypassed B.',
             'Edit buffer only. No Store, automatic Undo or proof of a matching sound.'])
-
-
-def comparison(design,choices):
-    rows=[];signatures=[]
-    for index,scene in enumerate(design.scenes):
-        voice=design.voices[scene.voice]
-        signature=dict(amp_model=voice.amp_model,amp=voice.amp.model_dump(),cab=voice.cab.model_dump(),
-            effects={name:getattr(voice,name).model_dump() for name in scene.effects})
-        same=[n+1 for n,v in enumerate(signatures) if v==signature];changes=[]
-        if signatures:
-            old=signatures[-1]
-            if old['amp_model']!=signature['amp_model']:changes.append('different amplifier model')
-            for field,value in signature['amp'].items():
-                if old['amp'][field]!=value:changes.append(f'{field}: {old["amp"][field]} to {value}')
-            if old['cab']!=signature['cab']:changes.append('different cabinet selection')
-            if old['effects']!=signature['effects']:changes.append('different effect states or voicing')
-        rows.append(dict(scene=index+1,name=scene.name,same_as=same,reference_scene=index or None,
-            changes=changes,small_variation=False,cab_names=[choices[scene.voice]['name']],
-            reuse_reason='The design explicitly shares this programmed voice and effect configuration.' if same else ''))
-        signatures.append(signature)
-    return dict(notice='Programmed settings compared, not a listening test or proof of audible contrast.',rows=rows)
+    result['scene_comparison']=scene_contract.assess(result,contract)
+    result['musical_review']=official33_quality.review(result,contract)
+    result['warnings'].extend(result['scene_comparison']['warnings'])
+    result['warnings'].extend(f'FM9 musical check, scene {f["scene"]}, rule {f["rule"]}: {f["message"]}'
+        for f in result['musical_review']['findings'])
+    return result
 
 
 def reference(reg):
+    from . import effect_capabilities,official33_quality
+    rule_facts,_=official33_quality.rules()
     return json.dumps(dict(device='Axe-Fx III',firmware=reg.firmware,
         amp_models=amp_catalog.roster(amp_catalog.FIRMWARE),
         cabs=[dict(bank=b,slot=o+1,name=n) for (b,o),n in sorted(beta5_core_plan.cabinet_choices(reg).items())],
-        route=list(LABELS),channels='A-D',scenes='1-8',
+        route=list(LABELS),channels='A-D',scenes='1-8',scene_counts=list(range(1,9)),amp_channels=4,
+        effect_catalog=effect_capabilities.reference(reg,'amp'),musical_rules=rule_facts,
         models=dict(wah='Cry Babe',drive='T808 Mod',compressor='Modern VCA Compressor',
                     chorus='Analog Stereo',delay='Digital Mono',reverb='Room: Small Room',
                     geq='10 Band Variable Q',pitch='Advanced Whammy',volume='Volume'),
         output_level_db=OUTPUT_FINAL_DB,output_staging_level_db=OUTPUT_STAGING_DB,
         amp_level_db_max=-12,delay_feedback_max_percent=35,
+        existing_preset_workflow='Full reviewed rebuild of this exact route, not a targeted text patch preserving original settings',
         unsupported=['NAM','Store','arbitrary routing','global CC changes','Dyna-Cabs','unmeasured effects/models']))
 
 

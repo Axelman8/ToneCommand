@@ -1,11 +1,14 @@
 {
   "schema": 1,
   "catalog_version": "1.6.2-lang.2",
-  "catalog_sha256": "eab54b23c4aa5262d511d2c45710b73980048c504c58a1a5af68c5e9b739ff37",
+  "catalog_sha256": "d3948c9d3bfe4422f221a42451d22dc9d5d3c246a673480680a0943d5ae21429",
   "locale": "de",
   "name": "Deutsch",
   "coverage": "Core request, Settings and navigation labels; untranslated and protected text stays English.",
   "translations": {
+    "Shared FM9 musical rules {{hash}} with FX3 execution limits. {{status}} Not a listening test.": "Gemeinsame musikalische FM9-Regeln {{hash}} innerhalb der FX3-Ausführungsgrenzen. {{status}} Kein Hörtest.",
+    "Scene intentions checked before parameter choices.": "Szenenziele vor der Parameterwahl geprüft.",
+    "Musical role advisories included.": "Hinweise je musikalischer Rolle enthalten.",
     "Output A {{level}} dB (construction {{staging}} dB)": "Output A {{level}} dB (Aufbau {{staging}} dB)",
     "Connect the Fractal to show the active device profile.": "Verbinde den Fractal, um das aktive Firmwareprofil anzuzeigen.",
     "FW {{version}}: up to 8 scenes and four channel voices A-D. Choose from the verified amplifier catalogue and Legacy Cab IR1. Supported effects: Wah, Drive, Compressor, Chorus, Delay, Reverb, Graphic/Parametric EQ, Pitch and Volume.": "FW {{version}}: bis zu 8 Szenen und vier Kanal-Voicings A-D. Wähle aus dem geprüften Verstärkerkatalog und Legacy Cab IR1. Unterstützte Effekte: Wah, Drive, Compressor, Chorus, Delay, Reverb, Graphic/Parametric EQ, Pitch und Volume.",

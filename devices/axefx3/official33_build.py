@@ -308,7 +308,7 @@ class Reviews:
             raise ValueError('Volume and Pitch Auto Engage must remain Off')
         raw['controllers']=[dict(target=c['target'],source=c['source'],auto_engage=c['auto_engage'])
                             for c in choices if c['source'] is not None]
-        checked=plans.compile_design(dev.reg,raw)
+        checked=plans.compile_design(dev.reg,raw,ticket['plan'].get('musical_contract'))
         now=snapshot(dev);prepare_base(now)
         if digest(now)!=ticket['stamp']:
             self.clear()
@@ -321,8 +321,9 @@ class Reviews:
     def prepare(self,dev,plan,initial):
         self.clear()
         if not supported(dev) or dev in self.uncertain or uncertain(dev):raise ValueError('Reconnect after uncertain execution; no automatic retry')
-        checked=plans.compile_design(dev.reg,plan['design'])
-        if any(checked[k]!=plan[k] for k in ('name','amp_ordinals','cab_choices','required_route')):
+        checked=plans.compile_design(dev.reg,plan['design'],plan.get('musical_contract'))
+        if any(checked[k]!=plan[k] for k in ('name','amp_ordinals','cab_choices','required_route',
+                                            'musical_rules','musical_contract')):
             raise ValueError('Design differs from the current catalog')
         now=snapshot(dev);prepare_base(now)
         if not same(now,initial) or not same(snapshot(dev),now):raise ValueError('State changed during planning')
@@ -342,7 +343,7 @@ class Reviews:
         with dev._lock:
             current=snapshot(dev);prepare_base(current)
             if digest(current)!=ticket['stamp']:raise ValueError('Preset changed since review; nothing sent')
-            if plans.compile_design(dev.reg,ticket['plan']['design'])!=ticket['plan']:
+            if plans.compile_design(dev.reg,ticket['plan']['design'],ticket['plan'].get('musical_contract'))!=ticket['plan']:
                 raise ValueError('Catalog or compiled design changed')
             try:
                 for op in ticket['ops']:

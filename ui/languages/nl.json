@@ -1,11 +1,14 @@
 {
   "schema": 1,
   "catalog_version": "1.6.2-lang.2",
-  "catalog_sha256": "eab54b23c4aa5262d511d2c45710b73980048c504c58a1a5af68c5e9b739ff37",
+  "catalog_sha256": "d3948c9d3bfe4422f221a42451d22dc9d5d3c246a673480680a0943d5ae21429",
   "locale": "nl",
   "name": "Nederlands",
   "coverage": "Core request, Settings and navigation labels; untranslated and protected text stays English.",
   "translations": {
+    "Shared FM9 musical rules {{hash}} with FX3 execution limits. {{status}} Not a listening test.": "Gedeelde muzikale FM9-regels {{hash}} binnen de FX3-uitvoeringsgrenzen. {{status}} Geen luistertest.",
+    "Scene intentions checked before parameter choices.": "Scene-intenties gecontroleerd voor de parameterkeuze.",
+    "Musical role advisories included.": "Adviezen per muzikale rol opgenomen.",
     "Output A {{level}} dB (construction {{staging}} dB)": "Output A {{level}} dB (tijdens bouw {{staging}} dB)",
     "Connect the Fractal to show the active device profile.": "Verbind de Fractal om het actieve firmwareprofiel te tonen.",
     "FW {{version}}: up to 8 scenes and four channel voices A-D. Choose from the verified amplifier catalogue and Legacy Cab IR1. Supported effects: Wah, Drive, Compressor, Chorus, Delay, Reverb, Graphic/Parametric EQ, Pitch and Volume.": "FW {{version}}: maximaal 8 scenes en vier kanaalklanken A-D. Kies uit de geverifieerde versterkercatalogus en Legacy Cab IR1. Ondersteunde effecten: Wah, Drive, Compressor, Chorus, Delay, Reverb, Graphic/Parametric EQ, Pitch en Volume.",
