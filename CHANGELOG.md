@@ -4,6 +4,10 @@ Notable changes to ToneCommand. Dates are UTC.
 
 ## Unreleased
 
+- Replace the stale FW32.06 capabilities paragraph with active-profile text.
+  Show the official33.01 eight-scene effects/controller route and its actual
+  remaining limits; distinguish Beta5, disconnected and other profiles.
+
 - Show contextual expression-pedal choices in PLAN and REVIEW for active Wah,
   Volume and Pitch effects. Require a source or an explicit keep/no-new-binding
   decision where no supported binding exists. Recompile those choices without

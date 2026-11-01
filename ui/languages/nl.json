@@ -1,11 +1,17 @@
 {
   "schema": 1,
   "catalog_version": "1.6.2-lang.2",
-  "catalog_sha256": "ff66795da68628e974465ed4050a7f447811a8c509d7bc0341d196858ae6f44d",
+  "catalog_sha256": "4f8f87e3e9d7eb84c3977002f05a10098bda17bdf225dab5eac889cc71292a4b",
   "locale": "nl",
   "name": "Nederlands",
   "coverage": "Core request, Settings and navigation labels; untranslated and protected text stays English.",
   "translations": {
+    "Connect the Fractal to show the active device profile.": "Verbind de Fractal om het actieve firmwareprofiel te tonen.",
+    "FW {{version}}: up to 8 scenes and four channel voices A-D. Choose from the verified amplifier catalogue and Legacy Cab IR1. Supported effects: Wah, Drive, Compressor, Chorus, Delay, Reverb, Graphic/Parametric EQ, Pitch and Volume.": "FW {{version}}: maximaal 8 scenes en vier kanaalklanken A-D. Kies uit de geverifieerde versterkercatalogus en Legacy Cab IR1. Ondersteunde effecten: Wah, Drive, Compressor, Chorus, Delay, Reverb, Graphic/Parametric EQ, Pitch en Volume.",
+    "Choose External 1/2 for Wah, Volume or Pitch in PLAN or REVIEW. Wah offers Auto Engage Off or Fast Pos. Global pedal/CC mapping stays on your device.": "Kies External 1/2 voor Wah, Volume of Pitch in PLAN of REVIEW. Wah biedt Auto Engage Off of Fast Pos. De globale pedaal/CC-toewijzing blijft op je apparaat staan.",
+    "Fixed serial chain, first block instances only. Empty presets or this exact existing chain are supported. This profile does not enable NAM, Dyna-Cabs, FullRes, arbitrary routing, extra instances, Store or automatic Undo.": "Vaste seriele keten met uitsluitend de eerste blokinstanties. Lege presets of precies deze bestaande keten worden ondersteund. Dit profiel geeft geen toegang tot NAM, Dyna-Cabs, FullRes, vrije routing, extra instanties, Store of automatisch Undo.",
+    "FW {{version}}: the bounded Beta5 route supports one AMP/CAB scene on channel A. Effects, new controller bindings and NAM are not enabled by this route.": "FW {{version}}: de begrensde Beta5-route ondersteunt een AMP/CAB-scene op kanaal A. Effecten, nieuwe controllerkoppelingen en NAM zijn niet beschikbaar via deze route.",
+    "FW {{version}}: available functions depend on the verified build route. Use the enabled route choices, effects and controller options shown in this workspace.": "FW {{version}}: beschikbare functies hangen af van de geverifieerde bouwroute. Gebruik de vrijgegeven routekeuzes, effecten en controlleropties die deze werkruimte toont.",
     "Pedal behavior and existing bindings": "Pedaalwerking en bestaande koppelingen",
     "EXPRESSION PEDALS": "EXPRESSIEPEDALEN",
     "Volume": "Volume",

@@ -274,7 +274,27 @@ function stage(index){
   el('navTitle').textContent=stageNames[index].toUpperCase();
   el('navHelp').textContent=[tcText("Tell TC what you want."),tcText("Proposal only; nothing sent yet."),tcText("Review all changes."),tcText("Confirm the target and external audio muting."),tcText("Transmission result.")][index];
 }
+function renderCapabilities(){
+  const current=el('capabilityProfile'),controllers=el('capabilityControllers'),limits=el('capabilityLimits');
+  controllers.hidden=limits.hidden=true;
+  controllers.textContent=limits.textContent='';
+  if(!state?.connected){current.textContent=tcText("Connect the Fractal to show the active device profile.");return;}
+  const values={version:state.firmware};
+  if(state.official33_supported){
+    current.textContent=tcText("FW {{version}}: up to 8 scenes and four channel voices A-D. Choose from the verified amplifier catalogue and Legacy Cab IR1. Supported effects: Wah, Drive, Compressor, Chorus, Delay, Reverb, Graphic/Parametric EQ, Pitch and Volume.",values);
+    controllers.textContent=tcText("Choose External 1/2 for Wah, Volume or Pitch in PLAN or REVIEW. Wah offers Auto Engage Off or Fast Pos. Global pedal/CC mapping stays on your device.");
+    limits.textContent=tcText("Fixed serial chain, first block instances only. Empty presets or this exact existing chain are supported. This profile does not enable NAM, Dyna-Cabs, FullRes, arbitrary routing, extra instances, Store or automatic Undo.");
+    controllers.hidden=limits.hidden=false;
+  }else if(state.beta5_core_supported){
+    current.textContent=tcText("FW {{version}}: the bounded Beta5 route supports one AMP/CAB scene on channel A. Effects, new controller bindings and NAM are not enabled by this route.",values);
+  }else{
+    current.textContent=tcText("FW {{version}}: available functions depend on the verified build route. Use the enabled route choices, effects and controller options shown in this workspace.",values);
+  }
+  if(state.route_problem){limits.hidden=false;limits.textContent+=(limits.textContent?'\n':'')+state.route_problem;}
+}
+window.addEventListener('tc-language-changed',renderCapabilities);
 function controls(){
+  renderCapabilities();
   expressionOptions.hidden=!state?.official33_supported;
   for(const select of Object.values(expressionSelectors))select.disabled=busy||!state?.official33_supported||adjusting;
   const currentBindings=Object.entries(state?.expression_bindings||{}).map(([target,binding])=>`${target}: ${binding.source}`).join(' | ');

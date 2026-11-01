@@ -4,7 +4,7 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('n
 (async()=>{
  const browser=await chromium.launch({headless:true,...(process.env.TC_BROWSER_EXECUTABLE?{executablePath:process.env.TC_BROWSER_EXECUTABLE}:{})});
  try{
-  const page=await browser.newPage();const errors=[],plans=[],sends=[],revisions=[];let blocked=false,refuseRevision=false;
+  const page=await browser.newPage();const errors=[],plans=[],sends=[],revisions=[];let blocked=false,refuseRevision=false,profileMode='official',connected=true;
   page.on('pageerror',e=>errors.push(e.message));
   const routeNames=['Input 1','Wah 1','Drive 1','Compressor 1','Amp 1','Cab 1','Chorus 1','Delay 1','Reverb 1','Graphic EQ 1','Parametric EQ 1','Pitch 1','Volume/Pan 1','Output 1'];
   const design={voices:Array.from({length:4},(_,n)=>({amp_model:'Test Amp '+n,amp:{gain:4+n,bass:4,mid:6,treble:5,master:5,depth:2,presence:4,level:-18},wah:{frequency_min:350,frequency_max:2200},delay:{time_ms:350,feedback:24,mix:18},reverb:{time_s:1.2,mix:8}})),
@@ -16,7 +16,7 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('n
    if(u.pathname==='/axefx3'||u.pathname==='/axefx3.js')return route.fulfill({contentType:name.endsWith('.js')?'text/javascript':'text/html',body:fs.readFileSync(path.join(__dirname,'../ui',name==='axefx3'?'axefx3.html':name))});
    if(u.pathname==='/axefx3.css')return route.fulfill({contentType:'text/css',body:fs.readFileSync(path.join(__dirname,'../ui/index.html'),'utf8').split('<style>')[1].split('</style>')[0]});
    if(u.pathname==='/api/device')return route.fulfill({json:{detected:[{kind:'axefx3'}],active:'axefx3'}});
-   if(u.pathname==='/api/axefx3/state')return route.fulfill({json:{connected:true,preset:324,name:'<EMPTY>',scene:1,firmware:'33.01.20261031',profile:{variant:'mk2',preset_count:1024},official33_supported:true,ai_clarification_supported:true,request_scene_limit:8,route:[],cab_count:0,route_problem:blocked?'Existing graph is read-only':null}});
+   if(u.pathname==='/api/axefx3/state')return route.fulfill({json:{connected,preset:324,name:'<EMPTY>',scene:1,firmware:'33.01.20261031',profile:{variant:'mk2',preset_count:1024},official33_supported:profileMode==='official',beta5_core_supported:profileMode==='beta5',ai_clarification_supported:true,request_scene_limit:8,route:[],cab_count:0,route_problem:blocked?'Existing graph is read-only':null}});
    if(u.pathname==='/api/axefx3/plan'){plans.push(req.postDataJSON());return route.fulfill({json:proposal});}
    if(u.pathname==='/api/axefx3/plan/controllers'){
     const body=req.postDataJSON();revisions.push(body);
@@ -31,6 +31,14 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('n
   });
   await page.goto('http://tc.local/axefx3');await page.waitForFunction(()=>!busy&&state?.connected);
   assert(!(await page.locator('#requestNext').innerText()).includes('Import an available cab'));
+  assert.match(await page.locator('#capabilityProfile').textContent(),/33\.01.*up to 8 scenes/);
+  assert.match(await page.locator('#capabilityControllers').textContent(),/PLAN or REVIEW/);
+  assert.match(await page.locator('#capabilityLimits').textContent(),/does not enable NAM/);
+  assert(!(await page.locator('#capabilitiesPanel').textContent()).includes('FW32.06'));
+  await page.locator('#workspaceSettings>summary').click();await page.selectOption('#tc-language-select','nl');
+  await page.waitForFunction(()=>el('capabilityProfile').textContent.includes('maximaal 8 scenes'));
+  await page.selectOption('#tc-language-select','en');await page.waitForFunction(()=>el('capabilityProfile').textContent.includes('up to 8 scenes'));
+  await page.locator('#workspaceSettings>summary').click();assert.equal(plans.length+sends.length+revisions.length,0);
   await page.locator('#requestOptions').evaluate(e=>e.open=true);await page.selectOption('#scenes','8');
   await page.selectOption('#volumeSource','External 1');await page.selectOption('#pitchSource','External 2');
   await page.fill('#prompt','Create an eight-scene preset. Each voice serves two scenes. Wah on External 2.');
@@ -88,6 +96,13 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('n
   assert.match(await page.locator('#pedalPlan').innerText(),/No Wah, Volume or Pitch effect is active/);
   assert.equal(await page.locator('#pedalPlan select').count(),0);await page.click('#reviewbtn');assert(!(await page.locator('#toconfirm').isDisabled()));
   blocked=true;await page.reload();await page.waitForFunction(()=>!busy&&state?.route_problem);assert(await page.locator('#engage').isDisabled());
+  assert.match(await page.locator('#capabilityLimits').textContent(),/Existing graph is read-only/);
+  blocked=false;profileMode='beta5';await page.reload();await page.waitForFunction(()=>!busy&&state?.beta5_core_supported);
+  assert.match(await page.locator('#capabilityProfile').textContent(),/one AMP\/CAB scene/);assert(await page.locator('#capabilityControllers').isHidden());
+  profileMode='unknown';await page.reload();await page.waitForFunction(()=>!busy&&state?.connected);
+  assert.match(await page.locator('#capabilityProfile').textContent(),/depend on the verified build route/);
+  connected=false;await page.reload();await page.waitForFunction(()=>!busy&&state&&!state.connected);
+  assert.match(await page.locator('#capabilityProfile').textContent(),/Connect the Fractal/);assert(await page.locator('#capabilityLimits').isHidden());
   assert.deepEqual(errors,[]);console.log('PASS official33 explicit pedal choices, preserved tone, fresh review, manual/no-effect decisions, refusal correction and send gates; all APIs mocked');
  }finally{await browser.close();}
 })().catch(e=>{console.error(e);process.exitCode=1;});
