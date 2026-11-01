@@ -1,11 +1,12 @@
 {
   "schema": 1,
   "catalog_version": "1.6.2-lang.2",
-  "catalog_sha256": "4f8f87e3e9d7eb84c3977002f05a10098bda17bdf225dab5eac889cc71292a4b",
+  "catalog_sha256": "eab54b23c4aa5262d511d2c45710b73980048c504c58a1a5af68c5e9b739ff37",
   "locale": "de",
   "name": "Deutsch",
   "coverage": "Core request, Settings and navigation labels; untranslated and protected text stays English.",
   "translations": {
+    "Output A {{level}} dB (construction {{staging}} dB)": "Output A {{level}} dB (Aufbau {{staging}} dB)",
     "Connect the Fractal to show the active device profile.": "Verbinde den Fractal, um das aktive Firmwareprofil anzuzeigen.",
     "FW {{version}}: up to 8 scenes and four channel voices A-D. Choose from the verified amplifier catalogue and Legacy Cab IR1. Supported effects: Wah, Drive, Compressor, Chorus, Delay, Reverb, Graphic/Parametric EQ, Pitch and Volume.": "FW {{version}}: bis zu 8 Szenen und vier Kanal-Voicings A-D. Wähle aus dem geprüften Verstärkerkatalog und Legacy Cab IR1. Unterstützte Effekte: Wah, Drive, Compressor, Chorus, Delay, Reverb, Graphic/Parametric EQ, Pitch und Volume.",
     "Choose External 1/2 for Wah, Volume or Pitch in PLAN or REVIEW. Wah offers Auto Engage Off or Fast Pos. Global pedal/CC mapping stays on your device.": "Wähle External 1/2 für Wah, Volume oder Pitch in PLAN oder REVIEW. Wah bietet Auto Engage Off oder Fast Pos. Die globale Pedal/CC-Zuordnung bleibt auf deinem Gerät.",

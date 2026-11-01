@@ -9,7 +9,7 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('n
   const routeNames=['Input 1','Wah 1','Drive 1','Compressor 1','Amp 1','Cab 1','Chorus 1','Delay 1','Reverb 1','Graphic EQ 1','Parametric EQ 1','Pitch 1','Volume/Pan 1','Output 1'];
   const design={voices:Array.from({length:4},(_,n)=>({amp_model:'Test Amp '+n,amp:{gain:4+n,bass:4,mid:6,treble:5,master:5,depth:2,presence:4,level:-18},wah:{frequency_min:350,frequency_max:2200},delay:{time_ms:350,feedback:24,mix:18},reverb:{time_s:1.2,mix:8}})),
    scenes:Array.from({length:8},(_,n)=>({name:'Scene '+(n+1),voice:n%4,effects:['reverb',...(n%2?['wah','delay']:[])],intent:'Different role '+n})),controllers:[{target:'wah',source:'External 2',auto_engage:'Fast Pos'}]};
-  const proposal={mode:'official33',name:'AI-Test',summary:'Settings, not a listening claim.',target:{preset:324,name:'<EMPTY>',scene:1},token:'test-only-reviewed-token',design,required_route:routeNames,scenes:design.scenes.map(s=>s.name),cab_choices:design.voices.map(()=>({name:'Factory test cabinet'})),warnings:['No Store'],actions:[{kind:'param',eid:58,pid:1,value:5}]};
+  const proposal={mode:'official33',name:'AI-Test',summary:'Settings, not a listening claim.',target:{preset:324,name:'<EMPTY>',scene:1},token:'test-only-reviewed-token',design,output_level_db:-6,output_staging_level_db:-18,required_route:routeNames,scenes:design.scenes.map(s=>s.name),cab_choices:design.voices.map(()=>({name:'Factory test cabinet'})),warnings:['No Store'],actions:[{kind:'param',eid:58,pid:1,value:5}]};
   await page.route('**/*',async route=>{
    const req=route.request(),u=new URL(req.url()),name=u.pathname.split('/').pop();
    if(u.pathname.startsWith('/language/'))return route.fulfill({contentType:name.endsWith('.json')?'application/json':'text/javascript',body:fs.readFileSync(path.join(__dirname,'../ui/languages',name))});
@@ -47,6 +47,7 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('n
   assert.equal(plans.length,1);assert.equal(plans[0].scenes,8);assert.equal(plans[0].resolution.scene_count_override,true);
   assert.equal(plans[0].volume_source,'External 1');assert.equal(plans[0].pitch_source,'External 2');
   assert.equal(await page.locator('#sceneRows tr').count(),8);assert.match(await page.locator('#controllerChoice').innerText(),/External 2/);
+  assert.match(await page.locator('#sceneRows').innerText(),/Output A -6 dB \(construction -18 dB\)/);
   assert(await page.locator('#storePanel').isHidden());
   assert.equal(sends.length,0);await page.click('#reviewbtn');await page.click('#toconfirm');
   assert(await page.locator('#apply').isDisabled());await page.check('#confirmed');assert(await page.locator('#apply').isDisabled());await page.check('#muted');await page.click('#apply');

@@ -14,6 +14,9 @@ from .evidence import AXE_FX_III_PARAM_DEFINITIONS
 # MK2 native component, independent editor and actual AI/GUI/SEND acceptance.
 # Chassis memory operations and other firmware identities remain separate.
 RELEASED = True
+# Owner-selected final preset level, separate from quiet construction staging.
+OUTPUT_STAGING_DB = -18.
+OUTPUT_FINAL_DB = -6.
 NODES = (37,94,118,46,58,62,78,70,66,50,54,110,102,42)
 LABELS = ('Input 1','Wah 1','Drive 1','Compressor 1','Amp 1','Cab 1',
           'Chorus 1','Delay 1','Reverb 1','Graphic EQ 1','Parametric EQ 1',
@@ -85,7 +88,7 @@ def _controls():
             if eid==118 and name=='FUZZ_LEVEL':lo,hi=0.,3.
             if name=='DELAY_FEED':lo,hi=0.,35.
             if name in ('DELAY_MIX','CHORUS_MIX','REVERB_MIX'):lo,hi=0.,50.
-            if eid==42:lo,hi=-60.,-18.
+            if eid==42:lo,hi=-60.,OUTPUT_FINAL_DB
             result[eid,d['pid']]=Control(eid,d['pid'],name,d['min'],d['max'],
                 d.get('set_divisor') or 1.,int(d['set_opcode'],16),
                 d.get('scale','linear'),lo,hi,d.get('display_tolerance') or .051,

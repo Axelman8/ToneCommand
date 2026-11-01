@@ -985,7 +985,8 @@ function showDesign(plan){
     el('sceneTable').hidden=false;el('sceneRows').replaceChildren();
     for(const [index,scene] of design.scenes.entries()){
       const v=design.voices[scene.voice],on=name=>scene.effects.includes(name),row=document.createElement('tr');
-      const extra=[`${plan.cab_choices[scene.voice].name} | IR1 only | Output A -18 dB`];
+      const extra=[`${plan.cab_choices[scene.voice].name} | IR1 only | `+tcText("Output A {{level}} dB (construction {{staging}} dB)",{
+        level:plan.output_level_db??-18,staging:plan.output_staging_level_db??-18})];
       for(const name of ['drive','compressor','geq','peq','pitch','volume'])if(on(name))extra.push(`${name}: ${JSON.stringify(v[name])}`);
       const values=[`${index+1}. ${scene.name} / ${'ABCD'[scene.voice]}`,
         `${v.amp_model} | gain ${v.amp.gain} | EQ ${v.amp.bass}/${v.amp.mid}/${v.amp.treble} | master ${v.amp.master} | depth ${v.amp.depth} | presence ${v.amp.presence} | ${v.amp.level} dB`,

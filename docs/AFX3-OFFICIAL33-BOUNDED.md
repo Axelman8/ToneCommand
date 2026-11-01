@@ -74,7 +74,12 @@ reserve blocks. No hardware write takes place before normal SEND.
 ## Safety and verification
 
 External muting is a user acknowledgement, not an automatic audio limiter.
-Output is staged at -18 dB, amp levels no higher than -12 dB, delay feedback
+Output is staged at -18 dB during construction. At the owner's request the
+final Output 1/A level is -6 dB, applied only after all scene-map checks.
+This is 12 dB above the previous final default; lower physical monitoring
+before auditioning. Changing this post-chain level does not add distortion,
+presence or effect depth, and does not automatically alter a loaded preset.
+Amp levels remain no higher than -12 dB, delay feedback
 at most 35 percent, and effects have conservative parameter bounds. TC stages
 channels/models bypassed, compares complete observed state after each write,
 checks device-formatted scalar displays where measured and verifies all scene
@@ -85,6 +90,17 @@ remain; keep audio muted, inspect and reconnect. Never automatically resend.
 
 Readback does not prove safe physical loudness, physical pedal direction,
 pitch tracking or musical similarity. Audition separately at low physical level.
+
+The bounded musical planner currently uses its own short instruction, not the
+FM9 planner's full `config/tone_rules.md`. Fixed effect models, four shared
+channel voices and safe parameter ranges are separate from musical choices:
+those do not require low effect mixes or a dark Presence setting. More output
+alone is not a correction for an overly restrained interpretation. This output
+policy change does not silently replace the musical planner or its scene logic.
+The older request-first `scene_contract` is not connected to this official
+branch either: its current scene comparison reports settings/reuse, rather
+than validating a separately frozen musical brief. That is a planner-integration
+follow-up, not evidence that the Axe-Fx cannot produce more expressive tones.
 
 ## Chassis and remaining boundaries
 

@@ -8,6 +8,7 @@ import pytest
 from devices.axefx3 import official33_build as build,official33_controls as controls
 from devices.axefx3 import official33_plan as plans,official33_ops as ops,firmware_identity,profile,cab_metadata
 from devices.axefx3.registry import Registry,SUPPORTED_FIRMWARE
+from devices.axefx3 import protocol as wire
 
 
 def reg(variant='mk2'):
@@ -70,8 +71,55 @@ def test_staging_precedes_models_scenes_and_last_input_connection():
     first_model=next(i for i,o in enumerate(seq) if o.kind=='model')
     assert sum(o.eid==58 and o.kind=='param' and o.pid==21 and o.value==-18 for o in seq[:first_model])>=4
     assert seq[:4]==(ops.Operation('select',42),ops.Operation('insert',42),ops.Operation('channel',42,value=0),ops.Operation('param',42,12,-18.))
-    assert max(i for i,o in enumerate(seq) if o.kind=='param')<next(i for i,o in enumerate(seq) if o.kind=='scene')
+    assert max(i for i,o in enumerate(seq[:-1]) if o.kind=='param')<next(i for i,o in enumerate(seq) if o.kind=='scene')
+    assert seq[-1]==ops.Operation('param',42,12,-6.)
+    assert max(i for i,o in enumerate(seq) if o.kind=='verify')<len(seq)-1
     assert [o for o in seq if o.kind=='edge'][-1].eid==94
+
+
+@pytest.mark.parametrize('count',[1,4,8])
+@pytest.mark.parametrize('auto_wah',[False,True])
+def test_final_output_policy_is_post_verification_not_an_amp_or_mix_change(count,auto_wah):
+    raw=design(count)
+    if auto_wah:
+        raw['controllers']=[dict(target='wah',source='External 2',auto_engage='Fast Pos')]
+        raw['scenes'][0]['effects'].append('wah')
+    plan=plans.compile_design(reg(),raw);seq=build.operations(plan,state())
+    assert plan['output_level_db']==-6. and plan['output_staging_level_db']==-18.
+    assert [op.value for op in seq if op.kind=='param' and op.eid==42]==[-18.,-6.]
+    assert seq[-1]==ops.Operation('param',42,12,-6.)
+    assert all(op.kind not in ('model','scene','verify','source','auto','scope') for op in seq[-1:])
+    assert seq[-2].kind=='scene' and seq[-2].value==1
+    assert plans.reference(reg()).find('"output_level_db": -6.0')>=0
+    assert plan['design']==raw
+
+
+def test_final_output_exact_wire_domain_readback_and_no_other_parameter_change():
+    control=controls.control(42,12)
+    assert control.frame(-6.)==wire.param_frame(42,12,-6.,opcode=9)
+    assert control.raw(-6.)==48495
+    before=state();after=deepcopy(before);after['bulk']['42'][12]=control.raw(-6.)
+    op=ops.Operation('param',42,12,-6.)
+    build.expected(before,after,op)
+    assert not build.skip(before,op) and build.skip(after,op)
+    after['bulk']['58'][1]+=1
+    with pytest.raises(ValueError):build.expected(before,after,op)
+    for value in (-5.9,0.,6.):
+        with pytest.raises(ValueError):control.frame(value)
+    build.verify_display(SimpleNamespace(read_display_text=lambda *a:'-6.0 dB'),op)
+    with pytest.raises(ValueError):build.verify_display(SimpleNamespace(read_display_text=lambda *a:'-18.0 dB'),op)
+
+
+def test_failed_scene_check_does_not_raise_final_output(monkeypatch):
+    class Device:pass
+    dev=Device();dev.reg=reg();dev.outp=Mock();dev._lock=threading.RLock();now=state()
+    monkeypatch.setattr(build,'snapshot',lambda _:deepcopy(now))
+    monkeypatch.setattr(build,'operations',lambda *a:(ops.Operation('verify',value=1),ops.Operation('param',42,12,-6.)))
+    reviews=build.Reviews(clock=lambda:0,pause=lambda _:None)
+    proposed=reviews.prepare(dev,plans.compile_design(dev.reg,design(1)),deepcopy(now))
+    result=reviews.send(dev,proposed['token'],True,True)
+    assert not result['ok'] and result['sent']==0 and result['skipped']==2
+    dev.outp.send.assert_not_called()
 
 
 @pytest.mark.parametrize('eid,pid,value',[(58,1,True),(58,21,-11),(42,12,0),(70,4,36),(70,17,51),(118,3,4),(46,6,1),(110,15,-1)])

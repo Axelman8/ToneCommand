@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "catalog_version": "1.6.2-lang.2",
-  "catalog_sha256": "4f8f87e3e9d7eb84c3977002f05a10098bda17bdf225dab5eac889cc71292a4b",
+  "catalog_sha256": "eab54b23c4aa5262d511d2c45710b73980048c504c58a1a5af68c5e9b739ff37",
   "locale": "en",
   "name": "English",
   "translations": {
@@ -438,6 +438,7 @@
     "Optional. Point ToneCommand at your local IRCommand\n          service so it can recommend a cab IR from your own library when it\n          builds a tone. Empty means off, and ToneCommand behaves exactly as it\n          does today (factory cabs, no IR step).": "Optional. Point ToneCommand at your local IRCommand\n          service so it can recommend a cab IR from your own library when it\n          builds a tone. Empty means off, and ToneCommand behaves exactly as it\n          does today (factory cabs, no IR step).",
     "Other scenes sharing Amp channel A may change.": "Other scenes sharing Amp channel A may change.",
     "Other scenes sharing Amp channel A may change. No measured loudness limit or automatic Undo.": "Other scenes sharing Amp channel A may change. No measured loudness limit or automatic Undo.",
+    "Output A {{level}} dB (construction {{staging}} dB)": "Output A {{level}} dB (construction {{staging}} dB)",
     "Overwrites the slot permanently.": "Overwrites the slot permanently.",
     "PARAMETER / ACTION": "PARAMETER / ACTION",
     "PERMANENT SLOT WRITE · UNDO DOES NOT COVER STORAGE": "PERMANENT SLOT WRITE · UNDO DOES NOT COVER STORAGE",

@@ -8,7 +8,7 @@ from typing import Annotated,Literal
 from pydantic import BaseModel,ConfigDict,Field,StrictInt,model_validator
 
 from . import amp_catalog,beta5_core_plan
-from .official33_controls import NODES,LABELS
+from .official33_controls import NODES,LABELS,OUTPUT_STAGING_DB,OUTPUT_FINAL_DB
 
 Text=Annotated[str,Field(min_length=1,max_length=31,pattern=r'^[ -~]+$')]
 Knob=Annotated[float,Field(ge=0,le=10,allow_inf_nan=False,strict=True)]
@@ -200,6 +200,7 @@ def compile_design(reg,raw):
     if len(name)>31:raise ValueError('Name including AI-prefix exceeds31 characters')
     return dict(mode='official33',name=name,summary=d.summary,design=d.model_dump(),
         amp_ordinals=ordinals,cab_choices=choices,scenes=[s.name for s in d.scenes],
+        output_level_db=OUTPUT_FINAL_DB,output_staging_level_db=OUTPUT_STAGING_DB,
         scene_intent=dict(goals=[dict(scene=i+1,role=s.name,target=s.intent,
             realization='Channel '+ 'ABCD'[s.voice]+': '+d.voices[s.voice].amp_model+'; effects: '+(', '.join(s.effects) or 'none')) for i,s in enumerate(d.scenes)]),
         scene_comparison=comparison(d,choices),
@@ -208,6 +209,7 @@ def compile_design(reg,raw):
             'Up to four channel voices and eight scenes. Scenes using the same voice share its settings.',
             'IR1 only; IR2-4 are explicitly muted. No Dyna-Cab, FullRes or shared-memory installation.',
             'Keep external audio muted during construction. Quiet staging and feedback limits are not a physical limiter.',
+            f'Final Output 1 is {OUTPUT_FINAL_DB:g} dB, {OUTPUT_FINAL_DB-OUTPUT_STAGING_DB:g} dB above the previous {OUTPUT_STAGING_DB:g} dB default. Lower physical monitoring before auditioning.',
             'Controller sources do not configure global CC mapping or prove physical sweep. Auto wah uses a shared A voicing; inactive scenes use bypassed B.',
             'Edit buffer only. No Store, automatic Undo or proof of a matching sound.'])
 
@@ -241,7 +243,8 @@ def reference(reg):
         models=dict(wah='Cry Babe',drive='T808 Mod',compressor='Modern VCA Compressor',
                     chorus='Analog Stereo',delay='Digital Mono',reverb='Room: Small Room',
                     geq='10 Band Variable Q',pitch='Advanced Whammy',volume='Volume'),
-        output_level_db=-18,amp_level_db_max=-12,delay_feedback_max_percent=35,
+        output_level_db=OUTPUT_FINAL_DB,output_staging_level_db=OUTPUT_STAGING_DB,
+        amp_level_db_max=-12,delay_feedback_max_percent=35,
         unsupported=['NAM','Store','arbitrary routing','global CC changes','Dyna-Cabs','unmeasured effects/models']))
 
 

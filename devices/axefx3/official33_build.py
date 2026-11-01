@@ -100,7 +100,7 @@ def operations(plan,initial):
     auto_wah=any(v.target=='wah' and v.auto_engage=='Fast Pos' for v in d.controllers)
     shared_wah=next((d.voices[s.voice].wah for s in d.scenes if 'wah' in s.effects),None) if auto_wah else None
     if empty:ops.extend((Op('select',42),Op('insert',42)))
-    ops.extend((Op('channel',42,value=0),Op('param',42,12,-18.)))
+    ops.extend((Op('channel',42,value=0),Op('param',42,12,c.OUTPUT_STAGING_DB)))
     if empty:
         for eid in c.NODES[:-1]:ops.extend((Op('select',eid),Op('insert',eid)))
     # Disable an already-known auto gate before voicing. No curve or CC edit.
@@ -155,6 +155,9 @@ def operations(plan,initial):
     if auto_wah:
         for number in range(1,len(d.scenes)+1):ops.extend((Op('scene',value=number),Op('verify',value=number)))
         ops.append(Op('scene',value=1))
+    # Raise only the final post-chain output after all model/scene checks.
+    # This is not a limiter or a change to amp gain/effect voicing.
+    ops.append(Op('param',42,12,c.OUTPUT_FINAL_DB))
     return tuple(ops)
 
 
@@ -365,7 +368,7 @@ class Reviews:
                     raise ValueError('Final route or selected scene differs')
                 if not same(snapshot(dev),current) or not same(snapshot(dev),current):raise ValueError('State changed after final verification')
                 return dict(ok=True,stored=False,results=results,skipped=0,sent=sent,
-                    detail=f'{sent} edit-buffer writes and all {len(ticket["plan"]["scenes"])} scene maps verified. No Store or listening test. Keep external audio muted until auditioning at low physical volume.')
+                    detail=f'{sent} edit-buffer writes and all {len(ticket["plan"]["scenes"])} scene maps verified. Output 1 {c.OUTPUT_FINAL_DB:g} dB. No Store or listening test. Keep external audio muted until auditioning at low physical volume.')
             except (ValueError,RuntimeError,OSError,KeyError,TypeError) as exc:
                 dev._official33_uncertain=True
                 self.uncertain.add(dev)

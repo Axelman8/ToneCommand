@@ -4,6 +4,13 @@ Notable changes to ToneCommand. Dates are UTC.
 
 ## Unreleased
 
+- Set the owner-requested official33.01 final Output 1 level to -6 dB.
+  Keep -18 dB during construction and raise only after all scene checks.
+  Share the policy between planning, validation and review text, warn about
+  the 12 dB increase and keep the amp/effect limits and other profiles intact.
+  This does not change amp gain, musical voicing, physical-volume control or
+  an already loaded preset without a new confirmed SEND.
+
 - Replace the stale FW32.06 capabilities paragraph with active-profile text.
   Show the official33.01 eight-scene effects/controller route and its actual
   remaining limits; distinguish Beta5, disconnected and other profiles.

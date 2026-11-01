@@ -42,6 +42,10 @@ explicit controller selections against the same fresh device state. No AI
 call or hardware write occurs; the old review is replaced and SEND needs
 new acknowledgement. Tone parameters, voice reuse and scene assignments stay
 unchanged. Unknown curves/profiles and incompatible Auto Engage stay blocked.
+The official route stages Output 1 at -18 dB and applies the owner-requested
+-6 dB final level only after scene verification. `official33_controls` owns
+both constants; compiled proposal metadata supplies the review display. Older
+profiles retain their own output policy. This is not an amp-gain/tone change.
 Controller-only reviews use `official33_controllers`; navigation remains an explicit human operation.
 This does not populate the generic registry parameter table, change the FM9
 executor, grant Store or promote a beta profile. `server.py` remains 8,918 lines.
