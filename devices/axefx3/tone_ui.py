@@ -19,7 +19,7 @@ from .audio_measurements import Measurements
 from . import beta5_core, beta5_core_plan
 from . import official33_build,official33_plan
 from . import expression_choices
-from . import official33_quality
+from . import official33_quality,existing_reference
 from .readonly_adapter import is_readonly_device
 
 AnnotatedSceneNumber = Annotated[StrictInt, Field(ge=1,le=8)]
@@ -185,6 +185,7 @@ def register(app, host):
                             preset=current['preset'][0],name=current['preset'][1],scene=current['scene'],
                             scene_names=current['scene_names'],request_scene_limit=8,
                             cab_count=len(dev.reg.cab_catalog.names),route=[],route_blocks=[],
+                            existing_reference=existing_reference.describe(current,dev.reg),
                             route_problem=str(exc),warning='Existing preset is read-only for this bounded builder. Select an empty test preset explicitly; nothing will be cleared.')
                     try:
                         official33_build.prepare_base(now)

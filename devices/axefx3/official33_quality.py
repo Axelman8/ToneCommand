@@ -60,6 +60,14 @@ An existing supported chain can currently be rebuilt, not adopted as a safe
 minimal text patch. If asked to tweak an existing preset while preserving all
 other settings, explain this distinction and ask before offering a full rebuild.
 Never claim to preserve unprovided original voicing or unselected scenes.
+Existing-preset references teach structure, not another write profile. A wet-only
+delay at 100 percent mix on a parallel branch may be deliberate: never clamp it
+to a serial-chain default or infer the dry balance from that knob alone. Read
+split/merge points and mixer levels together. A currently bypassed block may
+belong to another scene or controller; do not remove it as unused. Preserve
+custom modifiers and additional effect instances. If Chorus is absent, adding
+it is a routing/insertion operation, not a scalar tweak. Unrelated existing
+levels outside a new-build ceiling are not permission to normalize the preset.
 '''
 
 

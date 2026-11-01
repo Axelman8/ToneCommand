@@ -121,6 +121,20 @@ const intentPanel=document.createElement('section');intentPanel.id='sceneIntent'
 el('controllerChoice').after(intentPanel);
 const musicalRuleSource=document.createElement('p');musicalRuleSource.id='musicalRuleSource';musicalRuleSource.className='hint';musicalRuleSource.hidden=true;
 el('who').after(musicalRuleSource);
+const existingReference=document.createElement('details');existingReference.id='existingReference';existingReference.hidden=true;
+el('liveRoute').after(existingReference);
+function renderExistingReference(){
+  const r=state?.existing_reference;existingReference.replaceChildren();existingReference.hidden=!r;
+  if(!r)return;
+  const title=document.createElement('summary');title.textContent=tcText("EXISTING CHAIN REFERENCE (READ ONLY)");existingReference.append(title);
+  const info=document.createElement('p');info.textContent=tcText("Observed: {{blocks}} blocks, {{splits}} splits, {{merges}} merges, {{modifiers}} active modifiers. Current scene only. Reading this chain does not enable editing, train an AI model or prove its sound.",{
+    blocks:r.blocks.length,splits:r.split_points.length,merges:r.merge_points.length,modifiers:r.custom_modifier_count});existingReference.append(info);
+  const list=document.createElement('ul');
+  for(const b of r.blocks){const item=document.createElement('li');item.textContent=`${b.family} ${b.instance??b.effect_id} | ${b.channel} | ${b.bypassed_in_current_scene?'BYPASSED':'ACTIVE'}`;list.append(item);}
+  existingReference.append(list);
+  const wires=document.createElement('p');wires.textContent=r.edges.map(e=>`[${e.source.join(',')}] → [${e.target.join(',')}]`).join(' | ');existingReference.append(wires);
+}
+window.addEventListener('tc-language-changed',renderExistingReference);
 const comparisonPanels=['pane-plan','pane-review'].map((id,index)=>{
   const panel=document.createElement('section');panel.id=index?'sceneComparisonReview':'sceneComparison';panel.hidden=true;
   panel.setAttribute('aria-label',tcText("Review of planned tone differences"));
@@ -297,6 +311,7 @@ function renderCapabilities(){
 window.addEventListener('tc-language-changed',renderCapabilities);
 function controls(){
   renderCapabilities();
+  renderExistingReference();
   expressionOptions.hidden=!state?.official33_supported;
   for(const select of Object.values(expressionSelectors))select.disabled=busy||!state?.official33_supported||adjusting;
   const currentBindings=Object.entries(state?.expression_bindings||{}).map(([target,binding])=>`${target}: ${binding.source}`).join(' | ');

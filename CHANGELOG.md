@@ -4,6 +4,12 @@ Notable changes to ToneCommand. Dates are UTC.
 
 ## Unreleased
 
+- Describe an existing complex FX3 chain as a read-only reference, including
+  actual split/merge edges, additional effect instances and current-scene
+  bypass states. Preserve unknown parameters and custom modifiers; observing
+  a chain does not enable editing it or train a model. Carry parallel-wet,
+  missing-block and preservation lessons into the shared musical adaptation.
+
 - Read the shared FM9 `config/tone_rules.md` in the official33.01 musical
   planner, with explicit FX3 execution overrides, source fingerprints and the
   shared pure FM9 role checker. Reconnect request-first musical briefs in the

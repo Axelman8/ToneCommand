@@ -53,7 +53,8 @@ def test_unknown_existing_inventory_has_readonly_navigation_not_false_disconnect
     client,dev,now,host,ai=workspace
     def blocked(_):raise ValueError('Existing block outside the bounded route')
     monkeypatch.setattr(build,'snapshot',blocked)
-    monkeypatch.setattr(tone_ui.navigation,'snapshot',lambda _:dict(preset=(326,'Reference NAM'),scene=2,scene_names=now['scenes']))
+    monkeypatch.setattr(tone_ui.navigation,'snapshot',lambda _:dict(preset=(326,'Reference NAM'),scene=2,
+        scene_names=now['scenes'],grid=[],blocks=[],bulk={},modifiers=[]))
     response=client.get('/api/axefx3/state');assert response.status_code==200,response.text
     data=response.json();assert data['connected'] and data['navigation_supported'] and data['preset']==326
     assert data['route']==[] and 'outside' in data['route_problem']

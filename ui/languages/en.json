@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "catalog_version": "1.6.2-lang.2",
-  "catalog_sha256": "d3948c9d3bfe4422f221a42451d22dc9d5d3c246a673480680a0943d5ae21429",
+  "catalog_sha256": "52d79de4afb84710381996f279ae8721bbab401abcc86ae6ae9584e8d1052321",
   "locale": "en",
   "name": "English",
   "translations": {
@@ -237,6 +237,7 @@
     "EMPTY": "EMPTY",
     "ERASE SLOT…": "ERASE SLOT…",
     "EXAMPLES": "EXAMPLES",
+    "EXISTING CHAIN REFERENCE (READ ONLY)": "EXISTING CHAIN REFERENCE (READ ONLY)",
     "EXPAND": "EXPAND",
     "EXPLORE ROUTES": "EXPLORE ROUTES",
     "EXPORT MY RIG": "EXPORT MY RIG",
@@ -416,6 +417,7 @@
     "OCCUPIED: ": "OCCUPIED: ",
     "OPEN AMP & CAB": "OPEN AMP & CAB",
     "OPEN THE GITHUB ISSUE": "OPEN THE GITHUB ISSUE",
+    "Observed: {{blocks}} blocks, {{splits}} splits, {{merges}} merges, {{modifiers}} active modifiers. Current scene only. Reading this chain does not enable editing, train an AI model or prove its sound.": "Observed: {{blocks}} blocks, {{splits}} splits, {{merges}} merges, {{modifiers}} active modifiers. Current scene only. Reading this chain does not enable editing, train an AI model or prove its sound.",
     "Off": "Off",
     "Off (not requested)": "Off (not requested)",
     "Off: scene controls bypass": "Off: scene controls bypass",
@@ -808,6 +810,7 @@
     "Confirm the exact target and external audio mute. Other scenes may share Amp channel A. No automatic Undo or measured loudness limit.",
     "Confirm the target and external audio mute first.",
     "DISCARD",
+    "EXISTING CHAIN REFERENCE (READ ONLY)",
     "Exact firmware shown by Axe-Edit or the unit, including beta/build if available",
     "Experimental reviewed Amp edit",
     "External 1",

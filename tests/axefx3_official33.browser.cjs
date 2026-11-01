@@ -7,6 +7,8 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('n
   const page=await browser.newPage();const errors=[],plans=[],sends=[],revisions=[];let blocked=false,refuseRevision=false,profileMode='official',connected=true;
   page.on('pageerror',e=>errors.push(e.message));
   const routeNames=['Input 1','Wah 1','Drive 1','Compressor 1','Amp 1','Cab 1','Chorus 1','Delay 1','Reverb 1','Graphic EQ 1','Parametric EQ 1','Pitch 1','Volume/Pan 1','Output 1'];
+  const reference={blocks:[{family:'REVERB',instance:2,effect_id:67,channel:'A',bypassed_in_current_scene:false}],
+    edges:[{source:[4,9],target:[5,10]}],split_points:[[4,8]],merge_points:[[4,11]],custom_modifier_count:3};
   const design={voices:Array.from({length:4},(_,n)=>({amp_model:'Test Amp '+n,amp:{gain:4+n,bass:4,mid:6,treble:5,master:5,depth:2,presence:4,level:-18},wah:{frequency_min:350,frequency_max:2200},delay:{time_ms:350,feedback:24,mix:18},reverb:{time_s:1.2,mix:8}})),
    scenes:Array.from({length:8},(_,n)=>({name:'Scene '+(n+1),voice:n%4,effects:['reverb',...(n%2?['wah','delay']:[])],intent:'Different role '+n})),controllers:[{target:'wah',source:'External 2',auto_engage:'Fast Pos'}]};
   const proposal={mode:'official33',name:'AI-Test',summary:'Settings, not a listening claim.',target:{preset:324,name:'<EMPTY>',scene:1},token:'test-only-reviewed-token',design,output_level_db:-6,output_staging_level_db:-18,required_route:routeNames,scenes:design.scenes.map(s=>s.name),cab_choices:design.voices.map(()=>({name:'Factory test cabinet'})),warnings:['No Store'],actions:[{kind:'param',eid:58,pid:1,value:5}]};
@@ -16,7 +18,7 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('n
    if(u.pathname==='/axefx3'||u.pathname==='/axefx3.js')return route.fulfill({contentType:name.endsWith('.js')?'text/javascript':'text/html',body:fs.readFileSync(path.join(__dirname,'../ui',name==='axefx3'?'axefx3.html':name))});
    if(u.pathname==='/axefx3.css')return route.fulfill({contentType:'text/css',body:fs.readFileSync(path.join(__dirname,'../ui/index.html'),'utf8').split('<style>')[1].split('</style>')[0]});
    if(u.pathname==='/api/device')return route.fulfill({json:{detected:[{kind:'axefx3'}],active:'axefx3'}});
-   if(u.pathname==='/api/axefx3/state')return route.fulfill({json:{connected,preset:324,name:'<EMPTY>',scene:1,firmware:'33.01.20261031',profile:{variant:'mk2',preset_count:1024},official33_supported:profileMode==='official',beta5_core_supported:profileMode==='beta5',scene_contract_supported:profileMode==='official',ai_clarification_supported:true,request_scene_limit:8,route:[],cab_count:0,route_problem:blocked?'Existing graph is read-only':null}});
+   if(u.pathname==='/api/axefx3/state')return route.fulfill({json:{connected,preset:324,name:'<EMPTY>',scene:1,firmware:'33.01.20261031',profile:{variant:'mk2',preset_count:1024},official33_supported:profileMode==='official',beta5_core_supported:profileMode==='beta5',scene_contract_supported:profileMode==='official',ai_clarification_supported:true,request_scene_limit:8,route:[],cab_count:0,route_problem:blocked?'Existing graph is read-only':null,existing_reference:blocked?reference:null}});
    if(u.pathname==='/api/axefx3/plan'){plans.push(req.postDataJSON());return route.fulfill({json:proposal});}
    if(u.pathname==='/api/axefx3/plan/controllers'){
     const body=req.postDataJSON();revisions.push(body);
@@ -99,7 +101,13 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('n
   assert.equal(await page.locator('#pedalPlan select').count(),0);await page.click('#reviewbtn');assert(!(await page.locator('#toconfirm').isDisabled()));
   blocked=true;await page.reload();await page.waitForFunction(()=>!busy&&state?.route_problem);assert(await page.locator('#engage').isDisabled());
   assert.match(await page.locator('#capabilityLimits').textContent(),/Existing graph is read-only/);
+  assert(await page.locator('#existingReference').isVisible());
+  await page.locator('#existingReference summary').click();
+  assert.match(await page.locator('#existingReference').textContent(),/REVERB 2 \| A \| ACTIVE/);
+  assert.match(await page.locator('#existingReference').textContent(),/3 active modifiers/);
+  assert.equal(await page.locator('#existingReference button').count(),0);
   blocked=false;profileMode='beta5';await page.reload();await page.waitForFunction(()=>!busy&&state?.beta5_core_supported);
+  assert(await page.locator('#existingReference').isHidden());
   assert.match(await page.locator('#capabilityProfile').textContent(),/one AMP\/CAB scene/);assert(await page.locator('#capabilityControllers').isHidden());
   profileMode='unknown';await page.reload();await page.waitForFunction(()=>!busy&&state?.connected);
   assert.match(await page.locator('#capabilityProfile').textContent(),/depend on the verified build route/);

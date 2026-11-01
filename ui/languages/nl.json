@@ -1,11 +1,13 @@
 {
   "schema": 1,
   "catalog_version": "1.6.2-lang.2",
-  "catalog_sha256": "d3948c9d3bfe4422f221a42451d22dc9d5d3c246a673480680a0943d5ae21429",
+  "catalog_sha256": "52d79de4afb84710381996f279ae8721bbab401abcc86ae6ae9584e8d1052321",
   "locale": "nl",
   "name": "Nederlands",
   "coverage": "Core request, Settings and navigation labels; untranslated and protected text stays English.",
   "translations": {
+    "EXISTING CHAIN REFERENCE (READ ONLY)": "EXISTING CHAIN REFERENCE (READ ONLY)",
+    "Observed: {{blocks}} blocks, {{splits}} splits, {{merges}} merges, {{modifiers}} active modifiers. Current scene only. Reading this chain does not enable editing, train an AI model or prove its sound.": "Uitgelezen: {{blocks}} blokken, {{splits}} splitsingen, {{merges}} samenvoegingen, {{modifiers}} actieve modifiers. Alleen de huidige scene. Het uitlezen geeft geen schrijfrechten, traint geen AI-model en bewijst niet hoe de preset klinkt.",
     "Shared FM9 musical rules {{hash}} with FX3 execution limits. {{status}} Not a listening test.": "Gedeelde muzikale FM9-regels {{hash}} binnen de FX3-uitvoeringsgrenzen. {{status}} Geen luistertest.",
     "Scene intentions checked before parameter choices.": "Scene-intenties gecontroleerd voor de parameterkeuze.",
     "Musical role advisories included.": "Adviezen per muzikale rol opgenomen.",

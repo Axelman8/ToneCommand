@@ -53,6 +53,10 @@ GUI requests freeze `scene_contract` before concrete settings; the canonical
 official plan retains that brief through recompile, controller choices and
 SEND. The existing `scene_intent` representation now covers official scenes,
 including dry effects and modifier-owned controls. No native operation changes.
+For an existing chain outside that writer, `existing_reference` describes the
+navigation reader's observed nodes and split/merge edges without flattening
+them, enabling writes or interpreting opaque model parameters. The GUI exposes
+that reference as read-only, not as a generated plan or listening result.
 Controller-only reviews use `official33_controllers`; navigation remains an explicit human operation.
 This does not populate the generic registry parameter table, change the FM9
 executor, grant Store or promote a beta profile. `server.py` remains 8,918 lines.

@@ -121,6 +121,17 @@ These are structural/parameter checks, not an audible-quality guarantee.
 
 ## Requests to change an existing preset
 
+An unsupported existing chain can now be inspected as a read-only structural
+reference: expand EXISTING CHAIN REFERENCE to see its blocks, channel/bypass
+readings and split/merge connections. These readings describe the current
+scene only, not all eight scene maps. No factory preset data is persisted or
+used to train a model. Additional models/instances, custom modifiers and wet
+parallel paths are not silently converted to the fixed serial template.
+A 100 percent wet delay may be intentional on a parallel branch; preserve its
+mixer balance instead of applying a serial mix ceiling. A missing Chorus block
+requires placement/routing support, not just a MIX write. These observations
+improve musical context but grant no native write permission.
+
 An empty preset or the exact supported chain can be built/revoiced, but the
 current official workflow is a full reviewed rebuild, not a minimal text patch.
 It does not yet adopt arbitrary existing presets or provide the older route's
