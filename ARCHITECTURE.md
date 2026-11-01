@@ -57,6 +57,14 @@ For an existing chain outside that writer, `existing_reference` describes the
 navigation reader's observed nodes and split/merge edges without flattening
 them, enabling writes or interpreting opaque model parameters. The GUI exposes
 that reference as read-only, not as a generated plan or listening result.
+`existing_state` adds complete opaque-preserving snapshots and a separately
+consented eight-scene survey. `existing_controls` selects only qualified
+model/channel parameters; `existing_plan` compiles a scalar delta, not a new
+design. `existing_review` verifies each write, every original scene map and
+the final exact unrequested-state preservation through the normal SEND route.
+`existing_ui` registers survey/proposal routes; unrelated controllers/storage
+decline while a delta review is pending. New-build ceilings never normalize
+untargeted existing values. All native frames still use bounded codecs.
 Controller-only reviews use `official33_controllers`; navigation remains an explicit human operation.
 This does not populate the generic registry parameter table, change the FM9
 executor, grant Store or promote a beta profile. `server.py` remains 8,918 lines.

@@ -121,6 +121,38 @@ These are structural/parameter checks, not an audible-quality guarantee.
 
 ## Requests to change an existing preset
 
+Choose **Adjust the loaded preset (all 8 scenes)** in Workflow to edit the
+currently loaded preset instead of building a new one. Confirm the target and
+external audio muting, then click **Read all eight existing scenes**. TC recalls
+the eight scenes, reads their original channel/bypass maps and returns to the
+original scene. No parameter or storage change occurs during that survey.
+Describe the desired change in text. The selected AI proposes qualified scalar
+changes only; review old/new values and every affected shared scene, then use
+the normal CONFIRM and SEND acknowledgements. AI questions remain supported.
+An unanalysed audio URL is not a supported input for this edit mode yet.
+
+The first version retains all original blocks, connections, models, cabinets,
+scene names, channel assignments, bypass states, modifiers and unproposed
+parameters. Input/Output and Amp Level stay unchanged; existing values outside
+new-build limits are not normalized. Every scene must have an actual change
+to an active qualified block, not a renamed scene or a bypassed setting.
+The engine recalls existing scenes to reach their channels; it does not rewrite
+scene channel/bypass assignments. Shared channels affect all listed scenes.
+The original scene and all eight maps are verified after SEND. No Store,
+automatic retry, rollback or preset reload is implied. Failed verification can
+leave partial edits and requires inspection/reconnection, not automatic resend.
+
+This workflow is not a promise to edit every Fractal parameter. All existing
+blocks can be preserved as opaque broadcasts, but writable controls require
+the exact measured model/layout. Available first-instance controls follow the
+official profile. Existing Reverb 2/A Medium Plate (model10), Time and Level,
+also passed separate native/display and fresh Axe-Edit changed/restored
+checks on the owner's MK2. Other Reverb 2 models/parameters remain untouched.
+Controller-owned values, expression positions, tempo-linked absolute timings
+and 100 percent wet parallel mixes are not silently rewritten. Unsupported
+requirements must result in a scope question, not an invented implementation.
+New firmware and physical MK1 acceptance remain separate from this MK2 proof.
+
 An unsupported existing chain can now be inspected as a read-only structural
 reference: expand EXISTING CHAIN REFERENCE to see its blocks, channel/bypass
 readings and split/merge connections. These readings describe the current
@@ -132,15 +164,11 @@ mixer balance instead of applying a serial mix ceiling. A missing Chorus block
 requires placement/routing support, not just a MIX write. These observations
 improve musical context but grant no native write permission.
 
-An empty preset or the exact supported chain can be built/revoiced, but the
-current official workflow is a full reviewed rebuild, not a minimal text patch.
-It does not yet adopt arbitrary existing presets or provide the older route's
-listening-refinement/history workflow. An adjustment request that must preserve
-other settings needs that separate workflow; the planner must explain the
-distinction instead of claiming preservation it cannot prove. A future targeted
-editor must read current values, protect untargeted/shared channels and show
-the exact delta before ordinary REVIEW/CONFIRM/SEND. This change does not
-silently enable that editor or permanent storage.
+The separate **Build a new preset** workflow still accepts an empty preset or
+the exact fixed chain and performs a full reviewed rebuild. It must not be used
+as a silent substitute for existing-preset editing. The older route's listening
+history/refine-token workflow remains separate; this new workflow starts from
+current device state, not a remembered previous AI design.
 
 ## Chassis and remaining boundaries
 

@@ -135,6 +135,48 @@ function renderExistingReference(){
   const wires=document.createElement('p');wires.textContent=r.edges.map(e=>`[${e.source.join(',')}] → [${e.target.join(',')}]`).join(' | ');existingReference.append(wires);
 }
 window.addEventListener('tc-language-changed',renderExistingReference);
+let existingScan=null;
+const existingModeLabel=document.createElement('label');existingModeLabel.id='existingModeLabel';existingModeLabel.hidden=true;
+const existingMode=document.createElement('select');existingMode.id='existingMode';
+existingMode.append(new Option(tcText("Build a new preset"),'new'),new Option(tcText("Adjust the loaded preset (all 8 scenes)"),'edit'));
+existingModeLabel.append(document.createTextNode(tcText("Workflow")+' '),existingMode);el('requestPanel').before(existingModeLabel);
+const existingScanPanel=document.createElement('section');existingScanPanel.id='existingScanPanel';existingScanPanel.className='pedal-choices';existingScanPanel.hidden=true;
+const existingScanTarget=document.createElement('label'),existingTargetAck=document.createElement('input');existingTargetAck.type='checkbox';existingTargetAck.id='existingTargetAck';
+const existingTargetText=document.createElement('span');existingScanTarget.append(existingTargetAck,existingTargetText);
+const existingMuteLabel=document.createElement('label'),existingMute=document.createElement('input');existingMute.type='checkbox';existingMute.id='existingScanMute';
+existingMuteLabel.append(existingMute,document.createTextNode(tcText("External audio stays muted during the eight scene recalls; no parameter or storage changes.")));
+const existingScanButton=document.createElement('button');existingScanButton.id='existingScan';existingScanButton.textContent=tcText("Read all eight existing scenes");
+const existingScanStatus=document.createElement('p');existingScanStatus.id='existingScanStatus';existingScanStatus.setAttribute('role','status');
+existingScanPanel.append(existingScanTarget,existingMuteLabel,existingScanButton,existingScanStatus);existingModeLabel.after(existingScanPanel);
+const existingDeltas=['pane-plan','pane-review'].map((id,index)=>{const panel=document.createElement('section');panel.id='existingDelta'+index;panel.hidden=true;el(id).querySelector('.stagecard').prepend(panel);return panel;});
+function editingExisting(){return existingMode.value==='edit'&&!!state?.existing_edit_supported;}
+function existingControls(){
+  existingModeLabel.hidden=!state?.existing_edit_supported;existingMode.disabled=busy||!state?.connected;
+  existingScanPanel.hidden=!editingExisting();
+  if(existingScan&&(existingScan.preset[0]!==state?.preset||existingScan.scene!==state?.scene))existingScan=null;
+  existingTargetText.textContent=tcText("Read all eight scenes of preset {{preset}} and return to the selected scene.",{preset:state?.preset??'?'});
+  existingScanButton.disabled=busy||!state?.connected||!existingMute.checked||!existingTargetAck.checked;
+  existingTargetAck.disabled=existingMute.disabled=busy;
+  if(!editingExisting()){
+    if(state?.route_problem&&!state.route?.length)el('liveRoute').textContent=state.route_problem;
+    return;
+  }
+  if(state?.route_problem)el('liveRoute').textContent=tcText("Original chain retained. Only qualified scalar settings can change in edit mode.");
+  el('scenes').value='8';
+  for(const id of ['scenes','wah','wahMode','sourceKind','namWithRequest'])if(el(id))el(id).disabled=true;
+  for(const selector of Object.values(expressionSelectors))selector.disabled=true;
+  el('generate').disabled=busy||!state?.connected||!existingScan;
+  el('generate').textContent=dialogueQuestions.length?tcText("SEND ANSWER"):tcText("Propose changes to this preset");
+  existingScanStatus.textContent=existingScan?tcText("All eight scene maps read. {{count}} qualified channel parameters can be considered; unsupported blocks stay untouched.",{count:existingScan.editable_parameters.length}):tcText("Read the existing scenes before proposing changes. The original chain will not be rebuilt.");
+  el('requestNext').textContent=existingScan?tcText("Describe the desired changes. TC proposes a delta; REVIEW and CONFIRM still come before SEND."):existingScanStatus.textContent;
+}
+existingMode.onchange=()=>run(async()=>{await api('discard',{});existingScan=null;resetIntake();invalidate();});
+existingMute.onchange=existingTargetAck.onchange=()=>controls();
+existingScanButton.onclick=()=>run(async()=>{
+  invalidate();resetIntake();existingScan=null;
+  existingScan=await api('existing/scan',{expected_preset:state.preset,external_audio_muted:existingMute.checked,target_confirmed:existingTargetAck.checked});
+  await refresh();note(tcText("Existing scenes read; no parameter changes or permanent storage. Enter your adjustment request."));
+});
 const comparisonPanels=['pane-plan','pane-review'].map((id,index)=>{
   const panel=document.createElement('section');panel.id=index?'sceneComparisonReview':'sceneComparison';panel.hidden=true;
   panel.setAttribute('aria-label',tcText("Review of planned tone differences"));
@@ -409,6 +451,7 @@ function controls(){
     el('controllerHint').textContent=el('controllerHint').textContent.replace(tcText("New controller bindings are not yet verified for this profile."),tcText("This NAM build route does not create new controller bindings."));
     el('controllerHint').textContent+=state?.wah_planning_supported&&album?tcText(" Wah 1/2 can also be bound separately through CONTROLLERS. Raising pitch is a different function."):tcText(" Wah 1/2 can be bound separately through CONTROLLERS. This build route does not create the binding itself.");
   }
+  existingControls();
 }
 function invalidate(){proposal=null;pedalDraft={};pedalSaved={};stage(0);el('confirmed').checked=el('muted').checked=false;
   el('rigReport').hidden=true;
@@ -438,6 +481,7 @@ async function api(name,body,prefix='/api/axefx3/'){
     throw new Error(data.detail.message);
   }
   if(!r.ok)throw new Error(typeof data.detail==='string'?data.detail:(data.error||tcText("Request refused. Read state again.")));
+  if(prefix==='/api/axefx3/'&&['discard','profile','navigation/select'].includes(name))existingScan=null;
   return data;
 }
 async function run(work){if(busy)return;busy=true;el('workflowError').hidden=true;controls();try{await work();}catch(e){invalidate();el('workflowError').textContent=e.message;el('workflowError').hidden=false;note(e.message);}finally{busy=false;controls();}}
@@ -984,6 +1028,22 @@ function showSceneComparison(plan){
   }
 }
 function showDesign(plan){
+  for(const panel of existingDeltas){panel.replaceChildren();panel.hidden=plan.mode!=='existing33';}
+  if(plan.mode==='existing33'){
+    intentPanel.hidden=true;for(const p of comparisonPanels)p.hidden=true;
+    el('toneChoice').textContent=tcText("Existing preset: only the reviewed scalar changes are applied; all models, cabinets and routing stay unchanged.");
+    el('controllerChoice').textContent=tcText("All existing controllers, scene assignments, bypass states and protected levels stay unchanged.");
+    el('sceneTable').hidden=true;el('planWarnings').replaceChildren();
+    for(const warning of plan.warnings){const li=document.createElement('li');li.textContent=warning;el('planWarnings').append(li);}
+    for(const panel of existingDeltas){
+      const heading=document.createElement('h3');heading.textContent=tcText("Changes to the existing preset");panel.append(heading);
+      for(const goal of plan.scene_goals){const p=document.createElement('p');p.textContent=`${goal.scene}. ${plan.scenes[goal.scene-1]}: ${goal.target}`;panel.append(p);}
+      for(const row of plan.changes){const p=document.createElement('p');
+        p.textContent=`${row.model} | ${row.effect_id}/${row.channel} | ${row.parameter}: ${Number(row.current.toFixed(3))} → ${row.value} | `+tcText("Affected scenes: {{scenes}}",{scenes:row.affected_scenes.join(', ')})+` | ${row.reason}`;panel.append(p);}
+      const p=document.createElement('p');p.textContent=tcText("Preserved: ")+plan.preserved.join('; ');panel.append(p);
+    }
+    return;
+  }
   showSceneComparison(plan);
   intentPanel.replaceChildren();intentPanel.hidden=!plan.scene_intent?.goals?.length;
   if(!intentPanel.hidden){
@@ -1102,6 +1162,16 @@ function showDesign(plan){
 }
 el('generate').onclick=()=>run(async()=>{
   if(!el('prompt').value.trim())throw new Error(tcText("Describe the desired sound or add a link first."));
+  if(editingExisting()){
+    if(!existingScan)throw new Error(tcText("Read the existing scenes first."));
+    invalidate();el('result').hidden=true;stage(1);
+    try{
+      proposal=await api('existing/plan',{prompt:el('prompt').value,expected_preset:state.preset,scan_token:existingScan.token,...dialoguePayload()});
+    }catch(error){existingScan=null;throw error;}
+    receiveDialogue(proposal);
+    if(proposal.needs_clarification){const clarification=proposal.intake;proposal=null;showIntake(clarification);return;}
+    showProposal();stage(1);el('planPanel').focus();note(tcText("Existing-preset proposal ready. Review the old/new values and shared scenes before confirming."));return;
+  }
   if(state.route_options_supported&&!adjusting){
     if(!routeExploration){await exploreRequestRoutes();return;}
     if(!routeExploration.routes.some(r=>r.mode===el('buildRoute').value&&r.enabled)){
@@ -1178,6 +1248,7 @@ el('send').onclick=()=>run(async()=>{
   if(!proposal||!el('confirmed').checked||!el('muted').checked)throw new Error(tcText("Confirm the target and external audio muting first."));
   if(currentStage!==3)throw new Error(tcText("Go to CONFIRM first."));
   const sentPlan=proposal,token=proposal.token;refineContext=null;adjusting=false;
+  if(sentPlan.mode==='existing33')existingScan=null;
   adjustPanel.hidden=true;el('generate').textContent='GENERATE PLAN';
   invalidate();note(tcText("Sending with verification. Keep external audio muted."));
   stage(4);

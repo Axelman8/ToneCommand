@@ -4,6 +4,16 @@ Notable changes to ToneCommand. Dates are UTC.
 
 ## Unreleased
 
+- Add an existing-preset editing workflow for exact official FW33.01. Explicit
+  muted survey reads all eight original scene maps and returns to the selected
+  scene. The selected AI proposes only model-qualified scalar deltas, showing
+  old/new values and shared-scene impact through ordinary review/confirm/SEND.
+  Preserve opaque blocks, cables, models, cabs, scene maps, names, modifiers and
+  unrequested values, including existing levels outside new-build policies.
+  Qualify existing Reverb 2 Medium Plate Time/Level separately; keep wet-only
+  parallel mixes and protected levels intact. No full rebuild, block/model
+  replacement, Store, automatic rollback/retry or acoustic-match claim.
+
 - Describe an existing complex FX3 chain as a read-only reference, including
   actual split/merge edges, additional effect instances and current-scene
   bypass states. Preserve unknown parameters and custom modifiers; observing

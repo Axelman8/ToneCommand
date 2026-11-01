@@ -20,6 +20,7 @@ from . import beta5_core, beta5_core_plan
 from . import official33_build,official33_plan
 from . import expression_choices
 from . import official33_quality,existing_reference
+from . import existing_review,existing_ui
 from .readonly_adapter import is_readonly_device
 
 AnnotatedSceneNumber = Annotated[StrictInt, Field(ge=1,le=8)]
@@ -123,6 +124,8 @@ def register(app, host):
     reviews, planning_lock = tone_review.Reviews(), threading.Lock()
     core_reviews = beta5_core.Reviews()
     official_reviews = official33_build.Reviews()
+    existing_reviews = existing_review.Reviews()
+    host._afx3_existing_reviews=existing_reviews
     conversations = design_dialogue.Sessions()
     workspace = runtime.identity()
 
@@ -186,6 +189,8 @@ def register(app, host):
                             scene_names=current['scene_names'],request_scene_limit=8,
                             cab_count=len(dev.reg.cab_catalog.names),route=[],route_blocks=[],
                             existing_reference=existing_reference.describe(current,dev.reg),
+                            existing_edit_supported=existing_review.RELEASED,
+                            ai_clarification_supported=existing_review.RELEASED,
                             route_problem=str(exc),warning='Existing preset is read-only for this bounded builder. Select an empty test preset explicitly; nothing will be cleared.')
                     try:
                         official33_build.prepare_base(now)
@@ -194,6 +199,7 @@ def register(app, host):
                     return dict(connected=True,workspace=workspace,firmware=dev.reg.firmware,
                         profile={**policy,'bounded_write_supported':True},audio_analysis_version=2,
                         official33_supported=True,ai_clarification_supported=True,amp_refresh_supported=True,scene_contract_supported=True,
+                        existing_edit_supported=existing_review.RELEASED,
                         expression_bindings=expression_choices.existing(now),
                         navigation_supported=navigation.supported(dev),amp_inventory=amp_inventory.report(dev.reg),
                         preset=now['preset'][0],name=now['preset'][1],scene=now['scene'],
@@ -278,6 +284,7 @@ def register(app, host):
             reviews.clear()
             core_reviews.clear()
             official_reviews.clear()
+            existing_reviews.clear()
             return dict(profile=profile.apply(dev.reg, body.variant), hardware_written=False)
 
     @app.post('/api/axefx3/search')
@@ -406,7 +413,7 @@ def register(app, host):
         try:
             with host._lock:
                 editable();dev=selected()
-                core_reviews.clear();official_reviews.clear();reviews.clear()
+                core_reviews.clear();official_reviews.clear();reviews.clear();existing_reviews.clear()
                 if dev in pending_reviews.uncertain or (official and official33_build.uncertain(dev)):
                     raise ValueError('Reconnect and inspect after uncertain execution; no new AI call or write retry')
                 if (not official and (body.scenes!=1 or body.mode not in ('auto','amp') or body.wah_source or body.volume_source or body.pitch_source
@@ -754,6 +761,7 @@ def register(app, host):
             reviews.clear()
             core_reviews.clear()
             official_reviews.clear()
+            existing_reviews.clear()
             return dict(ok=True)
 
     @app.get('/api/axefx3/history')
@@ -786,6 +794,8 @@ def register(app, host):
         with host._lock:
             editable()
             try:
+                if existing_reviews.owns(body.token):
+                    return existing_reviews.send(selected(),**body.model_dump())
                 if official_reviews.owns(body.token):
                     return official_reviews.send(selected(),**body.model_dump())
                 if core_reviews.owns(body.token):
@@ -795,7 +805,8 @@ def register(app, host):
                 raise HTTPException(409,str(exc)) from exc
 
     def clear_pending_navigation():
-        reviews.clear();core_reviews.clear();official_reviews.clear()
+        reviews.clear();core_reviews.clear();official_reviews.clear();existing_reviews.clear()
     from types import SimpleNamespace
     navigation.register(app,host,SimpleNamespace(clear=clear_pending_navigation),planning_lock,editable,selected)
+    existing_ui.register(app,host,selected,editable,clear_pending_navigation,planning_lock,existing_reviews)
     return reviews

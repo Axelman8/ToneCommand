@@ -343,6 +343,8 @@ def _table(sim) -> list[dict]:
         ("POST", "/api/controllers/send", {}, {"token":"none","target_confirmed":True,"external_audio_muted":True}, None),
         ("GET", "/axefx3-reviewed-edit.js", {}, None, None),
         ("GET", "/api/axefx3/edit/state", {}, None, None),
+        ("POST", "/api/axefx3/existing/scan", {}, {"expected_preset":133}, None),
+        ("POST", "/api/axefx3/existing/plan", {}, {"expected_preset":133,"scan_token":"x"*32,"prompt":"Adjust existing tone"}, None),
         ("POST", "/api/axefx3/edit/discard", {}, None, None),
         ("POST", "/api/axefx3/edit/prepare", {}, {"actions": [{"kind":"set_param","block":"amp","param":"DISTORT_DRIVE","value":3.3}], "expected_preset":320,"expected_scene":1}, None),
         ("POST", "/api/axefx3/edit/review", {}, {"actions": [{"kind":"set_param","block":"amp","param":"DISTORT_DRIVE","value":3.3}], "expected_preset":320,"expected_scene":1,"token":"x","plan_digest":"x"}, None),

@@ -44,6 +44,8 @@ def register(app, host):
             raise HTTPException(409, 'Discard or finish the pending tone plan first.')
         if host._audition['open']:
             raise HTTPException(409, 'End the cab audition before changing controller connections.')
+        if getattr(getattr(host,'_afx3_existing_reviews',None),'pending',None):
+            raise HTTPException(409,'Finish or discard the existing-preset proposal first.')
 
     def hardware():
         if os.environ.get('TONECOMMAND_SIM') == '1':
