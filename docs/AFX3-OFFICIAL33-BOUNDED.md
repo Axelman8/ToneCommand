@@ -59,6 +59,18 @@ An unknown/custom modifier curve blocks rebuilding rather than being erased.
 The separate Controllers screen can review an existing supported target's
 source/Auto Engage without rebuilding the preset.
 
+PLAN and REVIEW also show an Expression Pedals section for every active Wah,
+Volume or Pitch effect in the proposal. Without a supported existing binding,
+choose External 1/2 or explicitly keep the current state with no new binding.
+This is not a command to remove an existing modifier. Apply the choices with
+UPDATE CONTROLLER CHOICES before confirming. TC recompiles the same musical
+design without another AI call, keeps all voice parameters and scene effect
+states, replaces the review token and clears both SEND acknowledgements.
+Fast Pos still requires a shared wah voicing; choose Off for independently
+voiced wah channels. Unsupported curves remain blocked. A proposal without
+active pedal effects explains how to request one instead of assigning unused
+reserve blocks. No hardware write takes place before normal SEND.
+
 ## Safety and verification
 
 External muting is a user acknowledgement, not an automatic audio limiter.

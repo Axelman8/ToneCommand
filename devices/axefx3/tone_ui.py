@@ -58,6 +58,19 @@ class Intake(BaseModel):
     wah_source: Literal['External 1','External 2'] | None = None
 
 
+class PedalChoice(BaseModel):
+    model_config=ConfigDict(extra='forbid')
+    target:Literal['wah','volume','pitch']
+    source:Literal['External 1','External 2']|None
+    auto_engage:Literal['Off','Fast Pos']='Off'
+
+
+class PlanControllers(BaseModel):
+    model_config=ConfigDict(extra='forbid')
+    token:str=Field(min_length=16,max_length=128,pattern=r'^[A-Za-z0-9_-]+$')
+    choices:list[PedalChoice]=Field(max_length=3)
+
+
 class Profile(BaseModel):
     model_config = ConfigDict(extra='forbid')
     variant: Literal['mk1','mk2']
@@ -726,6 +739,16 @@ def register(app, host):
             try:
                 return reviews.resume(selected(),**body.model_dump())
             except (ValueError,RuntimeError,OSError,KeyError,TypeError) as exc:
+                raise HTTPException(409,str(exc)) from exc
+
+    @app.post('/api/axefx3/plan/controllers')
+    def choose_plan_controllers(body:PlanControllers):
+        with host._lock:
+            editable()
+            try:
+                return official_reviews.choose_controllers(selected(),body.token,
+                    [choice.model_dump() for choice in body.choices])
+            except (ValueError,RuntimeError,OSError,KeyError) as exc:
                 raise HTTPException(409,str(exc)) from exc
 
     @app.post('/api/axefx3/send')

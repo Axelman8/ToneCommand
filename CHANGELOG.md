@@ -4,6 +4,13 @@ Notable changes to ToneCommand. Dates are UTC.
 
 ## Unreleased
 
+- Show contextual expression-pedal choices in PLAN and REVIEW for active Wah,
+  Volume and Pitch effects. Require a source or an explicit keep/no-new-binding
+  decision where no supported binding exists. Recompile those choices without
+  another AI call or changes to tone/scene settings; replace the review token
+  and require fresh confirmation before SEND. Preserve existing bindings and
+  global CC mapping. Include English, Dutch and German labels.
+
 - Add separate user-selected Volume and Pitch expression sources beside Wah
   in FW33.01 design options. Require the AI to honor each target's exact
   source and Wah Auto Engage choice; a source chosen for one effect does not

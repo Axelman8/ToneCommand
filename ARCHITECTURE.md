@@ -37,6 +37,11 @@ The separate exact official33.01 bounded workspace is described in
 state-bound reviews and per-write preservation checks.
 `expression_choices` keeps each user's target/source selection separate;
 an AI proposal cannot turn a Wah choice into a Volume or Pitch assignment.
+PLAN/REVIEW pedal choices use `/api/axefx3/plan/controllers` to recompile only
+explicit controller selections against the same fresh device state. No AI
+call or hardware write occurs; the old review is replaced and SEND needs
+new acknowledgement. Tone parameters, voice reuse and scene assignments stay
+unchanged. Unknown curves/profiles and incompatible Auto Engage stay blocked.
 Controller-only reviews use `official33_controllers`; navigation remains an explicit human operation.
 This does not populate the generic registry parameter table, change the FM9
 executor, grant Store or promote a beta profile. `server.py` remains 8,918 lines.

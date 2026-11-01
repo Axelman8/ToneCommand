@@ -22,6 +22,9 @@ def workspace(monkeypatch):
     monkeypatch.setenv('PLANNER_BACKEND','cli');monkeypatch.setattr(tone_ui.planner,'candidates',lambda:['cli'])
     ai=Mock(side_effect=lambda *a,**kw:kw['validate'](dict(proposal=design(),clarification=None)))
     monkeypatch.setattr(tone_ui.planner,'plan',ai)
+    dev.test_clock=[0.]
+    original_init=build.Reviews.__init__
+    monkeypatch.setattr(build.Reviews,'__init__',lambda self:original_init(self,clock=lambda:dev.test_clock[0]))
     app=FastAPI();tone_ui.register(app,host)
     with TestClient(app) as client:yield client,dev,now,host,ai
 
@@ -141,3 +144,76 @@ def test_discard_and_stale_state_consume_their_review(workspace):
     plan=client.post('/api/axefx3/plan',json=BODY).json();client.post('/api/axefx3/discard',json={})
     assert client.post('/api/axefx3/send',json=dict(token=plan['token'],external_audio_muted=True,target_confirmed=True)).status_code==409
     dev.outp.send.assert_not_called()
+
+
+def pedal_plan(workspace):
+    client,dev,now,host,ai=workspace
+    raw=design();raw['scenes'][0]['effects']+=['wah','volume','pitch']
+    ai.side_effect=lambda *a,**kw:kw['validate'](dict(proposal=raw,clarification=None))
+    response=client.post('/api/axefx3/plan',json=BODY)
+    assert response.status_code==200,response.text
+    return response.json()
+
+
+CHOICES=[dict(target='wah',source='External 2',auto_engage='Fast Pos'),
+         dict(target='volume',source='External 1',auto_engage='Off'),
+         dict(target='pitch',source=None,auto_engage='Off')]
+
+
+def test_proposal_pedal_choices_recompile_without_ai_or_device_writes(workspace):
+    client,dev,now,host,ai=workspace
+    old=pedal_plan(workspace);before=deepcopy(now)
+    response=client.post('/api/axefx3/plan/controllers',json=dict(token=old['token'],choices=CHOICES))
+    assert response.status_code==200,response.text
+    revised=response.json()
+    assert revised['token']!=old['token'] and revised['controllers_updated'] and not revised['stored']
+    assert revised['design']['voices']==old['design']['voices']
+    assert revised['design']['scenes']==old['design']['scenes']
+    assert revised['design']['summary']==old['design']['summary']
+    assert revised['design']['controllers']==CHOICES[:2]
+    assert revised['controller_decisions']==dict(wah='External 2',volume='External 1',pitch='keep')
+    assert now==before and ai.call_count==1
+    dev.outp.send.assert_not_called()
+    refused=client.post('/api/axefx3/send',json=dict(token=old['token'],external_audio_muted=True,target_confirmed=True))
+    assert refused.status_code==409;dev.outp.send.assert_not_called()
+
+
+@pytest.mark.parametrize('choices',[CHOICES[:1],CHOICES+[CHOICES[0]],
+    [CHOICES[0],CHOICES[0],CHOICES[2]],
+    [CHOICES[0],dict(target='volume',source='External 1',auto_engage='Fast Pos'),CHOICES[2]]])
+def test_incomplete_duplicate_or_unsupported_pedal_choices_never_write(workspace,choices):
+    client,dev,now,host,ai=workspace;old=pedal_plan(workspace)
+    response=client.post('/api/axefx3/plan/controllers',json=dict(token=old['token'],choices=choices))
+    assert response.status_code in (409,422);dev.outp.send.assert_not_called();assert ai.call_count==1
+
+
+@pytest.mark.parametrize('damage',['preset','modifier','discard','firmware','token','expired','uncertain','gig'])
+def test_pedal_revision_requires_current_review_and_unchanged_device(workspace,damage,monkeypatch):
+    client,dev,now,host,ai=workspace;old=pedal_plan(workspace)
+    if damage=='preset':now['preset'][0]=323
+    elif damage=='modifier':now['modifiers'][2][1]=1
+    elif damage=='discard':client.post('/api/axefx3/discard',json={})
+    elif damage=='firmware':dev.reg.firmware='unmeasured'
+    elif damage=='token':old['token']='wrong-controller-review-token'
+    elif damage=='expired':dev.test_clock[0]=601.
+    elif damage=='uncertain':dev._official33_uncertain=True
+    else:host._gig_mode['on']=True
+    response=client.post('/api/axefx3/plan/controllers',json=dict(token=old['token'],choices=CHOICES))
+    assert response.status_code in (409,423),response.text
+    dev.outp.send.assert_not_called();assert ai.call_count==1
+
+
+def test_incompatible_auto_wah_can_be_corrected_without_revoicing(workspace):
+    client,dev,now,host,ai=workspace
+    raw=design();raw['scenes'][0]['effects'].append('wah');raw['scenes'][1]['effects'].append('wah')
+    raw['voices'][1]['wah']['frequency_max']=3000.
+    ai.side_effect=lambda *a,**kw:kw['validate'](dict(proposal=raw,clarification=None))
+    old=client.post('/api/axefx3/plan',json=BODY).json()
+    choice=dict(target='wah',source='External 2',auto_engage='Fast Pos')
+    refused=client.post('/api/axefx3/plan/controllers',json=dict(token=old['token'],choices=[choice]))
+    assert refused.status_code==409 and 'shared wah' in refused.text
+    choice['auto_engage']='Off'
+    corrected=client.post('/api/axefx3/plan/controllers',json=dict(token=old['token'],choices=[choice]))
+    assert corrected.status_code==200,corrected.text
+    assert corrected.json()['design']['voices']==raw['voices']
+    dev.outp.send.assert_not_called();assert ai.call_count==1

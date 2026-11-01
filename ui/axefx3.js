@@ -124,6 +124,98 @@ const comparisonPanels=['pane-plan','pane-review'].map((id,index)=>{
   panel.setAttribute('aria-label',tcText("Review of planned tone differences"));
   el(id).querySelector('.stagecard').prepend(panel);return panel;
 });
+let pedalDraft={},pedalSaved={};
+const pedalPanels=['pane-plan','pane-review'].map((id,index)=>{
+  const panel=document.createElement('section');panel.id=index?'pedalReview':'pedalPlan';
+  panel.className='pedal-choices';panel.hidden=true;
+  el(id).querySelector('.stagecard').prepend(panel);return panel;
+});
+function pedalChangesPending(){
+  return proposal?.mode==='official33'&&Object.entries(pedalDraft).some(([target,choice])=>
+    !choice.source||JSON.stringify(choice)!==JSON.stringify(pedalSaved[target]));
+}
+function updatePedalControls(){
+  const pending=pedalChangesPending();
+  for(const panel of pedalPanels){
+    for(const select of panel.querySelectorAll('select')){
+      const choice=pedalDraft[select.dataset.target];
+      if(!choice){select.disabled=true;continue;}
+      select.value=select.dataset.mode?choice.auto:choice.source;
+      select.disabled=busy||(!!select.dataset.mode&&!choice.source.startsWith('External'));
+    }
+    const button=panel.querySelector('button');
+    if(button)button.disabled=busy||!pending||Object.values(pedalDraft).some(c=>!c.source);
+    const message=panel.querySelector('[role=status]');
+    if(message)message.textContent=pending?tcText("Choose a source for each effect, then update the proposal before continuing."):
+      tcText("Controller choices are part of this proposal. Nothing changes on the Fractal until SEND.");
+  }
+  el('toConfirm').disabled=busy||pending;
+}
+function renderPedalChoices(plan){
+  pedalDraft={};pedalSaved={};
+  for(const panel of pedalPanels){panel.replaceChildren();panel.hidden=plan.mode!=='official33';}
+  if(plan.mode!=='official33')return;
+  const targets=['wah','volume','pitch'].filter(target=>plan.design.scenes.some(s=>s.effects.includes(target)));
+  for(const target of targets){
+    const assigned=plan.design.controllers.find(c=>c.target===target),existing=state?.expression_bindings?.[target];
+    pedalDraft[target]={source:assigned?.source||plan.controller_decisions?.[target]||(existing?'keep':''),
+      auto:assigned?.auto_engage||existing?.auto_engage||'Off'};
+  }
+  pedalSaved=structuredClone(pedalDraft);
+  for(const [index,panel] of pedalPanels.entries()){
+    const title=document.createElement('h3');title.textContent=tcText("EXPRESSION PEDALS");panel.append(title);
+    if(!targets.length){
+      const hint=document.createElement('p');hint.className='hint';
+      hint.textContent=tcText("No Wah, Volume or Pitch effect is active in this proposal. Add one to your request if you want an expression pedal.");panel.append(hint);continue;
+    }
+    const intro=document.createElement('p');intro.className='hint';
+    intro.textContent=tcText("Choose how to control the proposed effects. External 1/2 are Fractal sources, not pedal sockets or MIDI CC numbers.");panel.append(intro);
+    const rows=document.createElement('div');rows.className='pedal-rows';panel.append(rows);
+    for(const target of targets){
+      const row=document.createElement('div');row.className='pedal-row';rows.append(row);
+      const label=document.createElement('label');label.textContent=target==='wah'?'Wah':target==='pitch'?'Pitch':tcText("Volume");
+      const select=document.createElement('select');select.id=`pedal-${index}-${target}`;select.dataset.target=target;
+      select.append(new Option(tcText("Choose a controller or no new binding"),''),
+        new Option(tcText("Keep current / no new binding"),'keep'),new Option('External 1','External 1'),new Option('External 2','External 2'));
+      label.append(select);row.append(label);
+      const current=document.createElement('span');current.className='hint';
+      current.textContent=tcText("Current binding: {{source}}",{source:state?.expression_bindings?.[target]?.source||tcText("No supported binding detected")});row.append(current);
+      select.onchange=()=>{pedalDraft[target].source=select.value;el('confirmed').checked=el('muted').checked=false;controls();};
+      if(target==='wah'){
+        const autoLabel=document.createElement('label');autoLabel.textContent='Auto Engage';
+        const auto=document.createElement('select');auto.id=`pedal-${index}-wah-auto`;auto.dataset.target=target;auto.dataset.mode='auto';
+        auto.append(new Option(tcText("Off: scene controls bypass"),'Off'),new Option(tcText("Fast Pos: pedal engages wah"),'Fast Pos'));
+        auto.onchange=()=>{pedalDraft[target].auto=auto.value;el('confirmed').checked=el('muted').checked=false;controls();};autoLabel.append(auto);row.append(autoLabel);
+      }
+    }
+    const help=document.createElement('details'),helpTitle=document.createElement('summary');
+    helpTitle.textContent=tcText("Pedal behavior and existing bindings");help.append(helpTitle);
+    const hint=document.createElement('p');hint.className='hint';
+    hint.textContent=tcText("Existing bindings are not removed. Volume and Pitch use Auto Engage Off. Fast Pos requires one shared wah voicing; choose Off to keep different wah settings.");help.append(hint);panel.append(help);
+    if(plan.controllers_updated&&index===0){const note=document.createElement('p');note.className='hint';
+      note.textContent=tcText("These choices replace earlier controller wording in the AI summary. Tone settings and scene assignments are unchanged.");panel.append(note);}
+    const status=document.createElement('p');status.setAttribute('role','status');panel.append(status);
+    const apply=document.createElement('button');apply.type='button';apply.textContent=tcText("UPDATE CONTROLLER CHOICES");
+    apply.onclick=updateProposalControllers;panel.append(apply);
+  }
+  updatePedalControls();
+}
+async function updateProposalControllers(){
+  if(busy||!proposal||!pedalChangesPending()||Object.values(pedalDraft).some(c=>!c.source))return;
+  busy=true;el('confirmed').checked=el('muted').checked=false;controls();el('workflowError').hidden=true;
+  try{
+    const choices=Object.entries(pedalDraft).map(([target,c])=>({target,source:c.source==='keep'?null:c.source,auto_engage:c.auto}));
+    const revised=await api('plan/controllers',{token:proposal.token,choices});
+    proposal={...proposal,...revised};resetDialogue();
+    for(const [target,c] of Object.entries(pedalDraft)){
+      (target==='wah'?el('wah'):expressionSelectors[target]).value=c.source==='keep'?'':c.source;
+      if(target==='wah')el('wahMode').value=c.auto;
+    }
+    showProposal();stage(2);el('review').focus();
+    note(tcText("Controller choices updated. Check the proposal and confirm again before SEND."));
+  }catch(error){el('workflowError').textContent=error.message;el('workflowError').hidden=false;note(error.message);}
+  finally{busy=false;controls();}
+}
 const refineButton=document.createElement('button');refineButton.id='refineSound';refineButton.textContent=tcText("REFINE AFTER LISTENING");refineButton.hidden=true;
 el('returnRequest').after(refineButton);
 const adjustPanel=document.createElement('fieldset');adjustPanel.id='adjustScenes';adjustPanel.hidden=true;
@@ -176,7 +268,7 @@ function stage(index){
   stagePanes.forEach((id,i)=>{el(id).hidden=i!==index;});
   document.querySelectorAll('#rail .stg').forEach((step,i)=>{
     const available=i===0||(i<4&&!!proposal)||(i===4&&!proposal&&!!el('resultText').textContent.trim());
-    step.disabled=busy||!available;step.classList.toggle('on',i===index);step.classList.toggle('avail',available);
+    step.disabled=busy||!available||(i===3&&pedalChangesPending());step.classList.toggle('on',i===index);step.classList.toggle('avail',available);
     if(i===index)step.setAttribute('aria-current','step');else step.removeAttribute('aria-current');
   });
   el('navTitle').textContent=stageNames[index].toUpperCase();
@@ -265,7 +357,8 @@ function controls(){
   el('storePrepare').disabled=busy||!fw33||!state?.connected;
   el('storePanel').hidden=!fw33;
   el('storeCommit').disabled=busy||!storePreview||!el('storeMute').checked||!el('storeFlash').checked;
-  el('send').disabled=busy||currentStage!==3||el('deviceChoice').value!=='axefx3'||!proposal||!el('confirmed').checked||!el('muted').checked;
+  el('send').disabled=busy||pedalChangesPending()||currentStage!==3||el('deviceChoice').value!=='axefx3'||!proposal||!el('confirmed').checked||!el('muted').checked;
+  updatePedalControls();
   stage(currentStage);
   el('controllerHint').textContent=awaitingRoute?tcText("Choose AMP/CAB or NAM after the route advice. Scene count and controls depend on that route and the verified device profile."):album?tcText("FW33: {{v0}} scenes, up to four amp voices/four cab channels A-D. Delay/Chorus share A; Output -18dB. Start on scene 1. {{v1}}", {v0:(albumCountText), v1:(state.wah_planning_supported?tcText("Wah Cry Babe with External 1/2 and Off/Fast Pos is available. An explicit binding in your text is also used. Preserve without an existing wah binding means Auto Engage Off, not automatic engagement."):tcText("New wah controller bindings are unavailable for this profile."))}):serial?tcText("Measured AMP/CAB test chain: scene 1/A only. Models are retained and reserve blocks stay bypassed. No new controllers."):fw33?tcText("FW33 NAM: first build one scene from empty; then up to two with NAM A/B. New controller bindings are not yet verified for this profile."):!el('wah').value?tcText("An explicit wah binding in your text is used if the build route supports it. Otherwise an existing binding is preserved."):
     el('wahMode').value==='Fast Pos'?tcText("Fast Pos: moving the pedal can engage Wah even in a scene where Wah is off. Choose Off for scene-controlled bypass."):
@@ -280,7 +373,7 @@ function controls(){
     el('controllerHint').textContent+=state?.wah_planning_supported&&album?tcText(" Wah 1/2 can also be bound separately through CONTROLLERS. Raising pitch is a different function."):tcText(" Wah 1/2 can be bound separately through CONTROLLERS. This build route does not create the binding itself.");
   }
 }
-function invalidate(){proposal=null;stage(0);el('confirmed').checked=el('muted').checked=false;
+function invalidate(){proposal=null;pedalDraft={};pedalSaved={};stage(0);el('confirmed').checked=el('muted').checked=false;
   el('rigReport').hidden=true;
   clearNamPreview();
   storePreview=null;el('storeMute').checked=el('storeFlash').checked=false;el('storeSummary').textContent='';
@@ -524,6 +617,7 @@ el('exploreRoutes').onclick=()=>run(exploreRequestRoutes);
 el('confirmed').onchange=el('muted').onchange=controls;
 function navigate(index){
   if(busy||(index>0&&index<4&&!proposal)||(index===4&&!el('resultText').textContent))return;
+  if(index===3&&pedalChangesPending())return;
   stage(index);controls();el(stagePanes[index]).focus();
 }
 document.querySelectorAll('#rail .stg').forEach(button=>{button.onclick=()=>navigate(Number(button.dataset.step));});
@@ -999,6 +1093,9 @@ el('generate').onclick=()=>run(async()=>{
     ...(state.source_support?.rig_reader?{source_kind:sourceKind.value,rig_mode:rigMode.value}:{})});
   receiveDialogue(proposal);
   if(proposal.needs_clarification){const clarification=proposal.intake;proposal=null;showIntake(clarification);return;}
+  showProposal();stage(1);el('planPanel').focus();note(tcText("Proposal ready. Use REVIEW CHANGES to review and confirm."));
+});
+function showProposal(){
   el('conversation').textContent=proposal.summary;el('conversationPanel').hidden=false;
   el('emptyConversation').hidden=true;
   if(proposal.capture_search)showCaptures(proposal.capture_search);
@@ -1025,8 +1122,9 @@ el('generate').onclick=()=>run(async()=>{
   el('requestPreview').hidden=false;el('requestPanel').open=false;
   el('confirmTarget').textContent=`Preset ${proposal.target.preset}: ${proposal.name}`;
   el('confirmScope').textContent=tcText("{{v0}} changes; {{v1}} configured scenes. Shared channels may affect other scenes.", {v0:(proposal.actions.length), v1:(proposal.scenes.length)});
-  stage(1);el('planPanel').focus();note(tcText("Proposal ready. Use REVIEW CHANGES to review and confirm."));
-});
+  renderPedalChoices(proposal);
+  for(const id of ['planPanel','review'])el(id).querySelector('.stagecard').scrollTop=0;
+}
 el('discard').onclick=()=>run(async()=>{invalidate();await api('discard',{});note(tcText("Proposal discarded. Nothing sent."));});
 el('cabImport').onclick=()=>run(async()=>{
   const file=el('cabFile').files[0];if(!file)throw new Error(tcText("Choose a cab name list."));
@@ -1035,6 +1133,7 @@ el('cabImport').onclick=()=>run(async()=>{
   await refresh();note(tcText("{{v0}} names imported{{v1}}. No IR audio or hardware changed. {{v2}}", {v0:(result.imported), v1:(result.locally_saved?tcText(" and saved locally"):tcText(" for this connection")), v2:(result.note||'')}));
 });
 el('send').onclick=()=>run(async()=>{
+  if(pedalChangesPending())throw new Error(tcText("Choose a source for each effect, then update the proposal before continuing."));
   if(!proposal||!el('confirmed').checked||!el('muted').checked)throw new Error(tcText("Confirm the target and external audio muting first."));
   if(currentStage!==3)throw new Error(tcText("Go to CONFIRM first."));
   const sentPlan=proposal,token=proposal.token;refineContext=null;adjusting=false;

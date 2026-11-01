@@ -4,7 +4,7 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('n
 (async()=>{
  const browser=await chromium.launch({headless:true,...(process.env.TC_BROWSER_EXECUTABLE?{executablePath:process.env.TC_BROWSER_EXECUTABLE}:{})});
  try{
-  const page=await browser.newPage();const errors=[],plans=[],sends=[];let blocked=false;
+  const page=await browser.newPage();const errors=[],plans=[],sends=[],revisions=[];let blocked=false,refuseRevision=false;
   page.on('pageerror',e=>errors.push(e.message));
   const routeNames=['Input 1','Wah 1','Drive 1','Compressor 1','Amp 1','Cab 1','Chorus 1','Delay 1','Reverb 1','Graphic EQ 1','Parametric EQ 1','Pitch 1','Volume/Pan 1','Output 1'];
   const design={voices:Array.from({length:4},(_,n)=>({amp_model:'Test Amp '+n,amp:{gain:4+n,bass:4,mid:6,treble:5,master:5,depth:2,presence:4,level:-18},wah:{frequency_min:350,frequency_max:2200},delay:{time_ms:350,feedback:24,mix:18},reverb:{time_s:1.2,mix:8}})),
@@ -18,6 +18,13 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('n
    if(u.pathname==='/api/device')return route.fulfill({json:{detected:[{kind:'axefx3'}],active:'axefx3'}});
    if(u.pathname==='/api/axefx3/state')return route.fulfill({json:{connected:true,preset:324,name:'<EMPTY>',scene:1,firmware:'33.01.20261031',profile:{variant:'mk2',preset_count:1024},official33_supported:true,ai_clarification_supported:true,request_scene_limit:8,route:[],cab_count:0,route_problem:blocked?'Existing graph is read-only':null}});
    if(u.pathname==='/api/axefx3/plan'){plans.push(req.postDataJSON());return route.fulfill({json:proposal});}
+   if(u.pathname==='/api/axefx3/plan/controllers'){
+    const body=req.postDataJSON();revisions.push(body);
+    if(refuseRevision)return route.fulfill({status:409,json:{detail:'Auto Engage uses one shared wah voicing. Choose Off.'}});
+    const updated=structuredClone(design);updated.controllers=body.choices.filter(c=>c.source);
+    return route.fulfill({json:{...proposal,design:updated,token:'revised-reviewed-token-'+revisions.length,controllers_updated:true,
+      controller_decisions:Object.fromEntries(body.choices.map(c=>[c.target,c.source||'keep']))}});
+   }
    if(u.pathname==='/api/axefx3/send'){sends.push(req.postDataJSON());return route.fulfill({json:{ok:true,stored:false,results:[{ok:true}],skipped:0,detail:'Mocked verification only'}});}
    if(u.pathname==='/api/axefx3/discard')return route.fulfill({json:{ok:true}});
    return route.fulfill({status:404,body:''});
@@ -36,7 +43,51 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('n
   assert.equal(sends.length,0);await page.click('#reviewbtn');await page.click('#toconfirm');
   assert(await page.locator('#apply').isDisabled());await page.check('#confirmed');assert(await page.locator('#apply').isDisabled());await page.check('#muted');await page.click('#apply');
   await page.waitForFunction(()=>!busy&&currentStage===4);assert.equal(sends.length,1);assert(sends[0].external_audio_muted&&sends[0].target_confirmed);
+  // Pedal decisions are visible and required only for active pedal effects.
+  design.controllers=[];design.scenes[0].effects.push('wah','volume','pitch');
+  await page.reload();await page.waitForFunction(()=>!busy&&state?.connected);
+  await page.fill('#prompt','Eight scenes with wah, volume and octave pedal.');await page.click('#engage');
+  await page.waitForFunction(()=>!busy&&currentStage===1);
+  assert(await page.locator('#pedalPlan').isVisible());assert.equal(await page.locator('#pedal-0-wah').inputValue(),'');
+  assert(await page.locator('#rail [data-step="3"]').isDisabled());
+  await page.click('#reviewbtn');assert(await page.locator('#toconfirm').isDisabled());
+  await page.selectOption('#pedal-1-wah','External 2');await page.selectOption('#pedal-1-wah-auto','Fast Pos');
+  await page.selectOption('#pedal-1-volume','External 1');await page.selectOption('#pedal-1-pitch','keep');
+  assert.equal(await page.locator('#pedal-0-wah').inputValue(),'External 2');assert.equal(sends.length,1);
+  assert(await page.locator('#toconfirm').isDisabled());
+  await page.locator('#pedalReview button').click();await page.waitForFunction(()=>!busy&&proposal.controllers_updated);
+  assert.equal(plans.length,2);assert.equal(revisions.length,1);
+  assert.deepEqual(revisions[0].choices,[{target:'wah',source:'External 2',auto_engage:'Fast Pos'},
+   {target:'volume',source:'External 1',auto_engage:'Off'},{target:'pitch',source:null,auto_engage:'Off'}]);
+  assert.deepEqual(await page.evaluate(()=>proposal.design.voices),design.voices);
+  assert.equal(await page.locator('#volumeSource').inputValue(),'External 1');
+  assert.equal(await page.locator('#pedal-1-pitch').inputValue(),'keep');
+  for(const width of [1180,1280,1440]){
+   await page.setViewportSize({width,height:900});
+   assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
+   for(const select of await page.locator('#pedalReview select').all()){
+    const box=await select.boundingBox();assert(box.x>=0&&box.x+box.width<=width);
+   }
+  }
+  if(process.env.TC_PEDAL_UX_SCREENSHOT){await page.locator('#pedalReview h3').scrollIntoViewIfNeeded();await page.screenshot({path:process.env.TC_PEDAL_UX_SCREENSHOT});}
+  await page.click('#toconfirm');await page.check('#confirmed');await page.check('#muted');
+  await page.click('#backReview');await page.selectOption('#pedal-1-wah','External 1');
+  assert(!(await page.locator('#confirmed').isChecked()));assert(!(await page.locator('#muted').isChecked()));
+  await page.evaluate(()=>navigate(3));assert.equal(await page.evaluate(()=>currentStage),2);assert(await page.locator('#apply').isDisabled());
+  refuseRevision=true;await page.locator('#pedalReview button').click();await page.waitForFunction(()=>!busy&&!el('workflowError').hidden);
+  assert(await page.evaluate(()=>!!proposal));assert(await page.locator('#toconfirm').isDisabled());
+  refuseRevision=false;await page.selectOption('#pedal-1-wah-auto','Off');await page.locator('#pedalReview button').click();
+  await page.waitForFunction(()=>!busy&&proposal.token==='revised-reviewed-token-3');
+  assert.equal(sends.length,1);await page.click('#toconfirm');assert(await page.locator('#apply').isDisabled());
+  await page.check('#confirmed');await page.check('#muted');await page.click('#apply');
+  await page.waitForFunction(()=>!busy&&currentStage===4);assert.equal(sends[1].token,'revised-reviewed-token-3');
+  // A preset without an active pedal effect offers an explanation, not phantom bindings.
+  design.controllers=[];for(const scene of design.scenes)scene.effects=['delay','reverb'];
+  await page.reload();await page.waitForFunction(()=>!busy&&state?.connected);
+  await page.fill('#prompt','Dark blues with eight scenes, no pedals.');await page.click('#engage');await page.waitForFunction(()=>!busy&&currentStage===1);
+  assert.match(await page.locator('#pedalPlan').innerText(),/No Wah, Volume or Pitch effect is active/);
+  assert.equal(await page.locator('#pedalPlan select').count(),0);await page.click('#reviewbtn');assert(!(await page.locator('#toconfirm').isDisabled()));
   blocked=true;await page.reload();await page.waitForFunction(()=>!busy&&state?.route_problem);assert(await page.locator('#engage').isDisabled());
-  assert.deepEqual(errors,[]);console.log('PASS official33 eight-scene review, explicit form count, two acknowledgements, blocked graph; all APIs mocked');
+  assert.deepEqual(errors,[]);console.log('PASS official33 explicit pedal choices, preserved tone, fresh review, manual/no-effect decisions, refusal correction and send gates; all APIs mocked');
  }finally{await browser.close();}
 })().catch(e=>{console.error(e);process.exitCode=1;});

@@ -289,6 +289,32 @@ class Reviews:
 
     def owns(self,token):return bool(self.pending and type(token) is str and token.isascii() and secrets.compare_digest(token,self.pending['token']))
 
+    def choose_controllers(self,dev,token,choices):
+        """Recompile only explicit pedal choices, never ask AI to revoice a tone."""
+        ticket=self.pending
+        if (not self.owns(token) or ticket['device'] is not dev
+                or self.clock()>=ticket['expires'] or not supported(dev)
+                or dev in self.uncertain or uncertain(dev)):
+            raise ValueError('Generate a fresh proposal before choosing controllers')
+        raw=json.loads(json.dumps(ticket['plan']['design']))
+        active={target for target in ('wah','volume','pitch')
+                if any(target in scene['effects'] for scene in raw['scenes'])}
+        if len(choices)!=len(active) or {c['target'] for c in choices}!=active:
+            raise ValueError('Choose a controller or keep the current binding for each proposed pedal effect')
+        if any(c['target']!='wah' and c['auto_engage']!='Off' for c in choices):
+            raise ValueError('Volume and Pitch Auto Engage must remain Off')
+        raw['controllers']=[dict(target=c['target'],source=c['source'],auto_engage=c['auto_engage'])
+                            for c in choices if c['source'] is not None]
+        checked=plans.compile_design(dev.reg,raw)
+        now=snapshot(dev);prepare_base(now)
+        if digest(now)!=ticket['stamp']:
+            self.clear()
+            raise ValueError('Preset changed since the proposal; generate it again')
+        result=self.prepare(dev,checked,now)
+        result['controller_decisions']={c['target']:c['source'] or 'keep' for c in choices}
+        result['controllers_updated']=True
+        return result
+
     def prepare(self,dev,plan,initial):
         self.clear()
         if not supported(dev) or dev in self.uncertain or uncertain(dev):raise ValueError('Reconnect after uncertain execution; no automatic retry')
