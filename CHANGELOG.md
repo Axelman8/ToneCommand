@@ -814,6 +814,10 @@ Notable changes to ToneCommand. Dates are UTC.
   hardware gates; offline tests are not a sound-quality claim.
 
 ### Fixed
+- Latch failed existing-preset surveys across preflight/final checks and revoke
+  failed scans. Recheck review expiry immediately before every scalar send.
+- Avoid false recipe warnings for a matching stable release/build-date label,
+  without changing exact write-profile identity checks or firmware permissions.
 - Restore Windows runtime/profile paths in planner subprocess environments.
   Dropping SystemRoot reproduced DNS error 11003 and made the selected Codex
   backend time out. Keep the per-backend credential allowlist; no provider,

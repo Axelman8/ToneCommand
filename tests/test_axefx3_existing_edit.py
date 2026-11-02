@@ -131,3 +131,36 @@ def test_inconsistent_channel_layout_never_gains_scalar_write_permission(flow):
     manager,dev,now,sent,capture=flow
     next(b for b in now['status'] if b['effect_id']==58)['channels_supported']=2
     assert not controls.model_supported(now,58,0)
+
+
+def test_failed_scan_reference_discards_context_and_latches(rig,monkeypatch):
+    dev,now,sent=rig;monkeypatch.setattr(reviews,'RELEASED',True)
+    manager=reviews.Reviews(clock=lambda:0,pause=lambda _:None)
+    with monkeypatch.context() as patch:
+        def fail(*args):raise ValueError('reference construction failed')
+        patch.setattr(controls,'available',fail)
+        with pytest.raises(ValueError):manager.scan(dev,expected_preset=323,external_audio_muted=True,target_confirmed=True)
+    assert dev._official33_uncertain and manager.capture is None and manager.pending is None
+    count=len(sent)
+    with pytest.raises(ValueError):manager.scan(dev,expected_preset=323,external_audio_muted=True,target_confirmed=True)
+    assert len(sent)==count
+
+
+@pytest.mark.parametrize('stage',['recall','capture'])
+def test_expiry_during_recall_or_preflight_sends_no_scalar(flow,monkeypatch,stage):
+    manager,dev,now,sent,capture=flow;raw=design()
+    proposal=manager.prepare(dev,capture['token'],raw);steps=wire(dev,now,raw)
+    clock=[0.];after_recall=[];transition=existing_state.transition;snapshot=existing_state.snapshot
+    manager.clock=lambda:clock[0]
+    def move(*args,**kwargs):
+        value=transition(*args,**kwargs);after_recall.append(True)
+        if stage=='recall':clock[0]=600.
+        return value
+    def read(*args,**kwargs):
+        value=snapshot(*args,**kwargs)
+        if stage=='capture' and after_recall:clock[0]=600.
+        return value
+    monkeypatch.setattr(existing_state,'transition',move);monkeypatch.setattr(existing_state,'snapshot',read)
+    result=manager.send(dev,proposal['token'],True,True)
+    assert not result['ok'] and result['sent']==0 and not steps
+    assert dev._official33_uncertain and manager.capture is None and manager.pending is None

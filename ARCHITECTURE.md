@@ -30,6 +30,11 @@ invariant this codebase is organised around.
 
 ## Layers, in dependency order
 
+Existing-preset survey/scan failures latch uncertainty across preflight and
+final checks. Scalar reviews recheck expiry after recalls and immediately
+before output. Recipe build-label normalization is display advice only;
+exact firmware write pins remain independent. Server.py remains8,918 lines.
+
 The separate exact official33.01 bounded workspace is described in
 `docs/AFX3-OFFICIAL33-BOUNDED.md`. `official33_plan` validates musical intent,
 `official33_controls` and `official33_ops` encode only measured typed operations,

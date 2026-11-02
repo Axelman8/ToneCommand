@@ -46,11 +46,12 @@ def snapshot(dev):
 def transition(dev,op,current,*,pause=time.sleep):
     """One measured scene/channel operation; retry reads, never the write."""
     if op.kind not in ('scene','channel'):raise ValueError('Survey only recalls existing scenes/channels')
-    before=snapshot(dev)
-    if not build.same(before,current):raise ValueError('Concurrent existing preset change; stop')
-    if build.skip(before,op):return before
-    frame=op.frame(before);dev.guard.check(frame[5])
+    if build.uncertain(dev):raise ValueError('Reconnect and inspect after uncertain execution')
     try:
+        before=snapshot(dev)
+        if not build.same(before,current):raise ValueError('Concurrent existing preset change; stop')
+        if build.skip(before,op):return before
+        frame=op.frame(before);dev.guard.check(frame[5])
         dev.outp.send(mido.Message('sysex',data=frame[1:-1]))
         for _ in range(5):
             pause(.15);after=snapshot(dev)
@@ -68,16 +69,22 @@ def survey(dev,expected_preset,*,external_audio_muted,target_confirmed,pause=tim
         raise ValueError('Scene survey requires target confirmation and external audio mute')
     if build.uncertain(dev):raise ValueError('Reconnect and inspect after uncertain execution')
     with dev._lock:
-        initial=snapshot(dev)
-        if initial['preset'][0]!=expected_preset:raise ValueError('Selected preset differs from the requested target')
-        if not build.same(initial,snapshot(dev)):raise ValueError('Existing state is not stable')
-        current=initial;maps=[]
-        for n in range(1,9):
-            current=transition(dev,Operation('scene',value=n),current,pause=pause)
-            maps.append(dict(scene=n,name=current['scenes'][n-1][1],status=current['status']))
-        current=transition(dev,Operation('scene',value=initial['scene']),current,pause=pause)
-        if not build.same(current,initial) or not build.same(snapshot(dev),initial):
-            dev._official33_uncertain=True
-            raise ValueError('Original scene did not return unchanged; keep audio muted')
-        return dict(state=initial,maps=maps,stamp=build.digest(initial),stored=False,
-            scene_survey_verified=True,parameter_writes=0)
+        success=False
+        try:
+            initial=snapshot(dev)
+            if initial['preset'][0]!=expected_preset:raise ValueError('Selected preset differs from the requested target')
+            if not build.same(initial,snapshot(dev)):raise ValueError('Existing state is not stable')
+            current=initial;maps=[]
+            for n in range(1,9):
+                current=transition(dev,Operation('scene',value=n),current,pause=pause)
+                maps.append(dict(scene=n,name=current['scenes'][n-1][1],status=current['status']))
+            current=transition(dev,Operation('scene',value=initial['scene']),current,pause=pause)
+            if not build.same(current,initial) or not build.same(snapshot(dev),initial):
+                dev._official33_uncertain=True
+                raise ValueError('Original scene did not return unchanged; keep audio muted')
+            result=dict(state=initial,maps=maps,stamp=build.digest(initial),stored=False,
+                scene_survey_verified=True,parameter_writes=0)
+            success=True
+            return result
+        finally:
+            if not success:dev._official33_uncertain=True

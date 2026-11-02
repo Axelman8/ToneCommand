@@ -68,3 +68,32 @@ def test_port_error_during_recall_is_uncertain_and_never_retried(rig):
     dev.outp.send=Mock(side_effect=OSError('Port failed after send attempt'))
     with pytest.raises(OSError):state.survey(dev,323,external_audio_muted=True,target_confirmed=True,pause=lambda _:None)
     assert dev._official33_uncertain and dev.outp.send.call_count==1
+
+
+def test_transition_preflight_failure_after_success_latches_without_restore(rig,monkeypatch):
+    dev,now,sent=rig
+    current=state.transition(dev,Operation('scene',value=1),deepcopy(now),pause=lambda _:None)
+    with monkeypatch.context() as patch:
+        def fail(_):raise OSError('preflight unavailable after successful recall')
+        patch.setattr(state,'snapshot',fail)
+        with pytest.raises(OSError):state.transition(dev,Operation('scene',value=2),current)
+    assert dev._official33_uncertain and sent==[1] and now['scene']==1
+    with pytest.raises(ValueError):state.survey(dev,323,external_audio_muted=True,target_confirmed=True)
+    assert sent==[1]
+
+
+def test_final_survey_read_failure_is_sticky(rig,monkeypatch):
+    dev,now,sent=rig;transition=state.transition;snapshot=state.snapshot;returned=[]
+    def move(*args,**kwargs):
+        result=transition(*args,**kwargs)
+        if len(sent)==9:returned.append(True)
+        return result
+    def read(dev):
+        if returned:raise OSError('final survey observation unavailable')
+        return snapshot(dev)
+    with monkeypatch.context() as patch:
+        patch.setattr(state,'transition',move);patch.setattr(state,'snapshot',read)
+        with pytest.raises(OSError):state.survey(dev,323,external_audio_muted=True,target_confirmed=True,pause=lambda _:None)
+    assert dev._official33_uncertain and sent==[*range(1,9),2]
+    with pytest.raises(ValueError):state.survey(dev,323,external_audio_muted=True,target_confirmed=True)
+    assert len(sent)==9

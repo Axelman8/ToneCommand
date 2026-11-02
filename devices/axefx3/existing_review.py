@@ -46,11 +46,20 @@ class Reviews:
     def scan(self,dev,**request):
         self.clear()
         if not RELEASED:raise ValueError('Existing-preset editor is not qualified')
-        capture=state.survey(dev,**request,pause=self.pause)
-        self.capture=dict(**capture,device=dev,expires=self.clock()+900,token=secrets.token_urlsafe(32))
-        return dict(token=self.capture['token'],preset=capture['state']['preset'],scene=capture['state']['scene'],
-            scenes=capture['maps'],editable_parameters=controls.available(capture['state'],capture['maps']),
-            stored=False,parameter_writes=0,scene_survey_verified=True,expires_in=900)
+        if request.get('external_audio_muted') is not True or request.get('target_confirmed') is not True:
+            raise ValueError('Scene survey requires target confirmation and external audio mute')
+        success=False
+        try:
+            capture=state.survey(dev,**request,pause=self.pause)
+            self.capture=dict(**capture,device=dev,expires=self.clock()+900,token=secrets.token_urlsafe(32))
+            result=dict(token=self.capture['token'],preset=capture['state']['preset'],scene=capture['state']['scene'],
+                scenes=capture['maps'],editable_parameters=controls.available(capture['state'],capture['maps']),
+                stored=False,parameter_writes=0,scene_survey_verified=True,expires_in=900)
+            success=True
+            return result
+        finally:
+            if not success:
+                dev._official33_uncertain=True;self.clear()
     def current(self,dev,token):
         cap=self.capture
         if (not RELEASED or not cap or cap['device'] is not dev or type(token) is not str or not token.isascii()
@@ -80,6 +89,7 @@ class Reviews:
             if not build.same(current,cap['state']):raise ValueError('State changed before SEND')
             try:
                 for row in plan['changes']:
+                    if self.clock()>=ticket['expires']:raise ValueError('Existing review expired before next change')
                     eid=row['effect_id'];ch='ABCD'.index(row['channel'])
                     # Recall an ORIGINAL scene that already uses this channel.
                     # No channel assignment or bypass write is ever required.
@@ -90,7 +100,9 @@ class Reviews:
                     before=state.snapshot(dev)
                     if not build.same(current,before):raise ValueError('Concurrent existing preset change')
                     ctrl=controls.control(eid,row['param_id']);frame=ctrl.frame(row['value']);self.guard.check(frame[5])
-                    dev.outp.send(mido.Message('sysex',data=frame[1:-1]));sent+=1
+                    message=mido.Message('sysex',data=frame[1:-1])
+                    if self.clock()>=ticket['expires']:raise ValueError('Existing review expired after preflights; no SET')
+                    dev.outp.send(message);sent+=1
                     for _ in range(5):
                         self.pause(.15);after=state.snapshot(dev)
                         try:scalar_expected(before,after,row);verify_display(dev,row)
