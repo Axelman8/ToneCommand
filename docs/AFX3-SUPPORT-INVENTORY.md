@@ -130,10 +130,11 @@ three as9 existing-only extended controls.
 
 ## Further existing preamp controls
 
-Ten additional existing-only controls are qualified for exact official33.01
-MK2 Amp1/model0/A. The new-build numeric count remains72; existing-only Amp
-extensions now total19. All other models/channels/chassis retain their prior
-capabilities, not automatic inheritance of this group.
+Ten additional existing-only controls have parameter-specific qualification on
+exact official33.01 MK2 Amp1. All ten are qualified on model0/A; the table below
+names the additional measured pairs. The new-build numeric count remains72;
+existing-only Amp extensions total19 distinct parameters, not19 on every model.
+Other models/channels/chassis retain their prior capabilities.
 
 | Control | III parameter | FM9 candidate | Admitted display range |
 |---|---:|---:|---|
@@ -161,6 +162,28 @@ Typing a rounded bias display can alter hidden raw precision; the explicit
 restore used the verified codec to recover the original exact raw word.
 The complete original native snapshot was restored, not merely its labels.
 Normal selected-AI and reviewed SEND acceptance is a separate checkpoint.
+
+### Additional preamp context coverage
+
+| Controls | Additional measured model/channel pairs |
+|---|---|
+| Boost Level, Saturation Drive, Low Cut, Tube Hardness, Triode 2 Plate Freq, Preamp Sag | Brit800/14/B, Vibrato Lux/121/C, USA JP IIC+ Yellow/267/D |
+| Triode 1 Plate Freq | 14/B,121/C |
+| Preamp Bias Excursion | 14/B,267/D |
+| Tonestack Freq | 14/B |
+| Preamp Bias | None; retains0/A only |
+
+This adds23 qualified control/context combinations: nine on B, seven on C and
+seven on D. It is not an all-model or all-channel cross-product. Native literal
+SETs, independent displays and complete opaque-state checks are followed by
+ordinary Axe-Edit comparison of all40 preamp fields, including the excluded
+defaults, and precise restoration of the original full state and eight maps.
+No capture injection or model reload is needed for these comparisons.
+
+The C/D tonestack defaults, C zero bias excursion, D lower first-plate frequency
+and B/C/D biases remain outside this increment's admitted ranges. They stay
+unchanged rather than being replaced with the A channel's defaults. No new
+range, controller binding, permanent Store or fixed new-build field is added.
 
 ## Remaining workstreams
 

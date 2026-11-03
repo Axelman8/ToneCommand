@@ -118,7 +118,10 @@ def test_extended_inventory_reports_exact_pairs_without_promoting_a_family():
         'Preamp Bias','Preamp Bias Excursion','Tonestack Freq','Preamp Sag'}
     expected=[dict(model=m,channel=c) for m,c in ((0,'A'),(14,'B'),(121,'C'),(267,'D'))]
     old_labels={'Input Trim','Master Vol Trim','High Treble'}
-    assert all(r['qualified_contexts']==(expected if r['label'] in old_labels else [dict(model=0,channel='A')]) for r in rows)
+    common=old_labels|{'Boost Level','Saturation Drive','Low Cut Frequency','Tube Hardness','Triode 2 Plate Freq','Preamp Sag'}
+    partial={'Triode 1 Plate Freq':expected[:3],
+        'Preamp Bias Excursion':[expected[0],expected[1],expected[3]],'Tonestack Freq':expected[:2]}
+    assert all(r['qualified_contexts']==(expected if r['label'] in common else partial.get(r['label'],expected[:1])) for r in rows)
     assert len(amp['official_numeric_controls'])==8
     assert not result['permissions_changed'] and not result['hardware_write_authorized']
 

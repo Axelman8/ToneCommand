@@ -4,6 +4,11 @@ Notable changes to ToneCommand. Dates are UTC.
 
 ## Unreleased
 
+- Extend existing preamp shaping to23 additional independently checked
+  parameter/model/channel combinations on official33.01 MK2 Amp1. Preserve
+  model-specific defaults outside the measured ranges; do not infer a channel
+  cross-product or change the fixed builder, controller or storage scope.
+
 - Add ten independently qualified existing Amp1/model0/A preamp controls on
   exact official33.01 MK2: low cut, tonestack frequency, boost level, saturation
   drive, hardness, two plate frequencies, bias, bias excursion and preamp sag.

@@ -1,4 +1,4 @@
-"""Pure preamp candidates remain unqualified until native/editor proof."""
+"""Preamp codecs and exact independently qualified model/channel contexts."""
 from copy import deepcopy
 import pytest
 from fm9.protocol import decode_f32_septets
@@ -43,13 +43,21 @@ def test_independent_display_has_measured_units_and_quantization(pid,text,value,
     assert preamp.display_matches(pid,text,value)==match
 
 
-def test_each_control_only_qualifies_its_explicit_model0_a_context():
+EXPECTED_CONTEXTS={
+    122:{(0,0),(14,1),(121,2),(267,3)},105:{(0,0),(14,1),(121,2),(267,3)},
+    6:{(0,0),(14,1),(121,2),(267,3)},48:{(0,0),(14,1),(121,2),(267,3)},
+    67:{(0,0),(14,1),(121,2)},66:{(0,0),(14,1),(121,2),(267,3)},
+    42:{(0,0)},106:{(0,0),(14,1),(267,3)},8:{(0,0),(14,1)},
+    96:{(0,0),(14,1),(121,2),(267,3)}}
+
+
+def test_each_control_only_qualifies_its_explicit_measured_pairs():
     now=state();now['bulk']['58'][0]=0
     assert all(preamp.qualified(now,0,param_id=p) for p in preamp.CANDIDATES)
     for model in range(336):
         for channel in range(4):
             now['bulk']['58'][channel*142]=model
-            assert all(preamp.qualified(now,channel,param_id=p)==((model,channel)==(0,0)) for p in preamp.CANDIDATES)
+            assert all(preamp.qualified(now,channel,param_id=p)==((model,channel) in EXPECTED_CONTEXTS[p]) for p in preamp.CANDIDATES)
 
 
 def test_per_control_context_needs_release_and_exact_firmware_and_raw_word(monkeypatch):
@@ -72,7 +80,7 @@ def test_per_control_context_needs_release_and_exact_firmware_and_raw_word(monke
 def test_reference_names_only_the_measured_context():
     for pid in preamp.CANDIDATES:
         r=preamp.reference(pid);assert r['label'] and r['musical_purpose']
-        assert r['qualified_contexts']==[dict(model=0,channel='A')]
+        assert r['qualified_contexts']==[dict(model=m,channel='ABCD'[ch]) for m,ch in sorted(EXPECTED_CONTEXTS[pid])]
     assert preamp.reference(96)['value_labels']=={'0':'Off','1':'On'}
     assert preamp.reference(106)['unit']=='%'
 
@@ -132,3 +140,67 @@ def test_preamp_addresses_are_unique_and_not_new_build_parameters():
     from devices.axefx3 import existing_controls as edits,official33_controls as fixed
     for pid in preamp.CANDIDATES:
         assert edits.amp_extension(58,pid) is preamp and (58,pid) not in fixed.CONTROLS
+
+
+def four_contexts():
+    now,maps=edit_context()
+    baseline={122:12.,105:4.,6:10.,48:2.6,67:40000.,66:40000.,42:.155,106:100.,8:750.,96:1.}
+    for ch,model in enumerate((0,14,121,267)):
+        now['bulk']['58'][ch*142]=model
+        for pid,value in baseline.items():now['bulk']['58'][ch*142+pid]=preamp.CANDIDATES[pid].raw(value)
+    # Raw originals outside the admitted probe ranges remain opaque and excluded.
+    now['bulk']['58'][142+42]=41090
+    now['bulk']['58'][284+42]=27524
+    now['bulk']['58'][426+42]=21299
+    now['bulk']['58'][284+106]=0
+    now['bulk']['58'][426+67]=35364
+    now['bulk']['58'][284+8]=24320
+    now['bulk']['58'][426+8]=6351
+    for m in maps:
+        amp=next(b for b in m['status'] if b['effect_id']==58)
+        amp['channel']=(m['scene']-1)//2;amp['bypassed']=False
+    return now,maps
+
+
+def test_four_pair_reference_exposes_exactly33_controls_without_cross_product():
+    from devices.axefx3 import existing_controls as edits
+    now,maps=four_contexts()
+    rows=[r for r in edits.available(now,maps) if r['effect_id']==58 and r['param_id'] in preamp.CANDIDATES]
+    assert len(rows)==33
+    assert {ch:sum(r['channel']==ch for r in rows) for ch in 'ABCD'}==dict(A=10,B=9,C=7,D=7)
+    for row in rows:
+        ch='ABCD'.index(row['channel'])
+        assert row['affected_scenes']==row['active_scenes']==[ch*2+1,ch*2+2]
+        assert ((0,14,121,267)[ch],ch) in EXPECTED_CONTEXTS[row['param_id']]
+
+
+def test_four_pair_plan_preserves_excluded_words_and_all_eight_scene_maps():
+    from devices.axefx3 import existing_controls as edits,existing_plan,existing_review
+    now,maps=four_contexts();before=deepcopy(now)
+    values={122:6.,105:2.,6:80.,48:2.,67:10000.,66:10000.,42:.125,106:50.,8:500.,96:0.}
+    rows=[r for r in edits.available(now,maps) if r['effect_id']==58 and r['param_id'] in preamp.CANDIDATES]
+    raw=dict(summary='Shape each measured existing amp channel without replacing models.',
+        changes=[dict(effect_id=58,channel=r['channel'],parameter=r['parameter'],value=values[r['param_id']],reason='Use the qualified preamp shaping for this scene pair.') for r in rows],
+        scene_goals=[dict(scene=n,target='Retain the scene role with purposeful preamp shaping.') for n in range(1,9)])
+    plan=existing_plan.compile_design(raw,dict(state=now,maps=maps));after=deepcopy(now)
+    assert len(plan['changes'])==33
+    for row in plan['changes']:
+        c=preamp.CANDIDATES[row['param_id']];offset='ABCD'.index(row['channel'])*142+c.pid
+        context=deepcopy(now);next(b for b in context['status'] if b['effect_id']==58)['channel']='ABCD'.index(row['channel'])
+        single=deepcopy(context);single['bulk']['58'][offset]=c.raw(row['value'])
+        existing_review.scalar_expected(context,single,row);after['bulk']['58'][offset]=single['bulk']['58'][offset]
+    existing_plan.expected_final(now,after,plan)
+    assert now==before and after['modifiers']==now['modifiers'] and after['status']==now['status']
+    for ch,pid in ((1,42),(2,42),(3,42),(2,106),(3,67),(2,8),(3,8)):
+        assert after['bulk']['58'][ch*142+pid]==now['bulk']['58'][ch*142+pid]
+
+
+def test_only_selected_pair_can_change_and_modifier_ownership_is_per_target():
+    from devices.axefx3 import existing_plan,existing_controls as edits
+    now,maps=four_contexts();capture=dict(state=now,maps=maps)
+    for ch in range(4):
+        selected=[ch*2+1,ch*2+2]
+        rows=[r for r in existing_plan.editable_parameters(capture,selected) if r['effect_id']==58 and r['param_id'] in preamp.CANDIDATES]
+        assert len(rows)==(10,9,7,7)[ch] and all(r['channel']=='ABCD'[ch] for r in rows)
+    now['modifiers'][0][8:10]=[58,122]
+    assert not any(r['effect_id']==58 and r['param_id']==122 for r in edits.available(now,maps))

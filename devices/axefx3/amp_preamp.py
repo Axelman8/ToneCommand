@@ -5,6 +5,8 @@ from .official33_controls import Control
 
 # Official33.01 MK2:39 literal native checks, exact original-state restore
 # and independent editor comparison of all10 changed/restored controls.
+# Further23 B/C/D control pairs:89 native checks,23 precise restores and
+# ordinary independent comparison of all40 preamp fields in both states.
 # Normal selected-AI/review/SEND acceptance is recorded separately.
 RELEASED=True
 CANDIDATES=MappingProxyType({
@@ -31,7 +33,21 @@ FACTS=MappingProxyType({
  8:('Tonestack Freq','Hz',1,'Tonestack frequency scaling; preserve its type, location and EQ knobs.'),
  96:('Preamp Sag','',0,'Preamp sag engagement, distinct from power-supply sag and Amp bypass.'),
 })
-QUALIFIED_CONTEXTS=MappingProxyType({pid:frozenset({(0,0)}) for pid in CANDIDATES})
+# Explicit per-control pairs. Channel/model lists must never form a cross-product.
+# Additional B/C/D pairs require their own complete-state native and independent
+# changed/restored checks; intentionally excluded defaults retain their state.
+QUALIFIED_CONTEXTS=MappingProxyType({
+ 122:frozenset({(0,0),(14,1),(121,2),(267,3)}),
+ 105:frozenset({(0,0),(14,1),(121,2),(267,3)}),
+ 6:frozenset({(0,0),(14,1),(121,2),(267,3)}),
+ 48:frozenset({(0,0),(14,1),(121,2),(267,3)}),
+ 67:frozenset({(0,0),(14,1),(121,2)}),
+ 66:frozenset({(0,0),(14,1),(121,2),(267,3)}),
+ 42:frozenset({(0,0)}),
+ 106:frozenset({(0,0),(14,1),(267,3)}),
+ 8:frozenset({(0,0),(14,1)}),
+ 96:frozenset({(0,0),(14,1),(121,2),(267,3)}),
+})
 
 
 def qualified(state,channel,*,param_id=None):
