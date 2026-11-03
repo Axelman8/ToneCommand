@@ -10,8 +10,9 @@ try{
   token:'existing-proposal-token-for-tests',scenes,required_route:['Original routing preserved'],design:{},
   scene_goals:scenes.map((_,i)=>({scene:i+1,target:'Warm bluesrock body, original role preserved.'})),
   changes:[{effect_id:58,channel:'A',parameter:'DISTORT_DRIVE',model:'Plexi',current:5,value:4.8,affected_scenes:[1,3,5,7],reason:'Retain attack and warm breakup.'},
-   {effect_id:67,channel:'A',parameter:'REVERB_LEVEL',model:'Medium Plate',current:-11.6,value:-10,affected_scenes:[1,2,3,4,5,6,7,8],reason:'More parallel ambience, dry path preserved.'}],
-  preserved:['Original grid','All controller records','All scene channels and bypass states','All other values'],warnings:['No Store or limiter'],actions:[{kind:'existing_param'},{kind:'existing_param'}]};
+   {effect_id:67,channel:'A',parameter:'REVERB_LEVEL',model:'Medium Plate',current:-11.6,value:-10,affected_scenes:[1,2,3,4,5,6,7,8],reason:'More parallel ambience, dry path preserved.'},
+   {effect_id:58,channel:'A',parameter:'DISTORT_HITREBLE',label:'High Treble',unit:'dB',model:'59 Bassguy Bright',current:0,value:1,affected_scenes:[1,2,3,4,5,6,7,8],reason:'A modest upper-frequency lift.'}],
+  preserved:['Original grid','All controller records','All scene channels and bypass states','All other values'],warnings:['No Store or limiter'],actions:[{kind:'existing_param'},{kind:'existing_param'},{kind:'existing_param'}]};
  await page.route('**/*',route=>{
   const req=route.request(),u=new URL(req.url()),name=u.pathname.split('/').pop();
   if(req.method()==='POST')posts.push({path:u.pathname,body:req.postDataJSON()});
@@ -25,7 +26,7 @@ try{
    if(ask){ask=false;return route.fulfill({json:{needs_clarification:true,dialogue_token:'question-token-for-existing-tests',dialogue_history:[],intake:{ready:false,scenes:8,message:'Choose a direction.',questions:[{id:'direction',kind:'answer',text:'Darker or brighter?',suggestions:[]}]}}});}
    return route.fulfill({json:proposal});
   }
-  if(u.pathname==='/api/axefx3/send')return route.fulfill({json:{ok:!failSend,stored:false,sent:2,skipped:0,results:[{ok:!failSend,detail:failSend?'Readback differs':'Delta verified'}],detail:failSend?'Stopped; no retry':'All original eight scene maps verified'}});
+  if(u.pathname==='/api/axefx3/send')return route.fulfill({json:{ok:!failSend,stored:false,sent:3,skipped:0,results:[{ok:!failSend,detail:failSend?'Readback differs':'Delta verified'}],detail:failSend?'Stopped; no retry':'All original eight scene maps verified'}});
   if(u.pathname==='/api/axefx3/discard')return route.fulfill({json:{ok:true}});
   return route.fulfill({status:404,body:''});
  });
@@ -46,8 +47,10 @@ try{
  assert.equal(planned.length,2);assert.deepEqual(planned[1].body.answers,[{id:'direction',text:'Darker, with pick attack retained.'}]);
  assert.match(await page.locator('#existingDelta0').textContent(),/DISTORT_DRIVE: 5 → 4.8/);
  assert.match(await page.locator('#existingDelta0').textContent(),/Affected scenes: 1, 3, 5, 7/);
+ assert.match(await page.locator('#existingDelta0').textContent(),/High Treble \(DISTORT_HITREBLE\): 0 dB.*1 dB/);
  await page.click('#reviewbtn');assert(await page.locator('#sceneTable').isHidden());assert(await page.locator('#existingDelta1').isVisible());
  assert(await page.locator('#pedalReview').isHidden());assert.match(await page.locator('#existingDelta1').textContent(),/All controller records/);
+ assert.match(await page.locator('#existingDelta1').textContent(),/High Treble \(DISTORT_HITREBLE\): 0 dB.*1 dB/);
  for(const width of [1180,1440]){await page.setViewportSize({width,height:1000});assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));}
  await page.click('#toconfirm');assert(await page.locator('#apply').isDisabled());
  await page.check('#confirmed');assert(await page.locator('#apply').isDisabled());await page.check('#muted');await page.click('#apply');

@@ -4,6 +4,11 @@ Notable changes to ToneCommand. Dates are UTC.
 
 ## Unreleased
 
+- Track advanced existing Amp qualification per parameter and explicit
+  model/channel pair, without inferring an all-model or channel cross-product.
+  Show measured human parameter labels and units in existing-preset review
+  alongside technical identifiers. This preparation adds no qualified contexts.
+
 - Add a reproducible, read-only Axe-Fx III support inventory separating device
   block families, editor cache records, FM9 candidates and actual builder scope.
   Private IR/NAM labels and special tables are not exposed; metadata grants no

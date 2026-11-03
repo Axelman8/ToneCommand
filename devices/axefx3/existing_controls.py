@@ -43,7 +43,7 @@ def stride(eid):return 71 if eid==67 and REVERB2_MODEL10_RELEASED else c.STRIDES
 
 
 def model_supported(now,eid,channel,*,param_id=None):
-    if eid==58 and param_id in amp_extended.CANDIDATES and not amp_extended.qualified(now,channel):
+    if eid==58 and param_id in amp_extended.CANDIDATES and not amp_extended.qualified(now,channel,param_id=param_id):
         return False
     words=now['bulk'].get(str(eid))
     if not words:return False
@@ -83,9 +83,10 @@ def available(now,maps):
             if ctrl.name in ('DELAY_MIX','REVERB_MIX') and current>=99.99:continue
             model=now['bulk'][str(eid)][channel*stride(eid)+(c.MODELS[eid][0] if eid in c.MODELS else 0)]
             model_name=amp_catalog.roster(amp_catalog.FIRMWARE).get(model,'Unknown') if eid==58 else 'Plate: Medium Plate' if eid==67 else c.MODELS.get(eid,(0,0,'Measured PEQ'))[2]
+            facts=amp_extended.reference(pid) if eid==58 and pid in amp_extended.CANDIDATES else {}
             result.append(dict(effect_id=eid,channel='ABCD'[channel],parameter=ctrl.name,param_id=pid,
                 model=model_name,
                 current=current,minimum=ctrl.safe_low if ctrl.safe_low is not None else ctrl.low,
                 maximum=ctrl.safe_high if ctrl.safe_high is not None else ctrl.high,
-                affected_scenes=affected,active_scenes=audible))
+                affected_scenes=affected,active_scenes=audible,**facts))
     return result

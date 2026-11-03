@@ -82,3 +82,50 @@ def test_parameter_specific_gate_rechecked_against_actual_state():
     now['bulk']['58'][0]=14
     assert not edits.model_supported(now,58,0,param_id=47)
     assert edits.model_supported(now,58,0,param_id=1)  # Older measured Gain remains available.
+
+
+def test_per_control_pairs_never_imply_a_model_channel_cross_product(monkeypatch):
+    now,_=context()
+    monkeypatch.setattr(extension,'QUALIFIED_CONTEXTS',{
+        47:frozenset({(0,0),(14,1)}),77:frozenset({(0,0)}),97:frozenset({(0,0)})})
+    now['bulk']['58'][142]=14
+    assert extension.qualified(now,1,param_id=47)
+    assert not extension.qualified(now,1,param_id=77)
+    assert not extension.qualified(now,1)
+    now['bulk']['58'][0]=14
+    now['bulk']['58'][142]=0
+    assert not extension.qualified(now,0,param_id=47)
+    assert not extension.qualified(now,1,param_id=47)
+
+
+@pytest.mark.parametrize('pairs',[{}, {47:frozenset({(0,0)})}])
+def test_missing_control_qualification_cannot_be_bulk_qualified(monkeypatch,pairs):
+    now,_=context();monkeypatch.setattr(extension,'QUALIFIED_CONTEXTS',pairs)
+    assert not extension.qualified(now,0)
+    assert not extension.qualified(now,0,param_id=77)
+
+
+@pytest.mark.parametrize('channel',[-1,4,True,'A',0.0,None])
+def test_only_strict_channel_indices_are_qualified(channel):
+    now,_=context();assert not extension.qualified(now,channel,param_id=47)
+
+
+@pytest.mark.parametrize('param_id',[True,47.0,'47',48,-1])
+def test_only_explicit_integer_parameter_ids_are_qualified(param_id):
+    now,_=context();assert not extension.qualified(now,0,param_id=param_id)
+    with pytest.raises(ValueError):extension.reference(param_id)
+
+
+def test_human_names_units_and_exact_contexts_reach_the_typed_plan():
+    now,maps=context()
+    raw=dict(summary='Keep the original sound with a little more upper-frequency detail.',
+        changes=[dict(effect_id=58,channel='A',parameter='DISTORT_HITREBLE',value=1.,
+                      reason='A modest treble lift without changing the output level.')],
+        scene_goals=[dict(scene=n,target='Preserve role with added treble detail.') for n in range(1,9)])
+    row=existing_plan.compile_design(raw,dict(state=now,maps=maps))['changes'][0]
+    assert row['label']=='High Treble' and row['unit']=='dB'
+    assert row['qualified_contexts']==[dict(model=0,channel='A')]
+    assert row['musical_purpose']==extension.reference(97)['musical_purpose']
+    # A caller cannot mutate the process qualification matrix through its reference.
+    row['qualified_contexts'].append(dict(model=14,channel='B'))
+    assert extension.reference(97)['qualified_contexts']==[dict(model=0,channel='A')]

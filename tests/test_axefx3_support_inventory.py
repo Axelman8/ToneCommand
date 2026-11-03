@@ -107,6 +107,16 @@ def test_released_flag_is_observed_not_promoted(monkeypatch):
     assert inventory.report(FW,'mk2')['summary']['official_numeric_controls']==0
 
 
+def test_extended_inventory_reports_exact_pairs_without_promoting_a_family():
+    result=inventory.report(FW,'mk2')
+    amp=next(row for row in result['blocks'] if row['family']=='DISTORT')
+    rows=amp['existing_only_extended_controls']
+    assert {r['label'] for r in rows}=={'Input Trim','Master Vol Trim','High Treble'}
+    assert all(r['qualified_contexts']==[dict(model=0,channel='A')] for r in rows)
+    assert len(amp['official_numeric_controls'])==8
+    assert not result['permissions_changed'] and not result['hardware_write_authorized']
+
+
 def test_cache_model_drift_is_visible_but_never_replaces_qualified_choices():
     facts=metadata.inspect(cache())
     amp=next(s for s in facts['sections'] if s['family']=='DISTORT')

@@ -1039,7 +1039,8 @@ function showDesign(plan){
       const heading=document.createElement('h3');heading.textContent=tcText("Changes to the existing preset");panel.append(heading);
       for(const goal of plan.scene_goals){const p=document.createElement('p');p.textContent=`${goal.scene}. ${plan.scenes[goal.scene-1]}: ${goal.target}`;panel.append(p);}
       for(const row of plan.changes){const p=document.createElement('p');
-        p.textContent=`${row.model} | ${row.effect_id}/${row.channel} | ${row.parameter}: ${Number(row.current.toFixed(3))} → ${row.value} | `+tcText("Affected scenes: {{scenes}}",{scenes:row.affected_scenes.join(', ')})+` | ${row.reason}`;panel.append(p);}
+        const label=row.label?`${row.label} (${row.parameter})`:row.parameter,unit=row.unit?` ${row.unit}`:'';
+        p.textContent=`${row.model} | ${row.effect_id}/${row.channel} | ${label}: ${Number(row.current.toFixed(3))}${unit} → ${row.value}${unit} | `+tcText("Affected scenes: {{scenes}}",{scenes:row.affected_scenes.join(', ')})+` | ${row.reason}`;panel.append(p);}
       const p=document.createElement('p');p.textContent=tcText("Preserved: ")+plan.preserved.join('; ');panel.append(p);
     }
     return;

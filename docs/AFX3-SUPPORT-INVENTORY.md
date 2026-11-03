@@ -75,6 +75,15 @@ reference offers only qualified targets, excludes modifier-owned parameters and
 rechecks parameter-specific model/channel qualification before SET. All other
 existing controls retain their previous acceptance scope.
 
+The next expansion uses a separate qualification set for each parameter.
+Entries are explicit `(model ordinal, channel index)` pairs, not independent
+model and channel lists: measuring model0/A and model14/B does not qualify
+model0/B, model14/A, or another parameter on either pair. The planning reference
+and inventory expose those exact pairs, human labels, units and musical purpose;
+the review retains the technical identifier next to the readable name. These
+software preparations do not expand the current hardware-qualified model0/A
+scope. Missing per-control qualification stays blocked.
+
 ## Remaining workstreams
 
 1. Continue Amp controls and validate model/channel/instance coverage explicitly.

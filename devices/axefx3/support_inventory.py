@@ -56,8 +56,9 @@ def report(firmware, chassis, *, metadata=None, fm9_parameters=()):
             physical_mk1_acceptance='not independently established',
             complete=False,hardware_write_authorized=False)
         row['existing_only_extended_controls']=(
-            [dict(parameter=c.name,param_id=c.pid,scope='MK2 existing model0/A only',
-                  minimum=c.safe_low,maximum=c.safe_high) for c in amp_extended.CANDIDATES.values()]
+            [dict(parameter=c.name,param_id=c.pid,scope='MK2 existing Amp1; listed model/channel pairs only',
+                  minimum=c.safe_low,maximum=c.safe_high,**amp_extended.reference(c.pid))
+             for c in amp_extended.CANDIDATES.values()]
             if official and amp_extended.RELEASED and chassis=='mk2' and family=='DISTORT' else [])
         row['gaps']=(['model selection is restricted'] if models and len(selected)<len(models) else [])
         if models and any(models.get(key)!=name for key,name in selected.items()):
