@@ -1027,10 +1027,11 @@ function showSceneComparison(plan){
     }
   }
 }
-function existingValue(row,value){
+function existingValue(row,value,current=false){
   if(row.value_labels&&Object.hasOwn(row.value_labels,String(value)))return row.value_labels[String(value)];
-  const places=Number.isInteger(row.display_decimals)&&row.display_decimals>=0&&row.display_decimals<=6?row.display_decimals:3;
-  return `${Number(value.toFixed(places))}${row.unit?' '+row.unit:''}`;
+  const native=Number.isInteger(row.display_decimals)&&row.display_decimals>=0&&row.display_decimals<=6;
+  const places=native?row.display_decimals:current?3:null;
+  return `${places===null?value:Number(value.toFixed(places))}${row.unit?' '+row.unit:''}`;
 }
 function showDesign(plan){
   for(const panel of existingDeltas){panel.replaceChildren();panel.hidden=plan.mode!=='existing33';}
@@ -1045,7 +1046,7 @@ function showDesign(plan){
       for(const goal of plan.scene_goals){const p=document.createElement('p');p.textContent=`${goal.scene}. ${plan.scenes[goal.scene-1]}: ${goal.target}`;panel.append(p);}
       for(const row of plan.changes){const p=document.createElement('p');
         const label=row.label?`${row.label} (${row.parameter})`:row.parameter;
-        p.textContent=`${row.model} | ${row.effect_id}/${row.channel} | ${label}: ${existingValue(row,row.current)} → ${existingValue(row,row.value)} | `+tcText("Affected scenes: {{scenes}}",{scenes:row.affected_scenes.join(', ')})+` | ${row.reason}`;panel.append(p);}
+        p.textContent=`${row.model} | ${row.effect_id}/${row.channel} | ${label}: ${existingValue(row,row.current,true)} → ${existingValue(row,row.value)} | `+tcText("Affected scenes: {{scenes}}",{scenes:row.affected_scenes.join(', ')})+` | ${row.reason}`;panel.append(p);}
       const p=document.createElement('p');p.textContent=tcText("Preserved: ")+plan.preserved.join('; ');panel.append(p);
     }
     return;

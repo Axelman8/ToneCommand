@@ -4,6 +4,10 @@ Notable changes to ToneCommand. Dates are UTC.
 
 ## Unreleased
 
+- Preserve exact proposed values in existing-preset review when no native
+  display precision is specified, so small scalar adjustments stay visible.
+  Keep current-value rounding and measured precision and switch labels.
+
 - Add six separately qualified existing Amp1/model0/A gain and brightness
   controls on official33.01 MK2: Normal Gain, Bright Cap, Boost, Cut, Fat and
   Bright. Use measured III addresses, pF conversion and absolute binary SETs;
