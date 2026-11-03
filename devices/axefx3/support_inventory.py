@@ -2,7 +2,7 @@
 from collections import Counter
 
 from . import official33_controls as controls, firmware_identity
-from . import profile, amp_catalog, amp_extended
+from . import profile, amp_catalog, existing_controls as existing
 
 
 # Product-comparison facts, official Blocks Guide November 2026, page3.
@@ -57,9 +57,11 @@ def report(firmware, chassis, *, metadata=None, fm9_parameters=()):
             complete=False,hardware_write_authorized=False)
         row['existing_only_extended_controls']=(
             [dict(parameter=c.name,param_id=c.pid,scope='MK2 existing Amp1; listed model/channel pairs only',
-                  minimum=c.safe_low,maximum=c.safe_high,**amp_extended.reference(c.pid))
-             for c in amp_extended.CANDIDATES.values()]
-            if official and amp_extended.RELEASED and chassis=='mk2' and family=='DISTORT' else [])
+                  minimum=c.safe_low if c.safe_low is not None else c.low,
+                  maximum=c.safe_high if c.safe_high is not None else c.high,**extension.reference(c.pid))
+             for extension in existing.AMP_EXTENSIONS if extension.RELEASED
+             for c in extension.CANDIDATES.values()]
+            if official and chassis=='mk2' and family=='DISTORT' else [])
         row['gaps']=(['model selection is restricted'] if models and len(selected)<len(models) else [])
         if models and any(models.get(key)!=name for key,name in selected.items()):
             row['gaps'].append('model ordinal/name differs between cache and loaded choices')
@@ -74,6 +76,7 @@ def report(firmware, chassis, *, metadata=None, fm9_parameters=()):
         summary=dict(device_block_families=len(rows),
             official_bounded_block_families=sum(r['official_bounded_route'] for r in rows),
             official_numeric_controls=sum(len(r['official_numeric_controls']) for r in rows),
+            existing_only_extended_controls=sum(len(r['existing_only_extended_controls']) for r in rows),
             cache_parameter_records=(metadata or {}).get('parameter_records'),
             fm9_candidate_parameters=sum(candidates.values()),
             all_parameters_supported=False),blocks=rows,

@@ -97,6 +97,37 @@ muted preset329 without permanent Store. Missing per-control qualification stays
 blocked; model14/A and model0/B, for example, are not implied. The separate
 normal AI proposal/SEND checkpoint still applies before publishing an increment.
 
+## Existing Amp gain and brightness
+
+Six further existing-only controls are qualified on MK2, exact official33.01,
+Amp1/model0/channelA. They do not inherit the four-pair trim qualification above.
+Other models and channels keep their previous capabilities.
+
+| Control | III parameter | FM9 candidate | Display range | Captured SET |
+|---|---:|---:|---|---|
+| Normal Gain / `DISTORT_DRIVE2` | 74 | 80 | 0-10 | 0x09, display / 10 |
+| Bright Cap | 10 | 20 | 10-10,000 pF | 0x09, pF / 1,000,000 |
+| Boost | 40 | 46 | Off / On | 0x52, explicit float 0 / 1 |
+| Cut | 45 | 51 | Off / On | 0x52, explicit float 0 / 1 |
+| Fat | 78 | 84 | Off / On | 0x52, explicit float 0 / 1 |
+| Bright | 39 | 45 | Off / On | 0x52, explicit float 0 / 1 |
+
+Normal Gain is the normal-input preamp gain on this dual-input model, not Amp2
+or Output Level. Bright Cap has a logarithmic bulk law; switches store ordinal
+0/1, not normalized65534. Repeating a verified On/Off SET is idempotent, not a
+toggle. Model/channel-specific controls are offered only if no modifier owns
+the target. Switch references contain numeric choices with readable labels.
+
+Qualification includes twenty-one in-range editor anchors, twenty-five native
+probe writes with complete opaque-state preservation, six separately requested
+restore writes, and independent editor comparison of all six changed and
+restored values. Earlier boundary-discovery entries were clamped by device
+readback, not filtered by the editor; those out-of-range frames are not used
+by TC. Only validated in-range controls are encodable. This is not a physical
+volume limiter or an audible-tone-match test. The fixed new builder remains
+at72 numeric controls; the inventory lists these six alongside the earlier
+three as9 existing-only extended controls.
+
 ## Remaining workstreams
 
 1. Continue Amp controls and validate model/channel/instance coverage explicitly.

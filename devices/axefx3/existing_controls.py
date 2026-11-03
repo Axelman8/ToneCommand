@@ -1,7 +1,16 @@
 """Model/channel-qualified scalar edit surface, never opaque block coercion."""
 from dataclasses import replace
 from fm9.protocol import normalized_to_display
-from . import official33_controls as c,amp_catalog,amp_extended
+from . import official33_controls as c,amp_catalog,amp_extended,amp_gain_color
+
+AMP_EXTENSIONS=(amp_extended,amp_gain_color)
+
+
+def amp_extension(eid,pid):
+    if type(eid) is not int or eid!=58 or type(pid) is not int:return None
+    matches=[extension for extension in AMP_EXTENSIONS if pid in extension.CANDIDATES]
+    if len(matches)>1:raise ValueError('Ambiguous extended Amp address')
+    return matches[0] if matches else None
 
 # Released only after native preservation, display and independent editor checks.
 # MK2/native full-state+display and fresh Axe-Edit changed/restored values,
@@ -15,9 +24,10 @@ def reverb_candidate(pid):
 
 
 def control(eid,pid):
-    if type(eid) is int and eid==58 and type(pid) is int and pid in amp_extended.CANDIDATES:
-        if not amp_extended.RELEASED:raise ValueError('Extended Amp controls are not qualified')
-        return amp_extended.CANDIDATES[pid]
+    extension=amp_extension(eid,pid)
+    if extension is not None:
+        if not extension.RELEASED:raise ValueError('Extended Amp controls are not qualified')
+        return extension.CANDIDATES[pid]
     if eid==67:
         if not REVERB2_MODEL10_RELEASED:raise ValueError('Existing Reverb2 profile is not qualified')
         return reverb_candidate(pid)
@@ -43,7 +53,8 @@ def stride(eid):return 71 if eid==67 and REVERB2_MODEL10_RELEASED else c.STRIDES
 
 
 def model_supported(now,eid,channel,*,param_id=None):
-    if eid==58 and param_id in amp_extended.CANDIDATES and not amp_extended.qualified(now,channel,param_id=param_id):
+    extension=amp_extension(eid,param_id)
+    if extension is not None and not extension.qualified(now,channel,param_id=param_id):
         return False
     words=now['bulk'].get(str(eid))
     if not words:return False
@@ -66,7 +77,8 @@ def value(now,ctrl,channel):
 def available(now,maps):
     result=[]
     addresses=list(c.CONTROLS)+([(67,1),(67,14)] if REVERB2_MODEL10_RELEASED else [])
-    if amp_extended.RELEASED:addresses.extend((58,pid) for pid in amp_extended.CANDIDATES)
+    for extension in AMP_EXTENSIONS:
+        if extension.RELEASED:addresses.extend((58,pid) for pid in extension.CANDIDATES)
     for eid,pid in addresses:
         try:ctrl=control(eid,pid)
         except ValueError:continue
@@ -83,7 +95,8 @@ def available(now,maps):
             if ctrl.name in ('DELAY_MIX','REVERB_MIX') and current>=99.99:continue
             model=now['bulk'][str(eid)][channel*stride(eid)+(c.MODELS[eid][0] if eid in c.MODELS else 0)]
             model_name=amp_catalog.roster(amp_catalog.FIRMWARE).get(model,'Unknown') if eid==58 else 'Plate: Medium Plate' if eid==67 else c.MODELS.get(eid,(0,0,'Measured PEQ'))[2]
-            facts=amp_extended.reference(pid) if eid==58 and pid in amp_extended.CANDIDATES else {}
+            extension=amp_extension(eid,pid)
+            facts=extension.reference(pid) if extension is not None else {}
             result.append(dict(effect_id=eid,channel='ABCD'[channel],parameter=ctrl.name,param_id=pid,
                 model=model_name,
                 current=current,minimum=ctrl.safe_low if ctrl.safe_low is not None else ctrl.low,

@@ -4,6 +4,13 @@ Notable changes to ToneCommand. Dates are UTC.
 
 ## Unreleased
 
+- Add six separately qualified existing Amp1/model0/A gain and brightness
+  controls on official33.01 MK2: Normal Gain, Bright Cap, Boost, Cut, Fat and
+  Bright. Use measured III addresses, pF conversion and absolute binary SETs;
+  verify independent On/Off displays and preserve all unrequested state.
+  Show switch names and native display precision in scalar reviews. Keep
+  older Amp scopes, other chassis, new-build grammar and storage unchanged.
+
 - Extend the three existing advanced Amp controls to four independently
   qualified MK2 pairs on exact official33.01: Bassguy/A, Brit 800/B,
   Vibrato Lux/C and USA JP IIC+ Yellow/D. Verify editor anchors, native

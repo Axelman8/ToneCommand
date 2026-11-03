@@ -71,7 +71,9 @@ def test_shared_implementation_is_not_shared_nam_storage_or_mk1_native_acceptanc
     assert [{k:v for k,v in row.items() if k!='existing_only_extended_controls'} for row in mk1['blocks']]==[
         {k:v for k,v in row.items() if k!='existing_only_extended_controls'} for row in mk2['blocks']]
     assert not any(r['existing_only_extended_controls'] for r in mk1['blocks'])
-    assert sum(len(r['existing_only_extended_controls']) for r in mk2['blocks'])==3
+    assert sum(len(r['existing_only_extended_controls']) for r in mk2['blocks'])==9
+    assert mk2['summary']['existing_only_extended_controls']==9
+    assert mk1['summary']['existing_only_extended_controls']==0
     assert not mk1['storage']['user2_cabs'] and mk2['storage']['user2_cabs']
     assert not mk1['storage']['nam_writes'] and not mk2['storage']['nam_writes']
     assert mk1['storage']['preset_count']==512 and mk2['storage']['preset_count']==1024
@@ -111,11 +113,19 @@ def test_extended_inventory_reports_exact_pairs_without_promoting_a_family():
     result=inventory.report(FW,'mk2')
     amp=next(row for row in result['blocks'] if row['family']=='DISTORT')
     rows=amp['existing_only_extended_controls']
-    assert {r['label'] for r in rows}=={'Input Trim','Master Vol Trim','High Treble'}
+    assert {r['label'] for r in rows}=={'Input Trim','Master Vol Trim','High Treble','Normal Gain','Bright Cap','Bright','Boost','Cut','Fat'}
     expected=[dict(model=m,channel=c) for m,c in ((0,'A'),(14,'B'),(121,'C'),(267,'D'))]
-    assert all(r['qualified_contexts']==expected for r in rows)
+    old_labels={'Input Trim','Master Vol Trim','High Treble'}
+    assert all(r['qualified_contexts']==(expected if r['label'] in old_labels else [dict(model=0,channel='A')]) for r in rows)
     assert len(amp['official_numeric_controls'])==8
     assert not result['permissions_changed'] and not result['hardware_write_authorized']
+
+
+def test_unreleased_gain_group_does_not_remove_older_measured_controls(monkeypatch):
+    from devices.axefx3 import amp_gain_color
+    monkeypatch.setattr(amp_gain_color,'RELEASED',False)
+    result=inventory.report(FW,'mk2')
+    assert result['summary']['existing_only_extended_controls']==3
 
 
 def test_cache_model_drift_is_visible_but_never_replaces_qualified_choices():
