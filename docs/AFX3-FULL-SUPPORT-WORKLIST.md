@@ -1,0 +1,58 @@
+# Axe-Fx III full-support worklist
+
+3 November 2026. Owner request: implement the available Axe-Fx III sound-design
+functions in TC, not merely remove warnings or declare every cache row writable.
+The reproducible denominator and current profile counts are in
+[the support inventory](AFX3-SUPPORT-INVENTORY.md).
+
+## Completion criterion
+
+A function is complete only when its typed operation, AI planning reference,
+review, execution, independent readback, unrelated-state preservation, GUI and
+regression coverage are established. Record the exact firmware, model, block
+instance and channel scope. A metadata record, simulator result or success on
+another model is not independent hardware qualification.
+
+The target is functional device control, not proof that a generated sound
+matches a recording. External audio mute is not a limiter. Physical MK1
+acceptance and chassis-specific memory behavior require MK1 evidence.
+
+## Ordered workstreams
+
+| Order | Workstream | Remaining acceptance |
+|---|---|---|
+| 1 | Existing parameter editing | Expand the nine existing-only advanced Amp controls beyond their explicit measured pairs; qualify further Amp parameters, then other blocks and models. |
+| 2 | Model-specific new builds | Expose additional verified controls to the new-build grammar, with exact model-specific ranges, transitions, display checks and meaningful scene differences. |
+| 3 | Effects and instances | Expand from the current fourteen-node route to missing block families, available models and additional physical instances. Every parameter has its own codec and unit checks. |
+| 4 | Free grid construction | Qualify placement, removal, movement, shunts, horizontal/diagonal/parallel connections and preservation on the current official firmware. Test Send/Return separately without a feedback loop. |
+| 5 | Controllers | Expand user-selected targets, sources, channel scope and curves; preserve unrelated modifiers and keep global CC mapping distinct. |
+| 6 | Cabinet systems | Qualify current-profile Legacy mixer/IR controls, DynaCab and FullRes operations separately; preserve the MK1 User2/NAM distinction and volatile-only features. |
+| 7 | NAM and preset persistence | Requalify current-profile selection/install/slot inventory, recovery and permitted preset Store/read/reload. Shared-memory installation is not an ordinary edit-buffer write. |
+| 8 | Chassis, integration and release | Obtain physical MK1 results, verify MK2 regressions, complete real selected-AI/GUI acceptance and prepare small reviewable upstream contributions. |
+
+Each workstream must keep currently proven behavior. Earlier firmware code
+and FM9 vocabulary are reusable implementation candidates; product bytes,
+addresses, units, memory layouts and behavior must not be assumed identical.
+
+## Current increment
+
+Explicit selected-scene editing is implemented with backward-compatible
+all-eight defaults. TC still surveys and verifies all eight maps. Parameters
+shared with unselected scenes are excluded, including bypassed ownership.
+Dialogue, review and SEND remain tied to the host's explicit selection.
+See [the workflow](AFX3-EXISTING-SCENE-EDITS.md). Software tests and hardware
+acceptance are recorded separately; this worklist does not promote a writer.
+
+## Active external dependencies
+
+- Automatic Axe-Edit launch was rejected by the execution environment during
+  this task. No alternative launch path is used. Independent editor measurements
+  can resume after the user opens the editor with TC's MIDI connection released.
+- The connected instrument is MK2. MK1-only storage behavior cannot be proven
+  on this device by changing a software selector.
+- Test presets remain321-329 with326/328 retained where possible; NAM tests
+  remain250-256. No whitelist expansion or global/firmware writes are implied.
+
+Never mark this worklist complete because a subset passes, an unsupported
+feature was hidden, or a time/token budget ends. Mark each missing capability
+explicitly as pending qualification, hardware-inapplicable or out of scope.

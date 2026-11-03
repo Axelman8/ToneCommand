@@ -73,8 +73,8 @@ class Reviews:
         if not build.same(state.snapshot(dev),cap['state']):
             self.clear();raise ValueError('Preset changed since the scene survey; scan again')
         return cap
-    def prepare(self,dev,token,raw):
-        cap=self.current(dev,token);plan=plans.compile_design(raw,cap)
+    def prepare(self,dev,token,raw,*,target_scenes=None):
+        cap=self.current(dev,token);plan=plans.compile_design(raw,cap,target_scenes)
         cap['expires']=self.clock()+600
         self.pending=dict(token=secrets.token_urlsafe(32),plan=plan,device=dev,
             capture=cap,expires=self.clock()+600,rules=official33_quality.rules()[0])
@@ -87,7 +87,7 @@ class Reviews:
                 or external_audio_muted is not True or target_confirmed is not True or build.uncertain(dev)):
             raise ValueError('Fresh existing-preset review, target and external mute required')
         cap=self.current(dev,ticket['capture']['token']);plan=ticket['plan'];sent=0;results=[]
-        if plans.compile_design(plan['design'],cap)!=plan or ticket['rules']!=official33_quality.rules()[0]:
+        if plans.compile_design(plan['design'],cap,plan['target_scenes'])!=plan or ticket['rules']!=official33_quality.rules()[0]:
             raise ValueError('Controls or musical rules changed; prepare a fresh proposal')
         with dev._lock:
             current=state.snapshot(dev)

@@ -138,7 +138,7 @@ window.addEventListener('tc-language-changed',renderExistingReference);
 let existingScan=null;
 const existingModeLabel=document.createElement('label');existingModeLabel.id='existingModeLabel';existingModeLabel.hidden=true;
 const existingMode=document.createElement('select');existingMode.id='existingMode';
-existingMode.append(new Option(tcText("Build a new preset"),'new'),new Option(tcText("Adjust the loaded preset (all 8 scenes)"),'edit'));
+existingMode.append(new Option(tcText("Build a new preset"),'new'),new Option(tcText("Adjust the loaded preset"),'edit'));
 existingModeLabel.append(document.createTextNode(tcText("Workflow")+' '),existingMode);el('requestPanel').before(existingModeLabel);
 const existingScanPanel=document.createElement('section');existingScanPanel.id='existingScanPanel';existingScanPanel.className='pedal-choices';existingScanPanel.hidden=true;
 const existingScanTarget=document.createElement('label'),existingTargetAck=document.createElement('input');existingTargetAck.type='checkbox';existingTargetAck.id='existingTargetAck';
@@ -147,7 +147,19 @@ const existingMuteLabel=document.createElement('label'),existingMute=document.cr
 existingMuteLabel.append(existingMute,document.createTextNode(tcText("External audio stays muted during the eight scene recalls; no parameter or storage changes.")));
 const existingScanButton=document.createElement('button');existingScanButton.id='existingScan';existingScanButton.textContent=tcText("Read all eight existing scenes");
 const existingScanStatus=document.createElement('p');existingScanStatus.id='existingScanStatus';existingScanStatus.setAttribute('role','status');
-existingScanPanel.append(existingScanTarget,existingMuteLabel,existingScanButton,existingScanStatus);existingModeLabel.after(existingScanPanel);
+const existingScope=document.createElement('fieldset');existingScope.id='existingSceneScope';
+const existingScopeTitle=document.createElement('legend');existingScopeTitle.textContent=tcText("Scenes to adjust");existingScope.append(existingScopeTitle);
+const existingSceneChoices=Array.from({length:8},(_,index)=>{
+  const label=document.createElement('label'),input=document.createElement('input'),text=document.createElement('span');
+  input.type='checkbox';input.checked=true;input.value=String(index+1);input.id='existingScene'+(index+1);
+  text.textContent=tcText("Scene {{scene}}",{scene:index+1});label.append(input,text);existingScope.append(label);
+  input.onchange=()=>run(async()=>{await api('discard',{});existingScan=null;resetIntake();invalidate();});
+  return {input,text};
+});
+function selectedExistingScenes(){return existingSceneChoices.filter(c=>c.input.checked).map(c=>Number(c.input.value));}
+const existingScopeHelp=document.createElement('p');existingScopeHelp.textContent=tcText("Only selected scenes may change. Settings shared with unselected scenes stay protected; TC will ask before expanding the selection.");
+existingScope.append(existingScopeHelp);
+existingScanPanel.append(existingScope,existingScanTarget,existingMuteLabel,existingScanButton,existingScanStatus);existingModeLabel.after(existingScanPanel);
 const existingDeltas=['pane-plan','pane-review'].map((id,index)=>{const panel=document.createElement('section');panel.id='existingDelta'+index;panel.hidden=true;el(id).querySelector('.stagecard').prepend(panel);return panel;});
 function editingExisting(){return existingMode.value==='edit'&&!!state?.existing_edit_supported;}
 function existingControls(){
@@ -155,19 +167,21 @@ function existingControls(){
   existingScanPanel.hidden=!editingExisting();
   if(existingScan&&(existingScan.preset[0]!==state?.preset||existingScan.scene!==state?.scene))existingScan=null;
   existingTargetText.textContent=tcText("Read all eight scenes of preset {{preset}} and return to the selected scene.",{preset:state?.preset??'?'});
-  existingScanButton.disabled=busy||!state?.connected||!existingMute.checked||!existingTargetAck.checked;
+  const targets=selectedExistingScenes();existingScope.disabled=busy;
+  existingSceneChoices.forEach((c,index)=>{c.text.textContent=tcText("Scene {{scene}}",{scene:index+1})+(existingScan?.scenes?.[index]?.name?': '+existingScan.scenes[index].name:'');});
+  existingScanButton.disabled=busy||!state?.connected||!existingMute.checked||!existingTargetAck.checked||!targets.length;
   existingTargetAck.disabled=existingMute.disabled=busy;
   if(!editingExisting()){
     if(state?.route_problem&&!state.route?.length)el('liveRoute').textContent=state.route_problem;
     return;
   }
   if(state?.route_problem)el('liveRoute').textContent=tcText("Original chain retained. Only qualified scalar settings can change in edit mode.");
-  el('scenes').value='8';
+  el('scenes').value=String(targets.length||1);
   for(const id of ['scenes','wah','wahMode','sourceKind','namWithRequest'])if(el(id))el(id).disabled=true;
   for(const selector of Object.values(expressionSelectors))selector.disabled=true;
-  el('generate').disabled=busy||!state?.connected||!existingScan;
+  el('generate').disabled=busy||!state?.connected||!existingScan||!targets.length;
   el('generate').textContent=dialogueQuestions.length?tcText("SEND ANSWER"):tcText("Propose changes to this preset");
-  existingScanStatus.textContent=existingScan?tcText("All eight scene maps read. {{count}} qualified channel parameters can be considered; unsupported blocks stay untouched.",{count:existingScan.editable_parameters.length}):tcText("Read the existing scenes before proposing changes. The original chain will not be rebuilt.");
+  existingScanStatus.textContent=!targets.length?tcText("Select at least one scene to adjust."):existingScan?tcText("All eight scene maps read. {{count}} qualified parameters are isolated to the selected scenes.",{count:existingScan.editable_parameters.filter(r=>r.affected_scenes.every(n=>targets.includes(n))&&r.active_scenes.some(n=>targets.includes(n))).length}):tcText("Read the existing scenes before proposing changes. The original chain will not be rebuilt.");
   el('requestNext').textContent=existingScan?tcText("Describe the desired changes. TC proposes a delta; REVIEW and CONFIRM still come before SEND."):existingScanStatus.textContent;
 }
 existingMode.onchange=()=>run(async()=>{await api('discard',{});existingScan=null;resetIntake();invalidate();});
@@ -1043,6 +1057,7 @@ function showDesign(plan){
     for(const warning of plan.warnings){const li=document.createElement('li');li.textContent=warning;el('planWarnings').append(li);}
     for(const panel of existingDeltas){
       const heading=document.createElement('h3');heading.textContent=tcText("Changes to the existing preset");panel.append(heading);
+      const scope=document.createElement('p');scope.textContent=tcText("Selected scenes: {{scenes}}",{scenes:(plan.target_scenes||[1,2,3,4,5,6,7,8]).join(', ')});panel.append(scope);
       for(const goal of plan.scene_goals){const p=document.createElement('p');p.textContent=`${goal.scene}. ${plan.scenes[goal.scene-1]}: ${goal.target}`;panel.append(p);}
       for(const row of plan.changes){const p=document.createElement('p');
         const label=row.label?`${row.label} (${row.parameter})`:row.parameter;
@@ -1173,7 +1188,7 @@ el('generate').onclick=()=>run(async()=>{
     if(!existingScan)throw new Error(tcText("Read the existing scenes first."));
     invalidate();el('result').hidden=true;stage(1);
     try{
-      proposal=await api('existing/plan',{prompt:el('prompt').value,expected_preset:state.preset,scan_token:existingScan.token,...dialoguePayload()});
+      proposal=await api('existing/plan',{prompt:el('prompt').value,expected_preset:state.preset,scan_token:existingScan.token,target_scenes:selectedExistingScenes(),...dialoguePayload()});
     }catch(error){existingScan=null;throw error;}
     receiveDialogue(proposal);
     if(proposal.needs_clarification){const clarification=proposal.intake;proposal=null;showIntake(clarification);return;}
@@ -1239,7 +1254,9 @@ function showProposal(){
   el('requestPreview').textContent=el('prompt').value.slice(0,160)+(el('prompt').value.length>160?'...':'');
   el('requestPreview').hidden=false;el('requestPanel').open=false;
   el('confirmTarget').textContent=`Preset ${proposal.target.preset}: ${proposal.name}`;
-  el('confirmScope').textContent=tcText("{{v0}} changes; {{v1}} configured scenes. Shared channels may affect other scenes.", {v0:(proposal.actions.length), v1:(proposal.scenes.length)});
+  el('confirmScope').textContent=proposal.mode==='existing33'?
+    tcText("{{count}} changes; selected scenes {{scenes}}. All eight scene maps will be verified after sending.",{count:proposal.actions.length,scenes:proposal.target_scenes.join(', ')}):
+    tcText("{{v0}} changes; {{v1}} configured scenes. Shared channels may affect other scenes.", {v0:(proposal.actions.length), v1:(proposal.scenes.length)});
   renderPedalChoices(proposal);
   for(const id of ['planPanel','review'])el(id).querySelector('.stagecard').scrollTop=0;
 }

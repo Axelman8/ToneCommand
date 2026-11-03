@@ -3,7 +3,7 @@ import json
 from fastapi import HTTPException
 from pydantic import BaseModel,ConfigDict,Field,StrictInt,StrictBool
 from fm9 import ai_settings,planner
-from . import existing_state,existing_controls,existing_plan,existing_review,official33_quality
+from . import existing_state,existing_plan,existing_review,official33_quality
 from . import design_dialogue,official33_build as build
 from . import reference_audio
 
@@ -22,6 +22,7 @@ class Propose(BaseModel):
     prompt:str=Field(min_length=3,max_length=12000)
     dialogue_token:str|None=Field(default=None,min_length=16,max_length=100)
     answers:list[design_dialogue.Answer]=Field(default_factory=list,max_length=3)
+    target_scenes:list[StrictInt]=Field(default_factory=lambda:list(range(1,9)),min_length=1,max_length=8)
 
 
 def register(app,host,selected,editable,clear,planning_lock,reviews):
@@ -45,14 +46,15 @@ def register(app,host,selected,editable,clear,planning_lock,reviews):
             with host._lock:
                 editable();dev=selected();cap=reviews.current(dev,body.scan_token)
                 if cap['state']['preset'][0]!=body.expected_preset:raise ValueError('Existing target changed')
+                targets=existing_plan.selected_scenes(body.target_scenes)
                 if reference_audio.links(body.prompt):
                     raise ValueError('Existing-preset editing currently uses text feedback, not an unanalysed audio link. Describe the desired change; no listening claim.')
                 facts,rules=official33_quality.rules()
                 turn=conversations.begin(body.dialogue_token,body.answers,
-                    dict(prompt=body.prompt,preset=body.expected_preset,scan=body.scan_token,stamp=cap['stamp']),
+                    dict(prompt=body.prompt,preset=body.expected_preset,scan=body.scan_token,stamp=cap['stamp'],target_scenes=targets),
                     dev,'amp','existing-edit',cap['stamp'])
                 reviews.pending=None
-                rows=existing_controls.available(cap['state'],cap['maps'])
+                rows=existing_plan.editable_parameters(cap,targets)
                 reference=dict(editable_parameters=rows,existing_scenes=cap['maps'],
                     preset=cap['state']['preset'],current_scene=cap['state']['scene'],
                     block_inventory=[dict(effect_id=b['effect_id'],channel='ABCD'[b['channel']],bypassed=b['bypassed'],
@@ -61,7 +63,9 @@ def register(app,host,selected,editable,clear,planning_lock,reviews):
                         for b in cap['state']['status'] if b['effect_id'] not in (200,201)],
                     shared_musical_rules=facts,models_routing_modifiers_preserved=True,
                     protected_levels=['Input','Output','Amp Level'],routing=cap['state']['grid'],
-                    no_block_insertion=True,scene_count=8)
+                    no_block_insertion=True,scene_count=len(targets),target_scenes=targets,
+                    scene_maps_verified=8,unselected_channel_settings_preserved=True,
+                    shared_outside_selection='Excluded, including bypassed ownership. Ask before including additional scenes.')
             acquired=host._settings_lock.acquire(blocking=False)
             if not acquired:raise HTTPException(423,'AI settings are in use')
             ai_settings.apply_to_env()
@@ -71,7 +75,7 @@ def register(app,host,selected,editable,clear,planning_lock,reviews):
             def validate(raw):
                 proposal,question=design_dialogue.unwrap(raw)
                 if question:return dict(ai_question=question)
-                try:existing_plan.compile_design(proposal,cap)
+                try:existing_plan.compile_design(proposal,cap,targets)
                 except ValueError as exc:failures.append(str(exc));raise
                 return dict(design=proposal)
             shape=design_dialogue.schema(existing_plan.Design.model_json_schema())
@@ -86,8 +90,8 @@ def register(app,host,selected,editable,clear,planning_lock,reviews):
                 editable();reviews.current(dev,body.scan_token)
                 if selected() is not dev or facts!=official33_quality.rules()[0]:raise ValueError('Device or musical rules changed')
                 if result.get('ai_question'):
-                    return design_dialogue.response(dict(ready=True,scenes=8,questions=[]),result['ai_question'],conversations.finish(turn,result['ai_question']))
-                prepared=reviews.prepare(dev,body.scan_token,result['design'])
+                    return design_dialogue.response(dict(ready=True,scenes=len(targets),questions=[]),result['ai_question'],conversations.finish(turn,result['ai_question']))
+                prepared=reviews.prepare(dev,body.scan_token,result['design'],target_scenes=targets)
                 prepared.update(conversations.finish(turn));prepared.update({k:result[k] for k in ('backend','model') if k in result})
                 return prepared
         except (ValueError,RuntimeError,OSError,KeyError,TypeError) as exc:raise HTTPException(409,str(exc)) from exc

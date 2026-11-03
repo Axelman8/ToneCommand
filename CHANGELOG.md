@@ -4,6 +4,12 @@ Notable changes to ToneCommand. Dates are UTC.
 
 ## Unreleased
 
+- Allow explicit scene selection for existing-preset scalar proposals. Continue
+  surveying and verifying all eight scene maps; exclude settings shared with
+  any unselected scene, including bypassed ownership. Bind dialogue and review
+  to the selected scope and ask before broadening it. Keep all-eight defaults,
+  models, routes, channels, controllers and storage permissions unchanged.
+
 - Preserve exact proposed values in existing-preset review when no native
   display precision is specified, so small scalar adjustments stay visible.
   Keep current-value rounding and measured precision and switch labels.
