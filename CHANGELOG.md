@@ -4,6 +4,11 @@ Notable changes to ToneCommand. Dates are UTC.
 
 ## Unreleased
 
+- Add nine independently qualified existing Amp1/model0/A power-amp controls
+  on exact official33.01 MK2, with measured physical SET units, native bulk
+  laws, strict independent display checks and complete unrelated-state protection.
+  Preserve all earlier qualifications and the unchanged fixed new-build grammar.
+
 - Qualify existing Bright Cap and Boost/Cut/Fat/Bright controls on the three
   further measured Amp1 model/channel pairs. Preserve model-specific Normal
   Gain scope, exact units, absolute switch semantics and all unrelated state.

@@ -21,7 +21,7 @@ acceptance and chassis-specific memory behavior require MK1 evidence.
 
 | Order | Workstream | Remaining acceptance |
 |---|---|---|
-| 1 | Existing parameter editing | Expand the nineteen existing-only advanced Amp parameters beyond their explicit per-control measured pairs; qualify further Amp parameters, then other blocks and models. |
+| 1 | Existing parameter editing | Expand the twenty-eight existing-only advanced Amp parameters beyond their explicit per-control measured pairs; qualify further Amp parameters, then other blocks and models. |
 | 2 | Model-specific new builds | Expose additional verified controls to the new-build grammar, with exact model-specific ranges, transitions, display checks and meaningful scene differences. |
 | 3 | Effects and instances | Expand from the current fourteen-node route to missing block families, available models and additional physical instances. Every parameter has its own codec and unit checks. |
 | 4 | Free grid construction | Qualify placement, removal, movement, shunts, horizontal/diagonal/parallel connections and preservation on the current official firmware. Test Send/Return separately without a feedback loop. |
@@ -46,6 +46,8 @@ acceptance are recorded separately; this worklist does not promote a writer.
 Preamp context coverage includes all ten new controls on model0/A plus nine
 on14/B, seven on121/C and seven on267/D. These are explicit per-parameter pairs,
 not blanket qualification of a model, a page, all channels or another chassis.
+Nine further power-amp controls are qualified only on0/A; all earlier context
+qualifications remain intact. Their units and ranges are recorded separately.
 
 ## Active external dependencies
 

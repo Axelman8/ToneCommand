@@ -71,8 +71,8 @@ def test_shared_implementation_is_not_shared_nam_storage_or_mk1_native_acceptanc
     assert [{k:v for k,v in row.items() if k!='existing_only_extended_controls'} for row in mk1['blocks']]==[
         {k:v for k,v in row.items() if k!='existing_only_extended_controls'} for row in mk2['blocks']]
     assert not any(r['existing_only_extended_controls'] for r in mk1['blocks'])
-    assert sum(len(r['existing_only_extended_controls']) for r in mk2['blocks'])==19
-    assert mk2['summary']['existing_only_extended_controls']==19
+    assert sum(len(r['existing_only_extended_controls']) for r in mk2['blocks'])==28
+    assert mk2['summary']['existing_only_extended_controls']==28
     assert mk1['summary']['existing_only_extended_controls']==0
     assert not mk1['storage']['user2_cabs'] and mk2['storage']['user2_cabs']
     assert not mk1['storage']['nam_writes'] and not mk2['storage']['nam_writes']
@@ -115,7 +115,9 @@ def test_extended_inventory_reports_exact_pairs_without_promoting_a_family():
     rows=amp['existing_only_extended_controls']
     assert {r['label'] for r in rows}=={'Input Trim','Master Vol Trim','High Treble','Normal Gain','Bright Cap','Bright','Boost','Cut','Fat',
         'Boost Level','Saturation Drive','Low Cut Frequency','Tube Hardness','Triode 1 Plate Freq','Triode 2 Plate Freq',
-        'Preamp Bias','Preamp Bias Excursion','Tonestack Freq','Preamp Sag'}
+        'Preamp Bias','Preamp Bias Excursion','Tonestack Freq','Preamp Sag',
+        'Negative Feedback','Presence Frequency','Depth Frequency','Master Vol Cap','XFormer Drive',
+        'XFormer Matching','Speaker Impedance','PI Bias Excursion','Cathode Time Const'}
     expected=[dict(model=m,channel=c) for m,c in ((0,'A'),(14,'B'),(121,'C'),(267,'D'))]
     old_labels={'Input Trim','Master Vol Trim','High Treble'}
     common=old_labels|{'Boost Level','Saturation Drive','Low Cut Frequency','Tube Hardness','Triode 2 Plate Freq','Preamp Sag',
@@ -131,7 +133,13 @@ def test_unreleased_gain_group_does_not_remove_older_measured_controls(monkeypat
     from devices.axefx3 import amp_gain_color
     monkeypatch.setattr(amp_gain_color,'RELEASED',False)
     result=inventory.report(FW,'mk2')
-    assert result['summary']['existing_only_extended_controls']==13
+    assert result['summary']['existing_only_extended_controls']==22
+
+
+def test_unreleased_power_group_retains_all_nineteen_earlier_controls(monkeypatch):
+    from devices.axefx3 import amp_power
+    monkeypatch.setattr(amp_power,'RELEASED',False)
+    assert inventory.report(FW,'mk2')['summary']['existing_only_extended_controls']==19
 
 
 def test_cache_model_drift_is_visible_but_never_replaces_qualified_choices():

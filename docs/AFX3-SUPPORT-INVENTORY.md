@@ -194,6 +194,37 @@ and B/C/D biases remain outside this increment's admitted ranges. They stay
 unchanged rather than being replaced with the A channel's defaults. No new
 range, controller binding, permanent Store or fixed new-build field is added.
 
+## Existing power-amp shaping
+
+Nine further controls are qualified for existing MK2 Amp1/model0/A on exact
+official33.01. Distinct existing-only Amp extensions now total28. This does not
+expand the fixed new-build count of72 or infer other chassis/model/channel pairs.
+
+| Control | III parameter | Admitted display range | SET divisor |
+|---|---:|---|---:|
+| Negative Feedback | 24 | 2-4 | 100 |
+| Presence Frequency | 25 | 0.5-2, dimensionless | 1 |
+| Depth Frequency | 29 | 150-350 Hz | 1 |
+| Master Vol Cap | 31 | 1-100 pF | 1,000,000 |
+| XFormer Drive | 46 | 1-4 | 1 |
+| XFormer Matching | 51 | 0.5-2 | 1 |
+| Speaker Impedance | 127 | 0.5-2, dimensionless | 1 |
+| PI Bias Excursion | 114 | 50-150% | 100 |
+| Cathode Time Const | 94 | 2-10 ms | 1,000 |
+
+SETs divide the display value, not the normalized bulk word. Negative Feedback
+and PI excursion have linear bulk laws; the other seven use their independently
+checked logarithmic domains. Presence Frequency is not Hz; Speaker Impedance
+is not an ohm value or cabinet selection. No NFB Compensation, cathode resistance,
+model, modifier, level, scene-map or storage operation is added.
+
+Qualification includes36 in-range editor anchors,36 matching literal native
+writes with complete opaque-state preservation and independent displays, nine
+precise original restores, and ordinary Axe-Edit changed/restored comparisons.
+The passive capture uses one observer only, no input callback interception and
+no live agent unload; the comparison is not a captured-value replay. Current
+normal AI/review/SEND acceptance remains a separately recorded checkpoint.
+
 ## Remaining workstreams
 
 1. Continue Amp controls and validate model/channel/instance coverage explicitly.
