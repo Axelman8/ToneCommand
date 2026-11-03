@@ -50,8 +50,8 @@ builder. Some other records are selectors/flags already handled separately;
 subtracting eight is not a reliable count of missing tone knobs. It is still the
 largest mapped musical parameter family with a substantial implementation gap.
 
-The first existing-preset extension is deliberately scoped to official33.01,
-MK2, existing Amp1/channelA/model0. It preserves models, routing, names, all scene
+The existing-preset extension is deliberately scoped to official33.01,
+MK2 and four explicit existing Amp1 model/channel pairs. It preserves models, routing, names, all scene
 maps, modifiers and Input/Output/Amp Level. It does not add fields to a new-build
 voice or promote the additional controls to every amp model/chassis/channel.
 
@@ -81,8 +81,21 @@ model and channel lists: measuring model0/A and model14/B does not qualify
 model0/B, model14/A, or another parameter on either pair. The planning reference
 and inventory expose those exact pairs, human labels, units and musical purpose;
 the review retains the technical identifier next to the readable name. These
-software preparations do not expand the current hardware-qualified model0/A
-scope. Missing per-control qualification stays blocked.
+qualification sets currently contain these independently measured pairs:
+
+| Model ordinal | Model | Channel |
+|---:|---|---|
+| 0 | 59 Bassguy Bright | A |
+| 14 | Brit 800 2204 High | B |
+| 121 | Vibrato Lux | C |
+| 267 | USA JP IIC+ Yellow | D |
+
+Each pair has all three controls checked at minimum, maximum and baseline in
+Axe-Edit, followed by native writes with complete preservation and independent
+editor comparison of changed and restored values. These checks used detached,
+muted preset329 without permanent Store. Missing per-control qualification stays
+blocked; model14/A and model0/B, for example, are not implied. The separate
+normal AI proposal/SEND checkpoint still applies before publishing an increment.
 
 ## Remaining workstreams
 

@@ -112,7 +112,8 @@ def test_extended_inventory_reports_exact_pairs_without_promoting_a_family():
     amp=next(row for row in result['blocks'] if row['family']=='DISTORT')
     rows=amp['existing_only_extended_controls']
     assert {r['label'] for r in rows}=={'Input Trim','Master Vol Trim','High Treble'}
-    assert all(r['qualified_contexts']==[dict(model=0,channel='A')] for r in rows)
+    expected=[dict(model=m,channel=c) for m,c in ((0,'A'),(14,'B'),(121,'C'),(267,'D'))]
+    assert all(r['qualified_contexts']==expected for r in rows)
     assert len(amp['official_numeric_controls'])==8
     assert not result['permissions_changed'] and not result['hardware_write_authorized']
 

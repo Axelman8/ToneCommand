@@ -6,6 +6,9 @@ from devices.axefx3 import amp_extended as extension,existing_controls as edits
 from devices.axefx3 import existing_review,existing_plan,official33_controls as controls
 from tests.test_axefx3_official33_build import state
 
+MEASURED_PAIRS={(0,0),(14,1),(121,2),(267,3)}
+SCOPE=[dict(model=model,channel='ABCD'[channel]) for model,channel in sorted(MEASURED_PAIRS)]
+
 
 def context():
     now=state();now['bulk']['58'][0]=0
@@ -52,6 +55,7 @@ def test_unqualified_context_never_exposes_extended_parameters(fault):
     if fault=='modifier':
         for slot,pid in enumerate(extension.CANDIDATES):now['modifiers'][slot][8:10]=[58,pid]
     if fault=='channel':
+        now['bulk']['58'][142]=0  # model0/B is not implied by model0/A and model14/B.
         for m in maps:
             for b in m['status']:
                 if b['effect_id']==58:b['channel']=1
@@ -124,8 +128,44 @@ def test_human_names_units_and_exact_contexts_reach_the_typed_plan():
         scene_goals=[dict(scene=n,target='Preserve role with added treble detail.') for n in range(1,9)])
     row=existing_plan.compile_design(raw,dict(state=now,maps=maps))['changes'][0]
     assert row['label']=='High Treble' and row['unit']=='dB'
-    assert row['qualified_contexts']==[dict(model=0,channel='A')]
+    assert row['qualified_contexts']==SCOPE
     assert row['musical_purpose']==extension.reference(97)['musical_purpose']
     # A caller cannot mutate the process qualification matrix through its reference.
     row['qualified_contexts'].append(dict(model=14,channel='B'))
-    assert extension.reference(97)['qualified_contexts']==[dict(model=0,channel='A')]
+    assert extension.reference(97)['qualified_contexts']==SCOPE
+
+
+def test_entire_amp_catalog_has_only_the_explicit_extended_control_pairs():
+    now,_=context()
+    for model in range(336):
+        for channel in range(4):
+            now['bulk']['58'][channel*142]=model
+            for pid in extension.CANDIDATES:
+                assert extension.qualified(now,channel,param_id=pid)==((model,channel) in MEASURED_PAIRS)
+
+
+def test_four_original_channel_pairs_reach_a_single_twelve_change_plan():
+    now,maps=context()
+    for model,channel in MEASURED_PAIRS:
+        now['bulk']['58'][channel*142]=model
+        for pid,c in extension.CANDIDATES.items():
+            now['bulk']['58'][channel*142+pid]=c.raw(0. if pid==97 else 1.)
+    for m in maps:
+        next(b for b in m['status'] if b['effect_id']==58)['channel']=(m['scene']-1)//2
+    rows=[r for r in edits.available(now,maps) if r['effect_id']==58 and r['param_id'] in extension.CANDIDATES]
+    assert len(rows)==12
+    for row in rows:
+        channel='ABCD'.index(row['channel'])
+        assert row['active_scenes']==row['affected_scenes']==[channel*2+1,channel*2+2]
+    raw=dict(summary='Preserve four models and all eight original scene roles with three small scalar changes per channel.',
+        changes=[dict(effect_id=58,channel=r['channel'],parameter=r['parameter'],
+            value={47:1.1,77:.9,97:1.}[r['param_id']],reason='Small preamp and treble adjustment; preserve protected levels.') for r in rows],
+        scene_goals=[dict(scene=n,target='Keep the existing model and scene role with subtle extra drive and treble.') for n in range(1,9)])
+    plan=existing_plan.compile_design(raw,dict(state=now,maps=maps))
+    assert len(plan['changes'])==12 and {r['channel'] for r in plan['changes']}==set('ABCD')
+    after=deepcopy(now)
+    for row in plan['changes']:
+        ctrl=extension.CANDIDATES[row['param_id']]
+        after['bulk']['58']['ABCD'.index(row['channel'])*142+ctrl.pid]=ctrl.raw(row['value'])
+    existing_plan.expected_final(now,after,plan)
+    assert [after['bulk']['58'][ch*142] for ch in range(4)]==[0,14,121,267]

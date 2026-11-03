@@ -4,6 +4,12 @@ Notable changes to ToneCommand. Dates are UTC.
 
 ## Unreleased
 
+- Extend the three existing advanced Amp controls to four independently
+  qualified MK2 pairs on exact official33.01: Bassguy/A, Brit 800/B,
+  Vibrato Lux/C and USA JP IIC+ Yellow/D. Verify editor anchors, native
+  complete-state preservation and independent changed/restored values.
+  No all-model/channel, new-build, MK1 or firmware inheritance is implied.
+
 - Track advanced existing Amp qualification per parameter and explicit
   model/channel pair, without inferring an all-model or channel cross-product.
   Show measured human parameter labels and units in existing-preset review
