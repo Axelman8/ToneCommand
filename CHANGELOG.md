@@ -4,6 +4,10 @@ Notable changes to ToneCommand. Dates are UTC.
 
 ## Unreleased
 
+- Qualify existing Bright Cap and Boost/Cut/Fat/Bright controls on the three
+  further measured Amp1 model/channel pairs. Preserve model-specific Normal
+  Gain scope, exact units, absolute switch semantics and all unrelated state.
+
 - Extend existing preamp shaping to23 additional independently checked
   parameter/model/channel combinations on official33.01 MK2 Amp1. Preserve
   model-specific defaults outside the measured ranges; do not infer a channel

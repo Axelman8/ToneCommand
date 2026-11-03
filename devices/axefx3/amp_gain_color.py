@@ -1,7 +1,8 @@
 """Measured existing Amp gain/brightness controls with per-parameter scope.
 
 Editor captures establish III addresses and SET units, not FM9 addresses.
-The six controls initially target only existing MK2 Amp1/model0/channelA.
+Normal Gain targets only existing MK2 Amp1/model0/channelA. The other five
+controls have explicit per-parameter qualification on four measured pairs.
 """
 import re
 from types import MappingProxyType
@@ -19,7 +20,9 @@ CANDIDATES=MappingProxyType({
  39:Control(58,39,'DISTORT_BRIGHT',0.,1.,1.,opcode=0x52,ordinal=True),
 })
 SWITCH_IDS=frozenset({39,40,45,78})
-QUALIFIED_CONTEXTS=MappingProxyType({pid:frozenset({(0,0)}) for pid in (10,39,40,45,74,78)})
+# No model/channel cross-product and no assumption that every amp has two inputs.
+QUALIFIED_CONTEXTS=MappingProxyType({pid:frozenset({(0,0)}) if pid==74
+    else frozenset({(0,0),(14,1),(121,2),(267,3)}) for pid in (10,39,40,45,74,78)})
 FACTS=MappingProxyType({
  74:('Normal Gain','', 'Normal-input preamp gain on this dual-input model, not a second Amp block or Amp Level.'),
  10:('Bright Cap','pF','Brightness capacitance shaping; preserve the separate Bright switch unless explicitly proposed.'),

@@ -40,7 +40,7 @@ def test_independent_display_is_exact_for_the_control_kind(pid,text,value,ok):
     assert candidate.display_matches(pid,text,value)==ok
 
 
-def test_scope_is_existing_model0_a_on_exact_mk2_only(monkeypatch):
+def test_scope_does_not_cross_models_channels_chassis_or_firmware(monkeypatch):
     monkeypatch.setattr(candidate,'RELEASED',True);now=context()
     assert all(candidate.qualified(now,0,param_id=pid) for pid in candidate.CANDIDATES)
     for fault in ('model','channel','chassis','firmware','length'):
@@ -80,11 +80,21 @@ def test_binary_reference_values_have_human_names_without_shared_mutability():
     for pid in candidate.SWITCH_IDS:
         row=candidate.reference(pid)
         assert row['allowed_values']==[0,1] and row['value_labels']=={'0':'Off','1':'On'}
-        assert row['qualified_contexts']==[dict(model=0,channel='A')]
+        assert row['qualified_contexts']==[dict(model=m,channel=ch) for m,ch in ((0,'A'),(14,'B'),(121,'C'),(267,'D'))]
         row['value_labels']['1']='Changed';assert candidate.reference(pid)['value_labels']['1']=='On'
     cap=candidate.reference(10);assert cap['unit']=='pF' and cap['display_decimals']==1
     assert candidate.reference(74)['label']=='Normal Gain'
     with pytest.raises(ValueError):candidate.reference(True)
+
+
+def test_only_measured_pairs_expand_and_normal_gain_remains_model_specific():
+    now=context();pairs={(0,0),(14,1),(121,2),(267,3)}
+    for model in range(336):
+        for ch in range(4):
+            now['bulk']['58'][ch*142]=model
+            for pid in candidate.CANDIDATES:
+                assert candidate.qualified(now,ch,param_id=pid)==((model,ch) in ({(0,0)} if pid==74 else pairs))
+    assert candidate.reference(74)['qualified_contexts']==[dict(model=0,channel='A')]
 
 
 def edit_context():
@@ -147,3 +157,42 @@ def test_extension_addresses_are_unique_and_never_new_build_controls(monkeypatch
     assert edits.amp_extension(58,1) is None and edits.amp_extension(74,74) is None
     monkeypatch.setattr(edits,'AMP_EXTENSIONS',(candidate,candidate))
     with pytest.raises(ValueError,match='Ambiguous'):edits.control(58,74)
+
+
+def test_four_pair_gain_proposal_covers_eight_scenes_without_touching_other_parameters():
+    from devices.axefx3 import existing_controls as edits,existing_plan,existing_review
+    now,maps=edit_context()
+    for ch,model in enumerate((0,14,121,267)):
+        now['bulk']['58'][ch*142]=model
+        for pid,value in {74:5.,10:(100.,1000.,47.,180.)[ch],40:0.,45:0.,78:0.,39:1.}.items():
+            now['bulk']['58'][ch*142+pid]=candidate.CANDIDATES[pid].raw(value)
+    for m in maps:
+        amp=next(b for b in m['status'] if b['effect_id']==58);amp['channel']=(m['scene']-1)//2;amp['bypassed']=False
+    rows=[r for r in edits.available(now,maps) if r['effect_id']==58 and r['param_id'] in candidate.CANDIDATES]
+    assert len(rows)==21 and sum(r['param_id']==74 for r in rows)==1
+    assert not any(r['param_id']==74 and r['channel']!='A' for r in rows)
+    values={74:7.,10:500.,40:1.,45:1.,78:1.,39:0.}
+    design=dict(summary='Preserve each original amp while shaping the measured gain and brightness.',
+        changes=[dict(effect_id=58,channel=r['channel'],parameter=r['parameter'],value=values[r['param_id']],reason='Shape the original channel using its qualified control.') for r in rows],
+        scene_goals=[dict(scene=n,target='Keep the existing musical scene role with gain and brightness shaping.') for n in range(1,9)])
+    plan=existing_plan.compile_design(design,dict(state=now,maps=maps));after=deepcopy(now)
+    assert len(plan['changes'])==21
+    for row in plan['changes']:
+        ch='ABCD'.index(row['channel']);pid=row['param_id'];ctrl=candidate.CANDIDATES[pid]
+        context=deepcopy(now);next(b for b in context['status'] if b['effect_id']==58)['channel']=ch
+        single=deepcopy(context);single['bulk']['58'][ch*142+pid]=ctrl.raw(row['value'])
+        existing_review.scalar_expected(context,single,row);after['bulk']['58'][ch*142+pid]=single['bulk']['58'][ch*142+pid]
+    existing_plan.expected_final(now,after,plan)
+    assert after['modifiers']==now['modifiers'] and after['status']==now['status']
+    assert all(after['bulk']['58'][ch*142+74]==now['bulk']['58'][ch*142+74] for ch in (1,2,3))
+    selected=existing_plan.editable_parameters(dict(state=now,maps=maps),[3,4])
+    assert len([r for r in selected if r['effect_id']==58 and r['param_id'] in candidate.CANDIDATES])==5
+
+
+@pytest.mark.parametrize('model,ch',[(14,1),(121,2),(267,3)])
+def test_new_switch_contexts_still_reject_normalized_or_reserved_ordinal_words(model,ch):
+    now=context();now['bulk']['58'][ch*142]=model
+    for pid in candidate.SWITCH_IDS:
+        now['bulk']['58'][ch*142+pid]=65534
+        assert not candidate.qualified(now,ch,param_id=pid)
+        now['bulk']['58'][ch*142+pid]=0

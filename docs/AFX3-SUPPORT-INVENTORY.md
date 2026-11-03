@@ -99,9 +99,10 @@ normal AI proposal/SEND checkpoint still applies before publishing an increment.
 
 ## Existing Amp gain and brightness
 
-Six further existing-only controls are qualified on MK2, exact official33.01,
-Amp1/model0/channelA. They do not inherit the four-pair trim qualification above.
-Other models and channels keep their previous capabilities.
+Six further existing-only controls are qualified on MK2, exact official33.01.
+Normal Gain remains specific to Amp1/model0/channelA. Bright Cap, Boost, Cut, Fat
+and Bright are independently qualified on the four explicit pairs listed above,
+not inherited from trim qualification or promoted to every model/channel.
 
 | Control | III parameter | FM9 candidate | Display range | Captured SET |
 |---|---:|---:|---|---|
@@ -127,6 +128,14 @@ by TC. Only validated in-range controls are encodable. This is not a physical
 volume limiter or an audible-tone-match test. The fixed new builder remains
 at72 numeric controls; the inventory lists these six alongside the earlier
 three as9 existing-only extended controls.
+
+The five common gain/brightness controls have an additional15 context checks:
+14/B,121/C and267/D. Seventy-five native scalar writes include repeated absolute
+switch settings, followed by fifteen precise original restores. Ordinary
+Axe-Edit comparisons check21 visible fields in changed and restored states;
+both On and Off states are independently observed. Other model-specific fields,
+all levels, all eight maps and the complete unrequested state are preserved.
+Normal Gain is not invented on models that do not present that control.
 
 ## Further existing preamp controls
 
