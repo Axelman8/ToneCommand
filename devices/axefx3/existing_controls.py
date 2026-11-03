@@ -1,7 +1,7 @@
 """Model/channel-qualified scalar edit surface, never opaque block coercion."""
 from dataclasses import replace
 from fm9.protocol import normalized_to_display
-from . import official33_controls as c,amp_catalog
+from . import official33_controls as c,amp_catalog,amp_extended
 
 # Released only after native preservation, display and independent editor checks.
 # MK2/native full-state+display and fresh Axe-Edit changed/restored values,
@@ -15,6 +15,9 @@ def reverb_candidate(pid):
 
 
 def control(eid,pid):
+    if type(eid) is int and eid==58 and type(pid) is int and pid in amp_extended.CANDIDATES:
+        if not amp_extended.RELEASED:raise ValueError('Extended Amp controls are not qualified')
+        return amp_extended.CANDIDATES[pid]
     if eid==67:
         if not REVERB2_MODEL10_RELEASED:raise ValueError('Existing Reverb2 profile is not qualified')
         return reverb_candidate(pid)
@@ -39,7 +42,9 @@ def control(eid,pid):
 def stride(eid):return 71 if eid==67 and REVERB2_MODEL10_RELEASED else c.STRIDES[eid]
 
 
-def model_supported(now,eid,channel):
+def model_supported(now,eid,channel,*,param_id=None):
+    if eid==58 and param_id in amp_extended.CANDIDATES and not amp_extended.qualified(now,channel):
+        return False
     words=now['bulk'].get(str(eid))
     if not words:return False
     block=next((b for b in now['status'] if b['effect_id']==eid),None)
@@ -61,13 +66,14 @@ def value(now,ctrl,channel):
 def available(now,maps):
     result=[]
     addresses=list(c.CONTROLS)+([(67,1),(67,14)] if REVERB2_MODEL10_RELEASED else [])
+    if amp_extended.RELEASED:addresses.extend((58,pid) for pid in amp_extended.CANDIDATES)
     for eid,pid in addresses:
         try:ctrl=control(eid,pid)
         except ValueError:continue
         for channel in range(4):
             affected=[m['scene'] for m in maps if any(b['effect_id']==eid and b['channel']==channel for b in m['status'])]
             audible=[m['scene'] for m in maps if any(b['effect_id']==eid and b['channel']==channel and not b['bypassed'] for b in m['status'])]
-            if not affected or not model_supported(now,eid,channel):continue
+            if not affected or not model_supported(now,eid,channel,param_id=pid):continue
             # An allocated target stays owned even with Source1 NONE. Unknown
             # Source2/operation/curve semantics are not permission to overwrite it.
             if any(w[8:10]==[eid,pid] for w in now['modifiers']):continue

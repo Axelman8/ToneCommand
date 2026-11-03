@@ -29,6 +29,9 @@ The primary foundation of this project's protocol layer.
   `59047175cfc4f23e092931b54a7c54f2bffde3ea`, via this fork's prior local
   inventory tool. Modified for bounded read-only parsing and amplifier-only
   output; no private IR table, editor cache or new write authority is included.
+- `devices/axefx3/metadata_inventory.py` reuses that attributed strict grammar
+  for read-only numeric/type facts and previously identified public selectors.
+  Private IR/NAM slot labels and special tables are consumed but not returned.
 
 Reproduction of that project's NOTICE (as required by Apache-2.0):
 

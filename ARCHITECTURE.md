@@ -30,6 +30,13 @@ invariant this codebase is organised around.
 
 ## Layers, in dependency order
 
+`support_inventory` separates the43-family device baseline, cache facts, FM9
+candidates and actual local official builder scope. `metadata_inventory` reuses
+strict Gen-3 parsing and returns no private IR/NAM tables or write permissions.
+`amp_extended` supplies three measured existing-only Amp codecs, with model/
+channel/chassis qualification rechecked before SEND. No new server routes;
+`server.py` remains8,918 lines. See `docs/AFX3-SUPPORT-INVENTORY.md`.
+
 Existing-preset survey/scan failures latch uncertainty across preflight and
 final checks. Scalar reviews recheck expiry after recalls and immediately
 before output. Recipe build-label normalization is display advice only;

@@ -1,0 +1,84 @@
+"""Three exact-context extensions, no FM9 address or all-model promotion."""
+from copy import deepcopy
+import math
+import pytest
+from devices.axefx3 import amp_extended as extension,existing_controls as edits
+from devices.axefx3 import existing_review,existing_plan,official33_controls as controls
+from tests.test_axefx3_official33_build import state
+
+
+def context():
+    now=state();now['bulk']['58'][0]=0
+    for pid,c in extension.CANDIDATES.items():now['bulk']['58'][pid]=c.raw(0. if pid==97 else 1.)
+    now['status'][4]['bypassed']=False
+    maps=[dict(scene=n,name=f'Original {n}',status=deepcopy(now['status'])) for n in range(1,9)]
+    return now,maps
+
+
+def test_three_controls_are_separate_from_the_fixed_new_build_grammar():
+    assert len(controls.CONTROLS)==72
+    assert not any((58,pid) in controls.CONTROLS for pid in extension.CANDIDATES)
+    for pid,c in extension.CANDIDATES.items():assert edits.control(58,pid)==c
+
+
+@pytest.mark.parametrize('pid,value,raw',[(47,.5,22903),(47,1.,32767),(47,2.,42631),
+ (77,.5,22903),(77,1.,32767),(77,1.5,38537),(97,-3.,24575),(97,0.,32767),(97,3.,40959)])
+def test_native_anchor_words_and_physical_set_domains(pid,value,raw):
+    from fm9.protocol import decode_f32_septets
+    c=extension.CANDIDATES[pid];frame=c.frame(value)
+    assert abs(c.raw(value)-raw)<=1
+    assert abs(decode_f32_septets(frame[12:17])-value)<.00001
+    assert frame[4]==16 and frame[6]==9 and frame[8]==58 and frame[10]==pid
+
+
+@pytest.mark.parametrize('pid,value',[(47,0.),(47,2.1),(77,.4),(77,1.6),(97,-3.1),(97,3.1),(47,True),(77,float('nan')),(97,float('inf'))])
+def test_outside_measured_safe_range_or_bad_value_is_not_encoded(pid,value):
+    with pytest.raises(ValueError):extension.CANDIDATES[pid].frame(value)
+
+
+def test_available_reference_contains_exact_names_values_and_original_scene_coverage():
+    now,maps=context();rows=[r for r in edits.available(now,maps) if r['param_id'] in extension.CANDIDATES and r['effect_id']==58]
+    assert len(rows)==3 and all(r['channel']=='A' and r['active_scenes']==list(range(1,9)) for r in rows)
+    assert {r['parameter'] for r in rows}=={'DISTORT_TRIM','DISTORT_MVTRIM','DISTORT_HITREBLE'}
+    assert {r['parameter']:r['current'] for r in rows}=={'DISTORT_TRIM':1.,'DISTORT_MVTRIM':1.,'DISTORT_HITREBLE':0.}
+
+
+@pytest.mark.parametrize('fault',['mk1','firmware','model','modifier','channel'])
+def test_unqualified_context_never_exposes_extended_parameters(fault):
+    now,maps=context()
+    if fault=='mk1':now['variant']='mk1'
+    if fault=='firmware':now['firmware']='33.01'
+    if fault=='model':now['bulk']['58'][0]=14
+    if fault=='modifier':
+        for slot,pid in enumerate(extension.CANDIDATES):now['modifiers'][slot][8:10]=[58,pid]
+    if fault=='channel':
+        for m in maps:
+            for b in m['status']:
+                if b['effect_id']==58:b['channel']=1
+    assert not any(r['effect_id']==58 and r['param_id'] in extension.CANDIDATES for r in edits.available(now,maps))
+
+
+def test_release_gate_refuses_lookup_and_planning(monkeypatch):
+    monkeypatch.setattr(extension,'RELEASED',False);now,maps=context()
+    with pytest.raises(ValueError):edits.control(58,47)
+    assert not any(r['effect_id']==58 and r['param_id'] in extension.CANDIDATES for r in edits.available(now,maps))
+
+
+def test_compiled_delta_and_opaque_preservation_are_not_a_model_or_level_write():
+    now,maps=context();survey=dict(state=now,maps=maps)
+    raw=dict(summary='Use input trim and treble shaping without changing output or amp level.',
+        changes=[dict(effect_id=58,channel='A',parameter='DISTORT_TRIM',value=1.1,reason='Slightly more preamp saturation.')],
+        scene_goals=[dict(scene=n,target='Retain role with a little more saturation.') for n in range(1,9)])
+    plan=existing_plan.compile_design(raw,survey);after=deepcopy(now)
+    after['bulk']['58'][47]=extension.CANDIDATES[47].raw(1.1)
+    existing_plan.expected_final(now,after,plan)
+    existing_review.scalar_expected(now,after,plan['changes'][0])
+    after['bulk']['58'][21]+=1
+    with pytest.raises(ValueError):existing_review.scalar_expected(now,after,plan['changes'][0])
+
+
+def test_parameter_specific_gate_rechecked_against_actual_state():
+    now,maps=context();assert edits.model_supported(now,58,0,param_id=47)
+    now['bulk']['58'][0]=14
+    assert not edits.model_supported(now,58,0,param_id=47)
+    assert edits.model_supported(now,58,0,param_id=1)  # Older measured Gain remains available.

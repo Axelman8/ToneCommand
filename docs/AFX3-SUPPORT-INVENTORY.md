@@ -1,0 +1,92 @@
+# Axe-Fx III support inventory
+
+3 November 2026. This is an implementation inventory, not a firmware override.
+Keep device features, metadata, native verification and AI/GUI execution separate.
+
+## Reproduce without hardware
+
+```powershell
+python -m tools.axefx3_support_inventory --firmware 33.01.20261031 --chassis mk2
+python -m tools.axefx3_support_inventory --firmware 33.01.20261031 --chassis mk2 --cache path\effectDefinitions_10_33p1.cache
+```
+
+The first command needs no editor, device or credentials. The second consumes an
+explicit regular local cache, validates every declared record to EOF and discards
+private IR/NAM slot names and special tables. It does not launch Axe-Edit, open
+MIDI, change a catalog, qualify firmware or enable writes. No binary is shipped.
+The parser reuses the attributed strict Gen-3 grammar in `amp_cache`.
+
+The hardware baseline is the manufacturer's [November 2026 Blocks Guide, page 3](https://www.fractalaudio.com/downloads/manuals/fas-guides/Fractal-Audio-Blocks-Guide.pdf).
+Its 43 block families are inventory facts, not TC capabilities. Physical instance
+counts are not the four-ID reservation spans in the FM9 catalog.
+
+## Current denominators
+
+| Layer | Inspected result | What it does not mean |
+|---|---:|---|
+| Official device block families | 43 | Not 43 executable AI effect families. |
+| Local official33.01 fixed route | 14 first-instance block families | Not free routing or additional instances. |
+| Local fixed-route numeric controls | 72 | Excludes separate model, bypass, channel, CAB and controller operations. |
+| Local33.01 cache records | 2,882 | Includes settings/selectors outside guitar blocks, not verified SETs. |
+| FM9 catalog definitions | 2,052 | Candidates for reuse, not FX3 parameter addresses or permissions. |
+
+Only eighteen cache sections are currently assigned to previously identified
+block families. Forty remaining sections are explicitly unmapped rather than
+silently dropped or guessed. Missing cache data is `null`, not a fictitious zero.
+The JSON includes actual loaded control names, model counts, bounded instance
+scope, declared chassis storage policy and unresolved gaps. Current existing-only
+extensions are listed separately from the unchanged fixed-route numeric count.
+
+The local application and upstream review slices are not equivalent. Upstream
+main at inspected commit `b436b2b` has the merged read-only identity and observation
+foundations. Drafts #299-#304 add bounded observation, scalar, survey, provider and
+shared-UI pieces; they are not a port of every local effect or NAM workflow.
+The retained legacy profile is also not permission for a newer official build.
+
+## First selected expansion: advanced Amp controls
+
+Amp has142 metadata records but only eight numeric tone controls in the fixed
+builder. Some other records are selectors/flags already handled separately;
+subtracting eight is not a reliable count of missing tone knobs. It is still the
+largest mapped musical parameter family with a substantial implementation gap.
+
+The first existing-preset extension is deliberately scoped to official33.01,
+MK2, existing Amp1/channelA/model0. It preserves models, routing, names, all scene
+maps, modifiers and Input/Output/Amp Level. It does not add fields to a new-build
+voice or promote the additional controls to every amp model/chassis/channel.
+
+| Shared vocabulary | Measured III parameter | FM9 candidate parameter | Bounded display range |
+|---|---:|---:|---|
+| `DISTORT_TRIM` / Input Trim | 47 | 53 | 0.5-2.0 |
+| `DISTORT_MVTRIM` / Master Volume Trim | 77 | 83 | 0.5-1.5 |
+| `DISTORT_HITREBLE` / High Treble | 97 | 103 | -3 to +3 dB |
+
+This directly demonstrates why the product byte alone is not enough. These III
+SETs take physical float values. The two trim bulk laws are logarithmic over
+0.1-10; High Treble is linear over -12 to +12 dB. Cache bounds are named
+`metadata_minimum`/`metadata_maximum`, not asserted to be display ranges or SET
+units. Only independently measured codecs may supply such conversions.
+
+Native anchors and complete opaque-state preservation were checked on a detached
+Amp fixture on muted329, with independent Axe-Edit changed/restored comparison.
+The normal selected-provider proposal/review/confirm/SEND acceptance is a separate
+checkpoint; it must not be inferred from those component tests. The existing edit
+reference offers only qualified targets, excludes modifier-owned parameters and
+rechecks parameter-specific model/channel qualification before SET. All other
+existing controls retain their previous acceptance scope.
+
+## Remaining workstreams
+
+1. Continue Amp controls and validate model/channel/instance coverage explicitly.
+2. Broaden effect model choice and model-specific voicing, not just effect names.
+3. Add currently absent effect families and their actual scene representations.
+4. Generalize placement, multiple instances and parallel routes; isolate Send/Return.
+5. Add DynaCab and current-profile NAM/IR operations with their own memory checks.
+6. Expand user-selected controller targets/sources/curves without global mapping guesses.
+7. Treat preset storage, global settings, external Scene MIDI and firmware separately.
+8. Validate chassis/storage-specific MK1 cases on MK1; preserve MK2 acceptance.
+
+Each increment needs pure codec tests, exact identity/target validation, authorized
+native writes, independent display/full-state checks, unchanged unrelated state
+and real AI/GUI execution before claiming completion. No inventory entry widens
+Store/CAB/NAM allowlists. External mute is not an audio limiter or a tone-match test.

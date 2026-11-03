@@ -1,5 +1,10 @@
 # Unofficial FX3 capability matrix
 
+For the current official33.01 inventory and remaining function groups, see
+[the reproducible support inventory](AFX3-SUPPORT-INVENTORY.md). The table below
+is a historical28October checkpoint, not a denial of later independently
+qualified official33.01 functions.
+
 28 October 2026. Retained implementation, shared-interface scope and native
 evidence are different. A known name, bulk length, chassis choice or passing
 simulator never grants a write capability.

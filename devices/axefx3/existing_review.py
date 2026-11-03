@@ -17,7 +17,7 @@ RELEASED=True
 def scalar_expected(before,after,row):
     ctrl=controls.control(row['effect_id'],row['param_id']);ch='ABCD'.index(row['channel'])
     block=next(b for b in before['status'] if b['effect_id']==ctrl.eid)
-    if block['channel']!=ch or not controls.model_supported(before,ctrl.eid,ch):
+    if block['channel']!=ch or not controls.model_supported(before,ctrl.eid,ch,param_id=ctrl.pid):
         raise ValueError('Observed target channel/model differs')
     offset=ch*controls.stride(ctrl.eid)+ctrl.pid;actual=after['bulk'][str(ctrl.eid)][offset]
     if abs(actual-ctrl.raw(row['value']))>ctrl.raw_tolerance:raise ValueError('Written scalar differs from complete broadcast')
@@ -99,7 +99,10 @@ class Reviews:
                     if build.stable({**current,'status':expected_map})!=build.stable(current):raise ValueError('Existing scene map changed')
                     before=state.snapshot(dev)
                     if not build.same(current,before):raise ValueError('Concurrent existing preset change')
-                    ctrl=controls.control(eid,row['param_id']);frame=ctrl.frame(row['value']);self.guard.check(frame[5])
+                    ctrl=controls.control(eid,row['param_id'])
+                    if not controls.model_supported(before,eid,ch,param_id=ctrl.pid):
+                        raise ValueError('Parameter-specific model/channel qualification changed before SET')
+                    frame=ctrl.frame(row['value']);self.guard.check(frame[5])
                     message=mido.Message('sysex',data=frame[1:-1])
                     if self.clock()>=ticket['expires']:raise ValueError('Existing review expired after preflights; no SET')
                     dev.outp.send(message);sent+=1

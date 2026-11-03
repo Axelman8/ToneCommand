@@ -4,6 +4,15 @@ Notable changes to ToneCommand. Dates are UTC.
 
 ## Unreleased
 
+- Add a reproducible, read-only Axe-Fx III support inventory separating device
+  block families, editor cache records, FM9 candidates and actual builder scope.
+  Private IR/NAM labels and special tables are not exposed; metadata grants no
+  firmware, model or write capability. Mark the earlier capability table historical.
+- Add three separately qualified existing Amp1/A model0 controls on official
+  33.01 MK2: Input Trim, Master Volume Trim and High Treble. Reuse FM9 names,
+  not its addresses; enforce measured ranges, complete preservation and fresh
+  parameter-specific qualification before SEND. Other models/chassis stay gated.
+
 - Add an existing-preset editing workflow for exact official FW33.01. Explicit
   muted survey reads all eight original scene maps and returns to the selected
   scene. The selected AI proposes only model-qualified scalar deltas, showing
