@@ -7,7 +7,7 @@ import mido
 from fm9.safety import sysex_guard
 from . import existing_state as state,existing_controls as controls,existing_plan as plans
 from . import official33_build as build,official33_quality
-from . import amp_gain_color
+from . import amp_gain_color,amp_preamp
 from .official33_ops import Operation
 
 # Exact official MK2 scalar/scene preservation and independent Axe-Edit
@@ -28,9 +28,10 @@ def scalar_expected(before,after,row):
 
 def verify_display(dev,row):
     ctrl=controls.control(row['effect_id'],row['param_id'])
-    if ctrl.eid==58 and ctrl.pid in amp_gain_color.CANDIDATES:
-        if not amp_gain_color.display_matches(ctrl.pid,dev.read_display_text(ctrl.eid,ctrl.pid),row['value']):
-            raise ValueError('Written gain/brightness value differs from independent display')
+    extension=controls.amp_extension(ctrl.eid,ctrl.pid)
+    if extension in (amp_gain_color,amp_preamp):
+        if not extension.display_matches(ctrl.pid,dev.read_display_text(ctrl.eid,ctrl.pid),row['value']):
+            raise ValueError('Written extended Amp value differs from independent display')
         return
     if ctrl.name in ('COMP_AUTO_MAKEUP','COMP_AUTO_ATT_REL'):
         text=dev.read_display_text(ctrl.eid,ctrl.pid)

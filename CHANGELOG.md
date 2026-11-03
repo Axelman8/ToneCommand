@@ -4,6 +4,12 @@ Notable changes to ToneCommand. Dates are UTC.
 
 ## Unreleased
 
+- Add ten independently qualified existing Amp1/model0/A preamp controls on
+  exact official33.01 MK2: low cut, tonestack frequency, boost level, saturation
+  drive, hardness, two plate frequencies, bias, bias excursion and preamp sag.
+  Enforce measured units, quantization and complete unrelated-state protection.
+  Retain earlier scopes and keep the fixed new-build grammar unchanged.
+
 - Allow explicit scene selection for existing-preset scalar proposals. Continue
   surveying and verifying all eight scene maps; exclude settings shared with
   any unselected scene, including bypassed ownership. Bind dialogue and review

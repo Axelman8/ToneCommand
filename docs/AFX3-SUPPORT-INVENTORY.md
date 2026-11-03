@@ -128,6 +128,40 @@ volume limiter or an audible-tone-match test. The fixed new builder remains
 at72 numeric controls; the inventory lists these six alongside the earlier
 three as9 existing-only extended controls.
 
+## Further existing preamp controls
+
+Ten additional existing-only controls are qualified for exact official33.01
+MK2 Amp1/model0/A. The new-build numeric count remains72; existing-only Amp
+extensions now total19. All other models/channels/chassis retain their prior
+capabilities, not automatic inheritance of this group.
+
+| Control | III parameter | FM9 candidate | Admitted display range |
+|---|---:|---:|---|
+| Boost Level | 122 | 128 | 6-18 dB |
+| Saturation Drive | 105 | 111 | 2-6 |
+| Low Cut Frequency | 6 | 16 | 10-200 Hz |
+| Tube Hardness | 48 | 54 | 2-4 |
+| Triode 1 Plate Freq | 67 | 73 | 10,000-40,000 Hz |
+| Triode 2 Plate Freq | 66 | 72 | 10,000-40,000 Hz |
+| Preamp Bias | 42 | 48 | 0.125-0.175 |
+| Preamp Bias Excursion | 106 | 112 | 50-100% |
+| Tonestack Freq | 8 | 18 | 500-1,000 Hz |
+| Preamp Sag | 96 | 102 | Off / On |
+
+Twenty-nine editor anchors,39 literal native checks and independent editor
+comparison of all ten changed/restored values establish the component scope.
+Low cut, tonestack and plate-frequency bulk laws are logarithmic. Hardness
+SETs divide the knob value by10; bias-excursion SETs divide percent by100.
+Preamp Sag uses absolute0x52 binary SETs. Other SETs use physical float units.
+These addresses are not a uniform offset from the FM9 vocabulary.
+
+Plate frequency10000Hz displays as9999.8Hz because of device quantization.
+The test adopted that successful write by fresh reads without repeating it.
+Typing a rounded bias display can alter hidden raw precision; the explicit
+restore used the verified codec to recover the original exact raw word.
+The complete original native snapshot was restored, not merely its labels.
+Normal selected-AI and reviewed SEND acceptance is a separate checkpoint.
+
 ## Remaining workstreams
 
 1. Continue Amp controls and validate model/channel/instance coverage explicitly.

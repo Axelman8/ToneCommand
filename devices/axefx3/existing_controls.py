@@ -1,9 +1,9 @@
 """Model/channel-qualified scalar edit surface, never opaque block coercion."""
 from dataclasses import replace
 from fm9.protocol import normalized_to_display
-from . import official33_controls as c,amp_catalog,amp_extended,amp_gain_color
+from . import official33_controls as c,amp_catalog,amp_extended,amp_gain_color,amp_preamp
 
-AMP_EXTENSIONS=(amp_extended,amp_gain_color)
+AMP_EXTENSIONS=(amp_extended,amp_gain_color,amp_preamp)
 
 
 def amp_extension(eid,pid):
