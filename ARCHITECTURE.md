@@ -30,6 +30,12 @@ invariant this codebase is organised around.
 
 ## Layers, in dependency order
 
+`devices/axefx3/official_grid_fixture.py` is a developer-only qualification
+component for three ordered empty329 Comp1/Drive1 round trips on exact MK2
+33.01. It checks full state, terminal uncertainty and an immutable final
+literal-frame set. No arbitrary frame/coordinate input, AI action, API route,
+Store or general graph execution is enabled. `server.py` remains8918 lines.
+
 `support_inventory` separates the43-family device baseline, cache facts, FM9
 candidates and actual local official builder scope. `metadata_inventory` reuses
 strict Gen-3 parsing and returns no private IR/NAM tables or write permissions.

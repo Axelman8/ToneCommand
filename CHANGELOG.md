@@ -4,6 +4,11 @@ Notable changes to ToneCommand. Dates are UTC.
 
 ## Unreleased
 
+### Added
+- Add an exact official33.01 MK2 developer grid fixture for three measured
+  empty329 round trips, with full-state preservation and terminal uncertainty.
+  This does not enable general free routing or a new AI/SEND action.
+
 - Add nine independently qualified existing Amp1/model0/A power-amp controls
   on exact official33.01 MK2, with measured physical SET units, native bulk
   laws, strict independent display checks and complete unrelated-state protection.

@@ -51,9 +51,10 @@ qualifications remain intact. Their units and ranges are recorded separately.
 
 ## Active external dependencies
 
-- Automatic Axe-Edit launch was rejected by the execution environment during
-  this task. No alternative launch path is used. Independent editor measurements
-  can resume after the user opens the editor with TC's MIDI connection released.
+- The earlier editor-start dependency is resolved for the resumed session:
+  after renewed owner instruction, normal Axe-Edit startup succeeded. Ordinary
+  independent comparisons are available without capture injection. This is not
+  permission to bypass any future execution-environment refusal.
 - The connected instrument is MK2. MK1-only storage behavior cannot be proven
   on this device by changing a software selector.
 - Test presets remain321-329 with326/328 retained where possible; NAM tests
@@ -62,3 +63,12 @@ qualifications remain intact. Their units and ranges are recorded separately.
 Never mark this worklist complete because a subset passes, an unsupported
 feature was hidden, or a time/token budget ends. Mark each missing capability
 explicitly as pending qualification, hardware-inapplicable or out of scope.
+
+## Free-grid qualification increment
+
+The official33.01 developer fixture has three explicit Comp1/Drive1 round trips:
+32 frames, placement/removal, four isolated moves, and horizontal/diagonal cable
+addition/removal. Complete original329 and all eight maps were restored. See
+[the exact qualification scope](AFX3-OFFICIAL-GRID-QUALIFICATION.md). General
+free routing, shunts, parallel paths, Send/Return and AI/SEND integration remain
+open; the older Beta fixture and all normal application permissions are unchanged.
