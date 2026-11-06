@@ -25,9 +25,11 @@ class Budget:
         # A quiet reply timeout keeps the existing unreadable/None contract.
         # Draining before an output is strict, and active traffic cannot use
         # this exception to extend a deadline or evade message/byte limits.
-        if allow_quiet_timeout and time.monotonic() >= self.deadline:
-            return
-        self.check()
+        if allow_quiet_timeout:
+            if time.monotonic() >= self.deadline:
+                return
+        else:
+            self.check()
         seen = False
         for message in port.iter_pending():
             self.check()

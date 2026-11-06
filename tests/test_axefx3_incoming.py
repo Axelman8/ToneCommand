@@ -71,6 +71,15 @@ def test_expired_quiet_reply_remains_unreadable_not_a_success(monkeypatch):
     assert list(budget.pending(SimpleNamespace(iter_pending=forbidden), allow_quiet_timeout=True)) == []
 
 
+def test_empty_quiet_poll_does_not_race_a_second_deadline_check(monkeypatch):
+    ticks = iter([0., .999, 1.001])
+    monkeypatch.setattr(incoming.time, 'monotonic', lambda: next(ticks))
+    budget = incoming.Budget(1)
+    port = SimpleNamespace(iter_pending=lambda: iter(()))
+    assert list(budget.pending(port, allow_quiet_timeout=True)) == []
+    assert next(ticks) == 1.001
+
+
 @pytest.fixture(params=['full_request', 'readonly_request', 'full_bulk', 'amp_bulk'])
 def connection(request):
     if request.param == 'amp_bulk':
