@@ -1,22 +1,39 @@
 """Measured official33.01 grid round trips, developer fixture only.
 
 Not an AI action, graph executor, generic placement API or Store capability.
-Only empty329, MK2 and the named isolated Comp1/Drive1 sequences are accepted.
+Only empty329, MK2 and named isolated Comp1/Drive1/shunt sequences are accepted.
 The caller owns MIDI and arranges independent Axe-Edit comparisons separately.
 """
 from copy import deepcopy
 import time
 import mido
 
-from . import existing_state, firmware_identity, grid_probe, protocol, official33_build
+from . import existing_state, firmware_identity, grid_probe, parallel_fixture, protocol, official33_build
 
 # Final output boundary, not just validation of the caller's operation list.
 # In particular, no Store, parameter, model, modifier or memory frame belongs.
-_LITERALS=frozenset(tuple(frame) for frame in grid_probe.captured_frames())
+_LITERALS=frozenset(tuple(frame) for frame in (
+    *grid_probe.captured_frames(),*parallel_fixture.frames(),*parallel_fixture.removal_frames()))
 
 
 def sequence(name):
     """Immutable captured operations, not caller-supplied bytes or coordinates."""
+    if name == 'parallel':
+        result=[]
+        for frame,before,after in parallel_fixture.steps():
+            added=after.keys()-before.keys();removed=before.keys()-after.keys()
+            if added:
+                row,col=next(iter(added));eid,shunt,_=after[row,col]
+                action=('shunt_insert',row,col) if shunt else ('insert',eid,row,col)
+            elif removed:
+                row,col=next(iter(removed));eid,shunt,_=before[row,col]
+                action=('shunt_delete',row,col) if shunt else ('delete',eid)
+            elif before!=after:
+                row,col=next(key for key in before if before[key]!=after[key])
+                action=('edge_cell',row,col,after[row,col][2])
+            else:action=('select',)
+            result.append((tuple(frame),action))
+        return tuple(result)
     if name == 'moves':
         actions=(('select',),('insert',46,5,1),('select',),('move',46,5,2),
             ('select',),('move',46,6,2),('select',),('move',46,5,2),
@@ -29,7 +46,7 @@ def sequence(name):
             ('select',),('delete',46))
         frames=grid_probe.frames(row)
     else:
-        raise ValueError('Only moves, horizontal or diagonal fixture sequences')
+        raise ValueError('Only moves, horizontal, diagonal or parallel fixture sequences')
     return tuple((tuple(frame),action) for frame,action in zip(frames,actions,strict=True))
 
 
@@ -50,6 +67,21 @@ def verify(before,after,action):
         del wanted['bulk'][str(eid)]
         wanted['status']=[b for b in wanted['status'] if b['effect_id']!=eid]
         wanted['grid']=[c for c in wanted['grid'] if c['effect_id']!=eid]
+    elif kind=='shunt_insert':
+        row,col=args
+        if any(c['row']==row-1 and c['col']==col-1 for c in before['grid']):
+            raise ValueError('No occupied-cell replacement')
+        wanted['grid'].append(dict(row=row-1,col=col-1,effect_id=None,is_shunt=True,cable_in_mask=0))
+    elif kind=='shunt_delete':
+        row,col=args
+        cell=next(c for c in wanted['grid'] if c['row']==row-1 and c['col']==col-1)
+        if not cell['is_shunt'] or cell['effect_id'] is not None or cell['cable_in_mask']:
+            raise ValueError('Only the disconnected measured shunt may be removed')
+        wanted['grid'].remove(cell)
+    elif kind=='edge_cell':
+        row,col,mask=args
+        cell=next(c for c in wanted['grid'] if c['row']==row-1 and c['col']==col-1)
+        cell['cable_in_mask']=mask
     elif kind in ('move','edge'):
         eid,row,col,*rest=args
         cell=next(c for c in wanted['grid'] if c['effect_id']==eid)

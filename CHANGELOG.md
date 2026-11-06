@@ -11,6 +11,9 @@ Notable changes to ToneCommand. Dates are UTC.
   changes, including before a scan token exists. Hardware write scope is unchanged.
 
 ### Added
+- Extend the exact official33.01 developer grid fixture with a detached
+  Comp1/Drive1/two-shunt parallel round trip and full preservation checks.
+  This remains a fixed developer sequence, not free AI routing.
 - Add an exact official33.01 MK2 developer grid fixture for three measured
   empty329 round trips, with full-state preservation and terminal uncertainty.
   This does not enable general free routing or a new AI/SEND action.

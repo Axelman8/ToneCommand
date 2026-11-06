@@ -66,9 +66,10 @@ explicitly as pending qualification, hardware-inapplicable or out of scope.
 
 ## Free-grid qualification increment
 
-The official33.01 developer fixture has three explicit Comp1/Drive1 round trips:
-32 frames, placement/removal, four isolated moves, and horizontal/diagonal cable
-addition/removal. Complete original329 and all eight maps were restored. See
+The official33.01 developer fixture has four explicit Comp1/Drive1/shunt round
+trips:56 frames, placement/removal, four isolated moves, horizontal/diagonal
+cables and a detached two-by-two parallel fan-out/fan-in. Complete original329
+and all eight maps were restored. See
 [the exact qualification scope](AFX3-OFFICIAL-GRID-QUALIFICATION.md). General
-free routing, shunts, parallel paths, Send/Return and AI/SEND integration remain
+free routing, other shunt/parallel shapes, Send/Return and AI/SEND integration remain
 open; the older Beta fixture and all normal application permissions are unchanged.
