@@ -15,7 +15,7 @@ import re
 import mido
 from fm9.safety import sysex_guard
 from . import firmware_identity
-from . import official33_controls as c,official33_plan as plans,official33_state,official33_amp_details
+from . import official33_controls as c,official33_plan as plans,official33_state,official33_amp_details,official33_drive
 from .official33_ops import Operation as Op,TARGETS,owner,curve,default_modifier
 
 
@@ -130,6 +130,11 @@ def operations(plan,initial):
                 ops.append(Op('cab',62,28,0.));continue
             level=LEVEL_PIDS[eid];stage=0. if eid==118 else -18. if eid==58 else -12.
             ops.append(Op('param',eid,level,stage))
+            if eid==118 and plan.get('drive_ordinals',[8]*4)[min(channel,len(d.voices)-1)]!=8:
+                ordinal=plan['drive_ordinals'][min(channel,len(d.voices)-1)]
+                ops.extend((Op('drive_model',118,value=ordinal),Op('drive_param',118,3,0.)))
+                ops.extend(Op('drive_param',118,pid,settings[118][pid]) for pid in (1,2,4,3))
+                continue
             if eid==58:ops.append(Op('model',58,value=plan['amp_ordinals'][min(channel,len(d.voices)-1)]))
             elif eid in c.MODELS:ops.append(Op('model',eid,value=c.MODELS[eid][1]))
             if eid==46:ops.extend((Op('param',46,6,0.),Op('param',46,16,0.)))
@@ -171,6 +176,10 @@ def _status(state,eid):return next(b for b in state['status'] if b['effect_id']=
 
 def expected(before,after,op):
     wanted=deepcopy(before);eid,pid,value=op.eid,op.pid,op.value;kind=op.kind
+    if kind in ('drive_model','drive_param'):
+        if eid!=118 or kind=='drive_model' and pid:raise ValueError('Only Drive1 model/voicing')
+        typed=official33_drive.Model(value) if kind=='drive_model' else official33_drive.Scalar(pid,value)
+        official33_drive.expected(before,after,typed);return
     if kind=='select':pass
     elif kind=='insert':
         if str(eid) in wanted['bulk']:raise ValueError('Existing block cannot be inserted')
@@ -249,6 +258,12 @@ def verify_scene(now,plan,number):
 
 
 def skip(now,op):
+    if op.kind in ('drive_model','drive_param'):
+        op.frame(now)
+        base=_status(now,118)['channel']*44
+        if op.kind=='drive_model':return now['bulk']['118'][base]==op.value
+        ctrl=official33_drive.Scalar(op.pid,op.value).control(now)
+        return abs(now['bulk']['118'][base+op.pid]-ctrl.raw(op.value))<=ctrl.raw_tolerance
     if op.kind=='amp_detail':
         ctrl=official33_amp_details.checked(now,op.pid,op.value)
         if op.eid!=58:raise ValueError('Only Amp1 details')
@@ -283,6 +298,8 @@ def skip(now,op):
 
 
 def verify_display(dev,op):
+    if op.kind=='drive_param':
+        official33_drive.display(dev,official33_drive.Scalar(op.pid,op.value));return
     if op.kind=='amp_detail':
         official33_amp_details.verify_display(dev,op.pid,op.value);return
     if op.kind!='param' or (op.eid,op.pid)==(102,0):return
@@ -341,8 +358,11 @@ class Reviews:
         now=snapshot(dev);prepare_base(now)
         if not same(now,initial) or not same(snapshot(dev),now):raise ValueError('State changed during planning')
         ops=operations(checked,now);token=secrets.token_urlsafe(32)
-        self.pending=dict(device=dev,plan=checked,ops=ops,stamp=digest(now),token=token,expires=self.clock()+600)
-        return dict(**checked,actions=[asdict(op) for op in ops],token=token,expires_in=600,
+        # Full eight-scene builds can exceed ten minutes with complete reads.
+        # Keep one explicit bounded deadline, still checked before every SET.
+        ttl=min(1800,max(600,len(ops)*2))
+        self.pending=dict(device=dev,plan=checked,ops=ops,stamp=digest(now),token=token,expires=self.clock()+ttl)
+        return dict(**checked,actions=[asdict(op) for op in ops],token=token,expires_in=ttl,
             stored=False,target=dict(preset=now['preset'][0],name=now['preset'][1],scene=1))
 
     def send(self,dev,token,external_audio_muted,target_confirmed):
@@ -366,7 +386,7 @@ class Reviews:
                     if op.kind=='verify':
                         verify_scene(before,ticket['plan'],op.value);results.append(dict(ok=True,detail=f'Scene {op.value} persisted map verified',hardware_sent=False));continue
                     if skip(before,op):
-                        if op.kind=='amp_detail':verify_display(dev,op)
+                        if op.kind in ('amp_detail','drive_param'):verify_display(dev,op)
                         results.append(dict(ok=True,detail=f'{op.kind}: {op.eid} already verified or controlled; no reset',hardware_sent=False));continue
                     frame=op.frame(before);self.guard.check(frame[5])
                     if self.clock()>=ticket['expires']:raise ValueError('Build review expired after preflights; no SET')

@@ -1141,7 +1141,11 @@ function showDesign(plan){
       const v=design.voices[scene.voice],on=name=>scene.effects.includes(name),row=document.createElement('tr');
       const extra=[`${plan.cab_choices[scene.voice].name} | IR1 only | `+tcText("Output A {{level}} dB (construction {{staging}} dB)",{
         level:plan.output_level_db??-18,staging:plan.output_staging_level_db??-18})];
-      for(const name of ['drive','compressor','geq','peq','pitch','volume'])if(on(name))extra.push(`${name}: ${JSON.stringify(v[name])}`);
+      if(on('drive')){
+        const drive=v.drive,labels=(plan.drive_models||[]).find(item=>item.voice===scene.voice);
+        extra.push(`Drive: ${drive.model||'T808 Mod'} | ${labels?.gain_label||'Drive'} ${drive.gain}/10 | ${labels?.tone_label||'Tone'} ${drive.tone}/10 | Level ${drive.level}/10 | Mix ${drive.mix}%`);
+      }
+      for(const name of ['compressor','geq','peq','pitch','volume'])if(on(name))extra.push(`${name}: ${JSON.stringify(v[name])}`);
       const ampDetails=(plan.amp_details||[]).filter(detail=>detail.voice===scene.voice);
       const values=[`${index+1}. ${scene.name} / ${'ABCD'[scene.voice]}`,
         `${v.amp_model} | gain ${v.amp.gain} | EQ ${v.amp.bass}/${v.amp.mid}/${v.amp.treble} | master ${v.amp.master} | depth ${v.amp.depth} | presence ${v.amp.presence} | ${v.amp.level} dB`,

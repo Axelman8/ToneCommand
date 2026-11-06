@@ -37,6 +37,13 @@ The JSON includes actual loaded control names, model counts, bounded instance
 scope, declared chassis storage policy and unresolved gaps. Current existing-only
 extensions are listed separately from the unchanged fixed-route numeric count.
 
+The separately gated Drive extension prepares five exact new-build model
+choices on MK2 and retains the old T808 Mod choice while held. Its87-name current
+catalog remains factual metadata, not87 writable models. The inventory reports
+these chassis-specific choices without promoting physical MK1 acceptance or
+changing the72-control denominator. See
+[Drive qualification](AFX3-OFFICIAL-DRIVE-MODELS.md).
+
 The local application and upstream review slices are not equivalent. Upstream
 main at inspected commit `b436b2b` has the merged read-only identity and observation
 foundations. Drafts #299-#304 add bounded observation, scalar, survey, provider and

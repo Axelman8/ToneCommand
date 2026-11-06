@@ -45,7 +45,7 @@ PS = shutil.which('powershell')
 
 @pytest.mark.skipif(not PS, reason='Windows PowerShell launcher')
 @pytest.mark.parametrize('case', ['reuse', 'reuse-connect', 'wrong-root', 'stale-code',
-                                 'stale-inventory', 'stale-drive-probe', 'stale-effect-inventory','stale-zero-tempo','stale-inherited-controls',
+                                 'stale-inventory', 'stale-drive-probe', 'stale-official-drive', 'stale-effect-inventory','stale-zero-tempo','stale-inherited-controls',
                                  'stale-controllers', 'stale-reviewed-edit', 'occupied-old', 'new', 'new-settings', 'second-port'])
 def test_launcher_reuses_only_exact_runtime_and_never_kills_or_writes(tmp_path, case):
     source = tmp_path / 'checkout with spaces'
@@ -68,6 +68,8 @@ def test_launcher_reuses_only_exact_runtime_and_never_kills_or_writes(tmp_path, 
         info['files']['devices/axefx3/data/fw33_amp_models.json'] = 'stale'
     if case == 'stale-drive-probe':
         info['files']['devices/axefx3/data/fw33_drive_probe.json'] = 'stale'
+    if case == 'stale-official-drive':
+        info['files']['devices/axefx3/data/official3301_drive_models.json'] = 'stale'
     if case == 'stale-effect-inventory':
         info['files']['devices/axefx3/data/fw33_effect_models.json'] = 'stale'
     if case == 'stale-zero-tempo':

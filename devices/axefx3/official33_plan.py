@@ -7,7 +7,7 @@ import json
 from typing import Annotated,Literal
 from pydantic import BaseModel,ConfigDict,Field,StrictInt,model_validator
 
-from . import amp_catalog,beta5_core_plan,official33_amp_details
+from . import amp_catalog,beta5_core_plan,official33_amp_details,official33_drive
 from .official33_controls import NODES,LABELS,OUTPUT_STAGING_DB,OUTPUT_FINAL_DB
 
 Text=Annotated[str,Field(min_length=1,max_length=31,pattern=r'^[ -~]+$')]
@@ -25,6 +25,7 @@ class Shape(BaseModel):
 
 
 class Drive(Shape):
+    model:Annotated[str,Field(min_length=1,max_length=64)]|None=None
     gain:Knob
     tone:Knob
     level:Annotated[float,Field(ge=0,le=2.5,allow_inf_nan=False,strict=True)]
@@ -189,11 +190,15 @@ def compile_design(reg,raw,contract=None):
     from .official33_controls import control
     from . import official33_quality,scene_contract
     d=Design.model_validate(raw);amps=amp_catalog.roster(amp_catalog.FIRMWARE)
-    cabs=beta5_core_plan.cabinet_choices(reg);ordinals=[];choices=[]
+    cabs=beta5_core_plan.cabinet_choices(reg);ordinals=[];choices=[];drive_ordinals=[]
     for index,voice in enumerate(d.voices):
         found=[int(i) for i,name in amps.items() if name==voice.amp_model]
         if len(found)!=1:raise ValueError('Select an exact amplifier from the supplied current catalog')
         ordinals.append(found[0]);cab=cabs.get((voice.cab.bank,voice.cab.slot-1))
+        selected=voice.drive.model if voice.drive and voice.drive.model else 'T808 Mod'
+        matches=[n for n,name in official33_drive.choices(reg).items() if name==selected]
+        if len(matches)!=1:raise ValueError('Select an exact qualified Drive model from the supplied current choices')
+        drive_ordinals.append(matches[0])
         if cab is None:raise ValueError('Selected cabinet is unavailable, unnamed or reserved for NAM')
         choices.append(dict(channel='ABCD'[index],name=cab,bank=voice.cab.bank,slot=voice.cab.slot,position=f'bank {voice.cab.bank}, slot {voice.cab.slot}'))
         for eid,params in values(voice).items():
@@ -203,6 +208,7 @@ def compile_design(reg,raw,contract=None):
     # Preserve the old public grammar byte-for-byte when no details are used.
     for voice in design['voices']:
         if not voice['amp_details']:voice.pop('amp_details')
+        if voice['drive'] is not None and voice['drive']['model'] is None:voice['drive'].pop('model')
     name=d.name if d.name.startswith('AI-') else 'AI-'+d.name
     if len(name)>31:raise ValueError('Name including AI-prefix exceeds31 characters')
     rule_facts,_=official33_quality.rules()
@@ -224,6 +230,11 @@ def compile_design(reg,raw,contract=None):
             'Controller sources do not configure global CC mapping or prove physical sweep. Auto wah uses a shared A voicing; inactive scenes use bypassed B.',
             'Edit buffer only. No Store, automatic Undo or proof of a matching sound.'])
     if details:result['amp_details']=details
+    if any(n!=8 for n in drive_ordinals):
+        result['drive_ordinals']=drive_ordinals
+        result['drive_models']=[dict(voice=ch,channel='ABCD'[ch],model=official33_drive.choices(reg)[n],
+            gain_label=official33_drive.KNOBS[n][0],tone_label=official33_drive.KNOBS[n][1])
+            for ch,n in enumerate(drive_ordinals) if d.voices[ch].drive is not None]
     result['scene_comparison']=scene_contract.assess(result,contract)
     result['musical_review']=official33_quality.review(result,contract)
     result['warnings'].extend(result['scene_comparison']['warnings'])
@@ -241,6 +252,8 @@ def reference(reg):
         route=list(LABELS),channels='A-D',scenes='1-8',scene_counts=list(range(1,9)),amp_channels=4,
         effect_catalog=effect_capabilities.reference(reg,'amp'),musical_rules=rule_facts,
         optional_amp_details=official33_amp_details.reference(reg),
+        drive_model_choices=official33_drive.choices(reg),
+        drive_model_controls=official33_drive.reference(reg),
         models=dict(wah='Cry Babe',drive='T808 Mod',compressor='Modern VCA Compressor',
                     chorus='Analog Stereo',delay='Digital Mono',reverb='Room: Small Room',
                     geq='10 Band Variable Q',pitch='Advanced Whammy',volume='Volume'),
@@ -255,7 +268,10 @@ Develop genuinely different requested sounds, not only scene names. Give each
 scene an intent and a technically coherent realization through channel voices,
 gain/EQ/cab choices and only appropriate configured effects. Four channel voices
 can serve up to eight scenes; scenes sharing a voice share ALL its settings.
-Effects have the explicitly supplied fixed model. Do not invent alternatives.
+Effects use the supplied exact model choices. Drive may choose a qualified
+drive_model_choices entry; other effect models stay fixed. Do not invent models.
+Drive gain/tone name the two primary knobs, not universal EQ: Rat Distortion
+uses Distortion/Filter, and increasing its Filter darkens rather than brightens.
 Use optional amp_details only when supplied in the host reference and useful
 for the requested sound. Each parameter has its own exact model/channel scope,
 units and bounds. Leave unnecessary optional details absent. If a requested

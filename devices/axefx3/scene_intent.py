@@ -70,6 +70,7 @@ def scenes(plan):
             for key in ('wah','drive','compressor','chorus','delay','reverb','geq','peq','pitch','volume'):
                 if voice.get(key) is None:continue
                 value={**voice[key],'active':key in s['effects']}
+                if key=='drive':value['model']=voice[key].get('model') or 'T808 Mod'
                 if value.get('mix',1)==0 or key=='chorus' and value.get('depth')==0:value['active']=False
                 if key in controlled:value.pop('control' if key in ('wah','pitch') else 'volume',None)
                 effects[key]=value

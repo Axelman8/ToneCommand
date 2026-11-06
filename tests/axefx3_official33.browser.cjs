@@ -14,6 +14,9 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('n
   const proposal={mode:'official33',name:'AI-Test',summary:'Settings, not a listening claim.',target:{preset:324,name:'<EMPTY>',scene:1},token:'test-only-reviewed-token',design,output_level_db:-6,output_staging_level_db:-18,required_route:routeNames,scenes:design.scenes.map(s=>s.name),cab_choices:design.voices.map(()=>({name:'Factory test cabinet'})),warnings:['No Store'],actions:[{kind:'param',eid:58,pid:1,value:5}]};
   proposal.amp_details=[{voice:0,parameter:'DISTORT_TRIM',label:'Input Trim',value:1.1,unit:''},
    {voice:1,parameter:'DISTORT_HITREBLE',label:'High Treble',value:1.5,unit:'dB'}];
+  design.voices[0].drive={model:'Rat Distortion',gain:2.3,tone:4.1,level:1.1,mix:67};
+  design.scenes[0].effects.push('drive');
+  proposal.drive_models=[{voice:0,model:'Rat Distortion',gain_label:'Distortion',tone_label:'Filter'}];
   await page.route('**/*',async route=>{
    const req=route.request(),u=new URL(req.url()),name=u.pathname.split('/').pop();
    if(u.pathname.startsWith('/language/'))return route.fulfill({contentType:name.endsWith('.json')?'application/json':'text/javascript',body:fs.readFileSync(path.join(__dirname,'../ui/languages',name))});
@@ -79,6 +82,7 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('n
   assert.equal(plans[0].volume_source,'External 1');assert.equal(plans[0].pitch_source,'External 2');
   assert.equal(await page.locator('#sceneRows tr').count(),8);assert.match(await page.locator('#controllerChoice').innerText(),/External 2/);
   assert.match(await page.locator('#sceneRows').innerText(),/Output A -6 dB \(construction -18 dB\)/);
+  assert.match(await page.locator('#sceneRows tr').nth(0).innerText(),/Drive: Rat Distortion \| Distortion 2.3\/10 \| Filter 4.1\/10 \| Level 1.1\/10 \| Mix 67%/);
   assert.equal(await page.locator('#sceneRows tr').nth(0).locator('details[open]').count(),0);
   assert.equal(await page.locator('#sceneRows tr').nth(0).locator('summary').textContent(),'Amp 1 / A (1)');
   assert.match(await page.locator('#sceneRows tr').nth(0).textContent(),/Input Trim \(DISTORT_TRIM\): 1.1/);

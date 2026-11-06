@@ -11,6 +11,12 @@ parameter changes that a human confirms before anything is transmitted.
 
 ## The shape
 
+Gated optional first-instance Drive models live in
+`devices/axefx3/official33_drive.py`. A pinned factual87-name catalog is separate
+from the measured model gate, typed staged operations and model-specific review
+labels. The old T808 Mod path is unchanged. See
+`docs/AFX3-OFFICIAL-DRIVE-MODELS.md`. `server.py` remains8,918 lines.
+
 Optional new-build III Amp details live in
 `devices/axefx3/official33_amp_details.py`, reusing the existing measured scalar
 codecs without enlarging the basic control profile. Planning, typed operations,

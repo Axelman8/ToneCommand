@@ -86,6 +86,8 @@ def _profiles(reg, mode):
             ('post_eq','Measured GEQ/PEQ bands'),('pitch','Advanced Whammy, 0 to +12 semitones'),
             ('volume','Volume'))}
         result['wah_controller']=('User-selected External 1/2, Off/Fast Pos','Shared A for Auto Engage; inactive scenes on B')
+        from . import official33_drive
+        result['drive']=(', '.join(official33_drive.choices(reg).values()),'A-D follow the selected complete voice; only supplied qualified models')
         result['volume_controller']=('User-selected External 1/2, Auto Engage Off','Existing global CC mapping is not changed')
         return result
     result = {}

@@ -67,9 +67,16 @@ def test_other_profiles_are_not_inherited_by_the_official_inventory(firmware):
 
 
 def test_shared_implementation_is_not_shared_nam_storage_or_mk1_native_acceptance():
+    from devices.axefx3 import official33_drive
     mk1=inventory.report(FW,'mk1');mk2=inventory.report(FW,'mk2')
-    assert [{k:v for k,v in row.items() if k!='existing_only_extended_controls'} for row in mk1['blocks']]==[
-        {k:v for k,v in row.items() if k!='existing_only_extended_controls'} for row in mk2['blocks']]
+    assert [{k:v for k,v in row.items() if k!='existing_only_extended_controls'} for row in mk1['blocks'] if row['family']!='FUZZ']==[
+        {k:v for k,v in row.items() if k!='existing_only_extended_controls'} for row in mk2['blocks'] if row['family']!='FUZZ']
+    first=next(r for r in mk1['blocks'] if r['family']=='FUZZ')
+    second=next(r for r in mk2['blocks'] if r['family']=='FUZZ')
+    assert first['official_model_choices']=={'8':'T808 Mod'}
+    assert len(second['official_model_choices'])==(5 if official33_drive.RELEASED else 1)
+    assert {k:v for k,v in first.items() if k not in ('official_model_choices','gaps')}=={
+        k:v for k,v in second.items() if k not in ('official_model_choices','gaps')}
     assert not any(r['existing_only_extended_controls'] for r in mk1['blocks'])
     assert sum(len(r['existing_only_extended_controls']) for r in mk2['blocks'])==28
     assert mk2['summary']['existing_only_extended_controls']==28

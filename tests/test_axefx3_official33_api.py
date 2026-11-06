@@ -211,7 +211,7 @@ def test_pedal_revision_requires_current_review_and_unchanged_device(workspace,d
     elif damage=='discard':client.post('/api/axefx3/discard',json={})
     elif damage=='firmware':dev.reg.firmware='unmeasured'
     elif damage=='token':old['token']='wrong-controller-review-token'
-    elif damage=='expired':dev.test_clock[0]=601.
+    elif damage=='expired':dev.test_clock[0]=old['expires_in']+1.
     elif damage=='uncertain':dev._official33_uncertain=True
     else:host._gig_mode['on']=True
     response=client.post('/api/axefx3/plan/controllers',json=dict(token=old['token'],choices=CHOICES))

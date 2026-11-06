@@ -80,6 +80,15 @@ as invented scene contrast. New models/channels, MK1 qualification and real
 selected-provider acceptance remain separate. See
 [the qualified scope](AFX3-OFFICIAL-AMP-DETAILS.md).
 
+## Drive model increment
+
+The held Drive new-build increment prepares four alternative models alongside T808 Mod,
+with explicit model-specific primary knob names, staged typed operations and
+per-voice review. The87-name current catalog is a denominator, not write
+authority. Full-build deadline follow-up remains open before release. Other
+models/instances, existing-preset editing and physical MK1
+acceptance remain separate. See [the scope](AFX3-OFFICIAL-DRIVE-MODELS.md).
+
 ## Free-grid qualification increment
 
 The official33.01 developer fixture has four explicit Comp1/Drive1/shunt round

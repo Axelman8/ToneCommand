@@ -48,6 +48,11 @@ class Operation:
         if self.kind not in ('name',) and self.text:raise ValueError('Unexpected operation text')
         eid,pid,value=self.eid,self.pid,self.value
         if self.kind=='param':return c.control(eid,pid).frame(value)
+        if self.kind in ('drive_model','drive_param'):
+            from . import official33_drive
+            if eid!=118 or (self.kind=='drive_model' and pid):raise ValueError('Only typed Drive1 model/voicing')
+            op=official33_drive.Model(value) if self.kind=='drive_model' else official33_drive.Scalar(pid,value)
+            return op.frame(state)
         if self.kind=='amp_detail':
             if eid!=58:raise ValueError('Only measured Amp1 details')
             from . import official33_amp_details

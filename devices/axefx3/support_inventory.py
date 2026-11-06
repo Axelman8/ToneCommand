@@ -1,7 +1,8 @@
 """Evidence-separated support inventory. Never imports a device or opens MIDI."""
 from collections import Counter
+from types import SimpleNamespace
 
-from . import official33_controls as controls, firmware_identity
+from . import official33_controls as controls, official33_drive, firmware_identity
 from . import profile, amp_catalog, existing_controls as existing
 
 
@@ -45,6 +46,9 @@ def report(firmware, chassis, *, metadata=None, fm9_parameters=()):
         selected=({str(n):name for n,name in amp_catalog.roster(amp_catalog.FIRMWARE).items()}
                   if eid==58 else {str(controls.MODELS[eid][1]):controls.MODELS[eid][2]}
                   if eid in controls.MODELS else {}) if official else {}
+        if official and eid==118:
+            selected={str(n):name for n,name in official33_drive.choices(
+                SimpleNamespace(firmware=firmware,hardware_variant=chassis)).items()}
         in_route=official and eid in controls.NODES
         row=dict(family=family,label=label,device_instances=instances,
             metadata_parameters=len(section['parameters']) if section else None,
