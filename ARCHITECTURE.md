@@ -30,6 +30,13 @@ invariant this codebase is organised around.
 
 ## Layers, in dependency order
 
+The unqualified Codex CLI runner is suspended before account/process/output IO,
+without changing saved selections or falling back to another provider. Its
+planning status reports the hold. Existing-scene survey consent in the FX3 UI
+is bound to connection, target, scene, firmware and declared chassis, including
+before a first scan token. This changes no unit permissions or API routes;
+server.py remains8918 lines.
+
 `devices/axefx3/official_grid_fixture.py` is a developer-only qualification
 component for three ordered empty329 Comp1/Drive1 round trips on exact MK2
 33.01. It checks full state, terminal uncertainty and an immutable final

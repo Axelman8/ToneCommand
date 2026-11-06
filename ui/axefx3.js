@@ -162,14 +162,29 @@ existingScope.append(existingScopeHelp);
 existingScanPanel.append(existingScope,existingScanTarget,existingMuteLabel,existingScanButton,existingScanStatus);existingModeLabel.after(existingScanPanel);
 const existingDeltas=['pane-plan','pane-review'].map((id,index)=>{const panel=document.createElement('section');panel.id='existingDelta'+index;panel.hidden=true;el(id).querySelector('.stagecard').prepend(panel);return panel;});
 function editingExisting(){return existingMode.value==='edit'&&!!state?.existing_edit_supported;}
+let existingConsentTarget='';
+function existingScanContext(){
+  return JSON.stringify([state?.connected===true,state?.preset??null,state?.scene??null,
+    state?.firmware??null,state?.profile?.variant??null]);
+}
+function existingScanConsentChanged(){existingConsentTarget=existingScanContext();controls();}
+function existingScanConsentValid(){
+  const current=existingScanContext();
+  if(existingConsentTarget&&existingConsentTarget!==current){
+    existingConsentTarget='';existingTargetAck.checked=false;existingMute.checked=false;
+  }
+  return state?.connected===true&&state?.existing_edit_supported===true&&
+    existingConsentTarget===current&&existingTargetAck.checked&&existingMute.checked;
+}
 function existingControls(){
+  const scanConfirmed=existingScanConsentValid();
   existingModeLabel.hidden=!state?.existing_edit_supported;existingMode.disabled=busy||!state?.connected;
   existingScanPanel.hidden=!editingExisting();
   if(existingScan&&(existingScan.preset[0]!==state?.preset||existingScan.scene!==state?.scene))existingScan=null;
   existingTargetText.textContent=tcText("Read all eight scenes of preset {{preset}} and return to the selected scene.",{preset:state?.preset??'?'});
   const targets=selectedExistingScenes();existingScope.disabled=busy;
   existingSceneChoices.forEach((c,index)=>{c.text.textContent=tcText("Scene {{scene}}",{scene:index+1})+(existingScan?.scenes?.[index]?.name?': '+existingScan.scenes[index].name:'');});
-  existingScanButton.disabled=busy||!state?.connected||!existingMute.checked||!existingTargetAck.checked||!targets.length;
+  existingScanButton.disabled=busy||!state?.connected||!scanConfirmed||!targets.length;
   existingTargetAck.disabled=existingMute.disabled=busy;
   if(!editingExisting()){
     if(state?.route_problem&&!state.route?.length)el('liveRoute').textContent=state.route_problem;
@@ -185,8 +200,9 @@ function existingControls(){
   el('requestNext').textContent=existingScan?tcText("Describe the desired changes. TC proposes a delta; REVIEW and CONFIRM still come before SEND."):existingScanStatus.textContent;
 }
 existingMode.onchange=()=>run(async()=>{await api('discard',{});existingScan=null;resetIntake();invalidate();});
-existingMute.onchange=existingTargetAck.onchange=()=>controls();
+existingMute.onchange=existingTargetAck.onchange=existingScanConsentChanged;
 existingScanButton.onclick=()=>run(async()=>{
+  if(!existingScanConsentValid())throw new Error(tcText("Confirm the target and external audio mute first."));
   invalidate();resetIntake();existingScan=null;
   existingScan=await api('existing/scan',{expected_preset:state.preset,external_audio_muted:existingMute.checked,target_confirmed:existingTargetAck.checked});
   await refresh();note(tcText("Existing scenes read; no parameter changes or permanent storage. Enter your adjustment request."));

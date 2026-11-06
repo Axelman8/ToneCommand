@@ -4,6 +4,12 @@ Notable changes to ToneCommand. Dates are UTC.
 
 ## Unreleased
 
+### Security
+- Suspend the unqualified Codex CLI planner without account changes or provider
+  fallback. Display the reason in settings and the planning status line.
+- Require fresh existing-scene scan consent when its device target/context
+  changes, including before a scan token exists. Hardware write scope is unchanged.
+
 ### Added
 - Add an exact official33.01 MK2 developer grid fixture for three measured
   empty329 round trips, with full-state preservation and terminal uncertainty.
