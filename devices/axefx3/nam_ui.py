@@ -37,7 +37,9 @@ def register(app, host):
         dev=ctx.adapter if ctx.kind == 'axefx3' and not is_readonly_device(ctx.adapter) else None
         pending=bool(host._plan_revisions or host._audition['open']
                      or host._afx3_tone_reviews.pending or host._controller_reviews.pending
-                     or getattr(getattr(host,'_afx3_existing_reviews',None),'pending',None))
+                     or getattr(getattr(host,'_afx3_existing_reviews',None),'pending',None)
+                     or getattr(getattr(host,'_afx3_official_reviews',None),'pending',None)
+                     or getattr(getattr(host,'_afx3_core_reviews',None),'pending',None))
         return dict(device='axe-fx-iii' if dev else None,
                     firmware=dev.reg.firmware if dev else None,
                     variant=getattr(dev.reg,'hardware_variant',None) if dev else None,

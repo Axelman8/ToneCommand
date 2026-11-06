@@ -5,14 +5,19 @@ import time
 from fm9.device import get_store_slots
 from . import fw33_profile, tone_review, route_guard,serial_build,navigation
 from .controller_review import digest
+from . import official_store,official33_build
 
 
 class Stores:
     def __init__(self):
         self.pending=None
+        self.official=official_store.Reviews()
 
     def prepare(self,dev,expected_preset):
         self.pending=None
+        self.official.clear()
+        if official33_build.supported(dev):
+            return self.official.prepare(dev,expected_preset)
         from .profile import validate_preset
         validate_preset(dev.reg, expected_preset)
         if getattr(dev.reg,'hardware_variant',None) != 'mk2':
@@ -46,6 +51,8 @@ class Stores:
                     verification_note=(f'Voor Store selecteert TC onder externe mute alle {"acht" if count==8 else count} scenes voor controle, zonder hun instellingen te herschrijven. Eindigt op scene{count}.' if route==serial_build.ROUTE else ''))
 
     def send(self,dev,token,external_audio_muted,confirm_permanent_write):
+        if self.official.pending is not None:
+            return self.official.send(dev,token,external_audio_muted,confirm_permanent_write)
         if external_audio_muted is not True or confirm_permanent_write is not True:
             raise PermissionError('Confirm external mute and permanent preset storage separately')
         pending=self.pending

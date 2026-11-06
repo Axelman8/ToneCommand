@@ -13,6 +13,12 @@ Notable changes to ToneCommand. Dates are UTC.
   changes, including before a scan token exists. Hardware write scope is unchanged.
 
 ### Added
+- Enable a separately confirmed same-slot Store on exact official33.01 MK2,
+  with full-state/eight-scene verification and no automatic reload. Native
+  eight-scene/parallel-fixture persistence, independent editor comparison and
+  exact original restoration are qualified separately from the builder.
+- Add Settings > Save current preset without a new AI plan or silent proposal
+  discard. Changing the target clears the Store preview and confirmations.
 - Extend the exact official33.01 developer grid fixture with a detached
   Comp1/Drive1/two-shunt parallel round trip and full preservation checks.
   This remains a fixed developer sequence, not free AI routing.

@@ -210,3 +210,13 @@ def test_store_api_rejects_wrong_acks_and_gig_lock(api,dev):
     server._gig_mode['on']=True
     assert client.post('/api/axefx3/store',json=dict(token=token,external_audio_muted=True,confirm_permanent_write=True),headers=headers).status_code==423
     dev.store_preset.assert_not_called()
+
+
+@pytest.mark.parametrize('attribute',['_afx3_official_reviews','_afx3_core_reviews'])
+def test_store_refuses_another_pending_official_build(api,dev,monkeypatch,attribute):
+    from types import SimpleNamespace
+    client,_=api
+    monkeypatch.setattr(server,attribute,SimpleNamespace(pending={'token':'another-review'}),raising=False)
+    response=client.post('/api/axefx3/store/prepare',json={'expected_preset':133},headers={'X-ToneCommand':'1'})
+    assert response.status_code==423
+    dev.store_preset.assert_not_called()

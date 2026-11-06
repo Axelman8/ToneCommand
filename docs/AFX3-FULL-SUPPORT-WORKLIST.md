@@ -73,3 +73,15 @@ and all eight maps were restored. See
 [the exact qualification scope](AFX3-OFFICIAL-GRID-QUALIFICATION.md). General
 free routing, other shunt/parallel shapes, Send/Return and AI/SEND integration remain
 open; the older Beta fixture and all normal application permissions are unchanged.
+
+## Same-slot persistence increment
+
+Official33.01 MK2 has a separate same-slot Store review, with existing destination
+allowlist, fresh full-state binding, explicit permanent-write/external-mute consent
+and two eight-scene checks. A populated four-cell parallel fixture, four distinct
+compressor values and eight different scene names/channel/bypass maps persisted
+through reload; ordinary Axe-Edit independently confirmed them. The original
+empty329 was separately restored, saved and reloaded. Store remains outside AI
+actions and does not reload automatically. NAM installation, other chassis and
+firmware persistence still need their own qualification; this is not completion
+of the entire persistence workstream. See [the workflow](AFX3-OFFICIAL-STORE.md).

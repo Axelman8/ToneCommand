@@ -14,6 +14,9 @@ AI can ask a clarification; answering it does not authorize transmission.
 Review each voice, scene assignment, effect setting and cabinet before confirming
 the destination and external audio mute. SEND changes the edit buffer only.
 There is no automatic Store, Undo, failed-write retry or preset reload.
+On the independently qualified MK2 profile, permanent saving is a separate
+[same-slot Store workflow](AFX3-OFFICIAL-STORE.md). It does not send an unsent
+proposal or grant the AI permission to save automatically.
 
 The route is deliberately bounded, first instances only:
 

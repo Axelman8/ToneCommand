@@ -30,6 +30,13 @@ invariant this codebase is organised around.
 
 ## Layers, in dependency order
 
+`official_store` is a separate, expiring same-slot review, never a planner
+operation. It captures complete opaque state, checks the existing allowlist
+and stored destination, surveys all eight scenes under explicit external mute,
+and sends at most one Store with final expiry checks. Failures after recalls
+latch uncertainty; no automatic retry, reload or rollback. Qualification and
+chassis scope are separate from the builder. `server.py` remains8918 lines.
+
 The dedicated FX3 state response also carries the selected planner's public
 status. Its request UI explains a provider hold before generation and disables
 only new AI requests, not controller reads or previously reviewed SEND. No

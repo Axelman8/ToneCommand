@@ -4,7 +4,7 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('n
 (async()=>{
  const browser=await chromium.launch({headless:true,...(process.env.TC_BROWSER_EXECUTABLE?{executablePath:process.env.TC_BROWSER_EXECUTABLE}:{})});
  try{
-  const page=await browser.newPage();const errors=[],plans=[],sends=[],revisions=[];let blocked=false,refuseRevision=false,profileMode='official',connected=true;
+  const page=await browser.newPage();const errors=[],plans=[],sends=[],revisions=[],stores=[];let blocked=false,refuseRevision=false,profileMode='official',connected=true,preset=324,storePreviews=0,discards=0;
   page.on('pageerror',e=>errors.push(e.message));
   const routeNames=['Input 1','Wah 1','Drive 1','Compressor 1','Amp 1','Cab 1','Chorus 1','Delay 1','Reverb 1','Graphic EQ 1','Parametric EQ 1','Pitch 1','Volume/Pan 1','Output 1'];
   const reference={blocks:[{family:'REVERB',instance:2,effect_id:67,channel:'A',bypassed_in_current_scene:false}],
@@ -18,7 +18,11 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('n
    if(u.pathname==='/axefx3'||u.pathname==='/axefx3.js')return route.fulfill({contentType:name.endsWith('.js')?'text/javascript':'text/html',body:fs.readFileSync(path.join(__dirname,'../ui',name==='axefx3'?'axefx3.html':name))});
    if(u.pathname==='/axefx3.css')return route.fulfill({contentType:'text/css',body:fs.readFileSync(path.join(__dirname,'../ui/index.html'),'utf8').split('<style>')[1].split('</style>')[0]});
    if(u.pathname==='/api/device')return route.fulfill({json:{detected:[{kind:'axefx3'}],active:'axefx3'}});
-   if(u.pathname==='/api/axefx3/state')return route.fulfill({json:{connected,preset:324,name:'<EMPTY>',scene:1,firmware:'33.01.20261031',profile:{variant:'mk2',preset_count:1024},official33_supported:profileMode==='official',beta5_core_supported:profileMode==='beta5',scene_contract_supported:profileMode==='official',ai_clarification_supported:true,request_scene_limit:8,route:[],cab_count:0,route_problem:blocked?'Existing graph is read-only':null,existing_reference:blocked?reference:null}});
+   if(u.pathname==='/api/axefx3/state')return route.fulfill({json:{connected,preset,name:'<EMPTY>',scene:1,firmware:'33.01.20261031',profile:{variant:'mk2',preset_count:1024},official33_supported:profileMode==='official',official_store_supported:profileMode==='official',beta5_core_supported:profileMode==='beta5',scene_contract_supported:profileMode==='official',ai_clarification_supported:true,request_scene_limit:8,route:[],cab_count:0,route_problem:blocked?'Existing graph is read-only':null,existing_reference:blocked?reference:null}});
+   if(u.pathname==='/api/axefx3/store/prepare'){
+    storePreviews++;return route.fulfill({json:{token:'store-token-'+storePreviews,preset:req.postDataJSON().expected_preset,name:'Current buffer',replaces:'Previous stored tone',permanent:true,readonly:true}});
+   }
+   if(u.pathname==='/api/axefx3/store'){stores.push(req.postDataJSON());return route.fulfill({json:{stored:true,preset,name:'Current buffer',reloaded:false}});}
    if(u.pathname==='/api/axefx3/plan'){plans.push(req.postDataJSON());return route.fulfill({json:proposal});}
    if(u.pathname==='/api/axefx3/plan/controllers'){
     const body=req.postDataJSON();revisions.push(body);
@@ -28,7 +32,7 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('n
       controller_decisions:Object.fromEntries(body.choices.map(c=>[c.target,c.source||'keep']))}});
    }
    if(u.pathname==='/api/axefx3/send'){sends.push(req.postDataJSON());return route.fulfill({json:{ok:true,stored:false,results:[{ok:true}],skipped:0,detail:'Mocked verification only'}});}
-   if(u.pathname==='/api/axefx3/discard')return route.fulfill({json:{ok:true}});
+   if(u.pathname==='/api/axefx3/discard'){discards++;return route.fulfill({json:{ok:true}});}
    return route.fulfill({status:404,body:''});
   });
   await page.goto('http://tc.local/axefx3');await page.waitForFunction(()=>!busy&&state?.connected);
@@ -41,6 +45,28 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('n
   await page.waitForFunction(()=>el('capabilityProfile').textContent.includes('maximaal 8 scenes'));
   await page.selectOption('#tc-language-select','en');await page.waitForFunction(()=>el('capabilityProfile').textContent.includes('up to 8 scenes'));
   await page.locator('#workspaceSettings>summary').click();assert.equal(plans.length+sends.length+revisions.length,0);
+  // A separately confirmed Store is available without a new AI plan.
+  const beforeStoreDiscards=discards;
+  await page.locator('#workspaceSettings>summary').click();await page.click('#openStore');
+  assert(await page.locator('#storeDialog').isVisible());
+  assert(!(await page.locator('#storeMute').isChecked()));assert(!(await page.locator('#storeFlash').isChecked()));
+  await page.click('#storePrepare');await page.waitForFunction(()=>!busy&&storePreview);
+  assert.equal(storePreviews,1);assert(await page.locator('#storeCommit').isDisabled());
+  await page.check('#storeMute');assert(await page.locator('#storeCommit').isDisabled());
+  await page.check('#storeFlash');assert(!(await page.locator('#storeCommit').isDisabled()));
+  preset=325;await page.evaluate(async()=>{state=await api('state');controls();});
+  assert(await page.evaluate(()=>storePreview===null));
+  assert(!(await page.locator('#storeMute').isChecked()));assert(!(await page.locator('#storeFlash').isChecked()));
+  assert(await page.locator('#storeCommit').isDisabled());assert.equal(stores.length,0);
+  await page.click('#storePrepare');await page.waitForFunction(()=>!busy&&storePreview);
+  await page.check('#storeMute');await page.check('#storeFlash');await page.click('#storeCommit');
+  await page.waitForFunction(()=>!busy&&el('storeSummary').textContent.startsWith('Stored:'));
+  assert.equal(stores.length,1);assert(stores[0].external_audio_muted&&stores[0].confirm_permanent_write);
+  assert.equal(discards,beforeStoreDiscards);assert.equal(plans.length+sends.length,0);
+  await page.locator('#storeDialog>button').click();assert(await page.locator('#storeDialog').isHidden());
+  await page.waitForFunction(()=>el('storePanel').parentElement.id!=='storeDialog');
+  await page.locator('#workspaceSettings>summary').click();preset=324;
+  await page.evaluate(async()=>{state=await api('state');controls();});
   await page.locator('#requestOptions').evaluate(e=>e.open=true);await page.selectOption('#scenes','8');
   await page.selectOption('#volumeSource','External 1');await page.selectOption('#pitchSource','External 2');
   await page.fill('#prompt','Create an eight-scene preset. Each voice serves two scenes. Wah on External 2.');
@@ -113,6 +139,6 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('n
   assert.match(await page.locator('#capabilityProfile').textContent(),/depend on the verified build route/);
   connected=false;await page.reload();await page.waitForFunction(()=>!busy&&state&&!state.connected);
   assert.match(await page.locator('#capabilityProfile').textContent(),/Connect the Fractal/);assert(await page.locator('#capabilityLimits').isHidden());
-  assert.deepEqual(errors,[]);console.log('PASS official33 explicit pedal choices, preserved tone, fresh review, manual/no-effect decisions, refusal correction and send gates; all APIs mocked');
+  assert.deepEqual(errors,[]);console.log('PASS official33 pedal choices, fresh review, separate Store consent/target invalidation without AI or silent discard, and SEND gates; all APIs mocked');
  }finally{await browser.close();}
 })().catch(e=>{console.error(e);process.exitCode=1;});

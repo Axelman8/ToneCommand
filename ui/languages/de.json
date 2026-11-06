@@ -1,11 +1,13 @@
 {
   "schema": 1,
   "catalog_version": "1.6.2-lang.2",
-  "catalog_sha256": "f4049c22bd56254b2a9e77edbe322b0f104440b4b9444fd42c48ff0a19327668",
+  "catalog_sha256": "c7a6158efee1956eac0b23bdf6c9ff91a173e9de0e3d2042cc03a37b8040dd87",
   "locale": "de",
   "name": "Deutsch",
   "coverage": "Core request, Settings and navigation labels; untranslated and protected text stays English.",
   "translations": {
+    "Save current preset": "Aktuelles Preset speichern",
+    "Target changed. Preview Store again.": "Ziel geaendert. Speichervorschau erneut pruefen.",
     "AI planner: {{service}}": "KI-Planer: {{service}}",
     "Adjust the loaded preset": "Geladenes Preset anpassen",
     "Scenes to adjust": "Anzupassende Szenen",

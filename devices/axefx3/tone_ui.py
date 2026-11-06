@@ -18,7 +18,7 @@ from . import audio_measurements, request_intake, design_dialogue,wah_voicing,sc
 from .audio_measurements import Measurements
 from . import beta5_core, beta5_core_plan
 from . import official33_build,official33_plan
-from . import expression_choices
+from . import expression_choices,official_store
 from . import official33_quality,existing_reference
 from . import existing_review,existing_ui
 from .readonly_adapter import is_readonly_device
@@ -126,6 +126,8 @@ def register(app, host):
     official_reviews = official33_build.Reviews()
     existing_reviews = existing_review.Reviews()
     host._afx3_existing_reviews=existing_reviews
+    host._afx3_official_reviews=official_reviews
+    host._afx3_core_reviews=core_reviews
     conversations = design_dialogue.Sessions()
     workspace = runtime.identity()
 
@@ -169,7 +171,11 @@ def register(app, host):
     def state():
         # The generic AI settings endpoint is deliberately outside this
         # workspace. Surface only its public status, never account material.
-        return {**state_snapshot(), 'planning': ai_settings.planning_line()}
+        result=state_snapshot()
+        ctx=host.device_context()
+        result['official_store_supported']=bool(ctx.kind=='axefx3' and ctx.adapter is not None
+            and official_store.supported(ctx.adapter))
+        return {**result, 'planning': ai_settings.planning_line()}
 
     def state_snapshot():
         with host._lock:
@@ -213,7 +219,7 @@ def register(app, host):
                         route_blocks=[dict(label=official33_plan.LABELS[i],channel='ABCD'[next(b['channel'] for b in now['status'] if b['effect_id']==eid)],
                             bypassed=next(b['bypassed'] for b in now['status'] if b['effect_id']==eid)) for i,eid in enumerate(official33_plan.NODES)] if now['grid']==official33_build.c.grid(True) else [],
                         scene_names=now['scenes'],request_scene_limit=8,
-                        warning='Official33.01 bounded AMP/CAB route: up to8 scenes, four voices, configured guitar effects and External controllers. Edit buffer only; no NAM, Dyna-Cabs, Store or automatic Undo.')
+                        warning='Official33.01 bounded AMP/CAB route: up to8 scenes, four voices, configured guitar effects and External controllers. Builds edit memory only; separate verified Store requires explicit permanent-write confirmation. No NAM, Dyna-Cabs or automatic Undo.')
                 if beta5_core.supported(dev):
                     now=beta5_core.snapshot(dev)
                     try:

@@ -44,6 +44,24 @@ let audioReferenceKey='';
 let namAccount=null,namSelection=null,namPreview=null;
 let namSlots=null;
 let storePreview=null;
+let storeTargetContext='';
+const storeDialog=document.createElement('dialog');storeDialog.id='storeDialog';
+const storeHome=el('storePanel').parentElement;
+const storeExplanation=document.createElement('p');storeExplanation.textContent=tcText("Save the current Fractal edit buffer, not an unsent proposal. Preview the destination and confirm permanent storage separately.");
+const closeStore=document.createElement('button');closeStore.textContent=tcText("Close");closeStore.onclick=()=>storeDialog.close();
+storeDialog.append(storeExplanation,closeStore);document.body.append(storeDialog);
+const openStore=document.createElement('button');openStore.id='openStore';openStore.textContent=tcText("Save current preset");
+el('workspaceSettings').querySelector('div').append(openStore);
+openStore.onclick=()=>{
+  if(openStore.disabled)return;
+  storePreview=null;storeTargetContext='';el('storeMute').checked=el('storeFlash').checked=false;
+  el('storeSummary').textContent='';el('storePanel').open=true;
+  storeDialog.insertBefore(el('storePanel'),closeStore);storeDialog.showModal();controls();
+};
+storeDialog.onclose=()=>{
+  storeHome.append(el('storePanel'));storePreview=null;storeTargetContext='';
+  el('storeMute').checked=el('storeFlash').checked=false;controls();
+};
 let currentStage=0;
 let routeExploration=null;
 let navigationPreview=null,presetLibrary=[];
@@ -383,7 +401,8 @@ function renderCapabilities(){
   if(state.official33_supported){
     current.textContent=tcText("FW {{version}}: up to 8 scenes and four channel voices A-D. Choose from the verified amplifier catalogue and Legacy Cab IR1. Supported effects: Wah, Drive, Compressor, Chorus, Delay, Reverb, Graphic/Parametric EQ, Pitch and Volume.",values);
     controllers.textContent=tcText("Choose External 1/2 for Wah, Volume or Pitch in PLAN or REVIEW. Wah offers Auto Engage Off or Fast Pos. Global pedal/CC mapping stays on your device.");
-    limits.textContent=tcText("Fixed serial chain, first block instances only. Empty presets or this exact existing chain are supported. This profile does not enable NAM, Dyna-Cabs, FullRes, arbitrary routing, extra instances, Store or automatic Undo.");
+    limits.textContent=tcText("Fixed serial chain, first block instances only. Empty presets or this exact existing chain are supported. This builder does not enable NAM, Dyna-Cabs, FullRes, arbitrary routing, extra instances or automatic Undo.")+' '+
+      (state.official_store_supported?tcText("Preset storage is separate: use Settings > Save current preset and confirm the destination."):tcText("Permanent preset storage is not qualified for this profile."));
     controllers.hidden=limits.hidden=false;
   }else if(state.beta5_core_supported){
     current.textContent=tcText("FW {{version}}: the bounded Beta5 route supports one AMP/CAB scene on channel A. Effects, new controller bindings and NAM are not enabled by this route.",values);
@@ -475,8 +494,14 @@ function controls(){
   const wahSupported=!fw33||(album&&state?.wah_planning_supported);
   el('wah').disabled=busy||!wahSupported||adjusting; if(!wahSupported)el('wah').value='';
   el('wahMode').disabled=busy||!wahSupported||adjusting||!el('wah').value;
-  el('storePrepare').disabled=busy||!fw33||!state?.connected;
-  el('storePanel').hidden=!fw33;
+  openStore.hidden=!(fw33||state?.official_store_supported);
+  openStore.disabled=busy||!state?.connected||!!proposal;
+  if(storePreview&&storeTargetContext!==existingScanContext()){
+    storePreview=null;storeTargetContext='';el('storeMute').checked=el('storeFlash').checked=false;
+    el('storeSummary').textContent=tcText("Target changed. Preview Store again.");
+  }
+  el('storePrepare').disabled=busy||!(fw33||state?.official_store_supported)||!state?.connected||!!proposal;
+  el('storePanel').hidden=!(fw33||state?.official_store_supported);
   el('storeCommit').disabled=busy||!storePreview||!el('storeMute').checked||!el('storeFlash').checked;
   el('send').disabled=busy||pedalChangesPending()||currentStage!==3||el('deviceChoice').value!=='axefx3'||!proposal||!el('confirmed').checked||!el('muted').checked;
   updatePedalControls();
@@ -750,7 +775,8 @@ el('toConfirm').onclick=()=>navigate(3);el('backReview').onclick=()=>navigate(2)
 el('editRequest').onclick=()=>{navigate(0);el('requestPanel').open=true;el('prompt').focus();};
 el('returnRequest').onclick=()=>navigate(0);
 el('storePrepare').onclick=()=>run(async()=>{
-  await api('discard',{});storePreview=await api('store/prepare',{expected_preset:state.preset});
+  storePreview=await api('store/prepare',{expected_preset:state.preset});
+  storeTargetContext=existingScanContext();
   el('storeMute').checked=el('storeFlash').checked=false;
   el('storeSummary').textContent=tcText("Preset {{v0}}: {{v1}} -> {{v2}}. Permanent. Nothing stored yet. {{v3}}", {v0:(storePreview.preset), v1:(storePreview.replaces), v2:(storePreview.name), v3:(storePreview.verification_note||'')});
 });
