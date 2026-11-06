@@ -12,6 +12,7 @@ from fm9.device import FM9NotFound, ReadOnly
 from fm9.registry import Registry as SharedRegistry
 from fm9.safety import sysex_guard
 from . import readonly_protocol as protocol
+from .incoming import Budget
 
 READ_ONLY = ("Axe-Fx III support is read-only in this review slice. "
              "Read preset/scene names and block status here; use the unit or "
@@ -150,17 +151,18 @@ class AxeFxIII:
         with self._lock:
             if self._closed:
                 raise FM9NotFound("Axe-Fx III connection is closed")
-            for _ in self.inp.iter_pending():
+            budget = Budget(timeout)
+            for _ in budget.pending(self.inp):
                 pass
             self._send(protocol.envelope(function, payload))
-            deadline = time.monotonic() + timeout
-            while time.monotonic() < deadline:
-                for message in self.inp.iter_pending():
+            while time.monotonic() < budget.deadline:
+                for message in budget.pending(self.inp, allow_quiet_timeout=True):
                     if message.type == "sysex":
                         data = list(message.data)
                         if protocol.valid_reply(data) and data[4] == function:
                             value = parser(data)
                             if value is not None:
+                                budget.check()
                                 return value
                 time.sleep(0.005)
         return None

@@ -21,6 +21,7 @@ from fm9.safety import sysex_guard
 from . import protocol, audio_safety, cab_mix, models, cab_selection, grid, modifiers, pedal_control
 from .registry import Registry, SUPPORTED_FIRMWARE
 from . import evidence, nam_slots, fw33_profile
+from .incoming import Budget
 
 
 class AxeFxIII:
@@ -91,15 +92,17 @@ class AxeFxIII:
                         if self._port_lease:
                             self._port_lease.close()
 
-    def _pending(self):
-        for message in self.inp.iter_pending():
+    def _pending(self, budget=None, *, allow_quiet_timeout=False):
+        budget = budget if budget is not None else Budget(1.)
+        for message in budget.pending(self.inp, allow_quiet_timeout=allow_quiet_timeout):
             if message.type == "sysex":
                 data = list(message.data)
                 if protocol.valid_reply(data):
                     yield data
 
-    def _drain(self):
-        for _ in self.inp.iter_pending():
+    def _drain(self, budget=None):
+        budget = budget if budget is not None else Budget(.6)
+        for _ in budget.pending(self.inp):
             pass
 
     def _send(self, frame):
@@ -272,13 +275,14 @@ class AxeFxIII:
         with self._lock:
             if self._closed:
                 raise FM9NotFound("Axe-Fx III connection is closed")
-            self._drain()
+            budget = Budget(timeout)
+            self._drain(budget)
             self._send(frame)
-            deadline = time.monotonic() + timeout
-            while time.monotonic() < deadline:
-                for data in self._pending():
+            while time.monotonic() < budget.deadline:
+                for data in self._pending(budget, allow_quiet_timeout=True):
                     got = parse(data)
                     if got is not None:
+                        budget.check()
                         return got
                     nack = shared.parse_multipurpose(data)
                     if nack is not None and nack[1] != 0:
@@ -352,13 +356,15 @@ class AxeFxIII:
 
     def bulk_read(self, effect_id, timeout=1.5):
         with self._lock:
-            self._drain()
+            if self._closed:
+                raise FM9NotFound("Axe-Fx III connection is closed")
+            budget = Budget(timeout)
+            self._drain(budget)
             self._send(protocol.envelope(0x1F, list(shared.encode14(effect_id))))
-            deadline = time.monotonic() + timeout
             count = None
             values = []
-            while time.monotonic() < deadline:
-                for data in self._pending():
+            while time.monotonic() < budget.deadline:
+                for data in self._pending(budget, allow_quiet_timeout=True):
                     head = shared.parse_bcast_head(data)
                     if head is not None:
                         if len(data) != 10:
@@ -373,6 +379,7 @@ class AxeFxIII:
                         if len(values) > count:
                             return None
                     elif data[4] == shared.FN_BCAST_END and count is not None:
+                        budget.check()
                         return values if len(data) == 6 and len(values) == count else None
                 time.sleep(.005)
         return None

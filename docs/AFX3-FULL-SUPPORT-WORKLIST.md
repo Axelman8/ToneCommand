@@ -51,6 +51,12 @@ qualifications remain intact. Their units and ranges are recorded separately.
 
 ## Active external dependencies
 
+- The selected Codex CLI planner is suspended pending a supported tool-free
+  contract. A local fake-provider inspection still advertised an interactive
+  tool after the relevant features were disabled. This did not call a real
+  model or change an account, and does not qualify a replacement runner.
+  Actual selected-AI acceptance remains separate from mocked GUI tests.
+
 - The earlier editor-start dependency is resolved for the resumed session:
   after renewed owner instruction, normal Axe-Edit startup succeeded. Ordinary
   independent comparisons are available without capture injection. This is not
@@ -85,3 +91,18 @@ empty329 was separately restored, saved and reloaded. Store remains outside AI
 actions and does not reload automatically. NAM installation, other chassis and
 firmware persistence still need their own qualification; this is not completion
 of the entire persistence workstream. See [the workflow](AFX3-OFFICIAL-STORE.md).
+
+## Transport integration increment
+
+The reviewed per-user ownership lease is shared by the full and read-only
+adapters, independent of temporary directories. Both port closes are attempted,
+and the lease is released even if a dead handle raises. A closed adapter cannot
+issue requests again. Current MK2 GET-only contention/handoff tests preserved
+the complete original329 state; a physical cable-unplug test is not claimed.
+
+Pending drains and reply loops in both adapters and the legacy Amp reader now
+have finite deadlines, a4096-message limit including real-time traffic, an8192-byte
+per-frame limit and65536 total SysEx bytes before TC copying. These bounds are
+per request, not a promise that an entire multi-request build finishes within
+five seconds. No output permission, automatic write retry or forced takeover
+is added. They do not qualify missing effect models, parameters or chassis.

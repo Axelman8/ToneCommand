@@ -22,6 +22,7 @@ from fm9.device import FM9NotFound, ReadOnly
 from fm9.safety import sysex_guard
 from . import readonly_protocol as protocol
 from .readonly_adapter import AxeFxIII, ReadOnlyOutput, snapshot
+from .incoming import Budget
 
 
 CONTROLS = {'gain': 1, 'mid': 3}
@@ -169,12 +170,15 @@ class AmpWriter(AxeFxIII):
         if type(eid) is not int or eid not in BULK_IDS:
             raise ValueError('Only the Amp and modifier inspection surfaces are admitted')
         with self._lock:
-            for _ in self.inp.iter_pending():
+            if self._closed:
+                raise FM9NotFound('Axe-Fx III connection is closed')
+            budget = Budget(timeout)
+            for _ in budget.pending(self.inp):
                 pass
             self._send(protocol.envelope(31, [eid, 0]))
-            deadline, count, words = time.monotonic() + timeout, None, []
-            while time.monotonic() < deadline:
-                for message in self.inp.iter_pending():
+            count, words = None, []
+            while time.monotonic() < budget.deadline:
+                for message in budget.pending(self.inp, allow_quiet_timeout=True):
                     data = list(message.data) if message.type == 'sysex' else []
                     if not protocol.valid_reply(data):
                         continue
@@ -192,6 +196,7 @@ class AmpWriter(AxeFxIII):
                         if len(words) > count or any(w > 65534 for w in words):
                             return None
                     elif data[4] == shared.FN_BCAST_END:
+                        budget.check()
                         return words if len(data) == 6 and count == len(words) else None
                 time.sleep(.005)
         return None

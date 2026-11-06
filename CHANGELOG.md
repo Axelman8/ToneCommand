@@ -5,6 +5,9 @@ Notable changes to ToneCommand. Dates are UTC.
 ## Unreleased
 
 ### Security
+- Bound pending drains, individual receive frames, total bytes and all MIDI
+  messages, including real-time traffic, in both III adapters and the legacy
+  Amp reader. A timed-out read never retries an earlier write.
 - Backport the reviewed per-user III MIDI lease to both full and read-only
   adapters. Refuse a second cooperating owner before port open, release the
   lease even when either close fails, and reject reuse of a closed adapter.

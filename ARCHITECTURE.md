@@ -30,6 +30,12 @@ invariant this codebase is organised around.
 
 ## Layers, in dependency order
 
+`incoming.Budget` bounds every pending iteration before SysEx copying. The
+same finite deadline, traffic and byte counters cover stale-data drain and
+reply processing in full/read-only III requests, full bulk reads and the
+legacy Amp reader. Successful parser returns are deadline-checked too. This
+does not add output permissions or retry uncertain writes; server.py remains8918 lines.
+
 Both III adapters share `port_owner`'s persistent per-user OS lease before
 opening physical MIDI. Injected test ports do not acquire it. Normal close
 attempts both handles and releases the lease in a final cleanup even if a

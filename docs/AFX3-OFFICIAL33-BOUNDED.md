@@ -183,11 +183,19 @@ persistent FullRes storage is 0 on MK1 and 64 on MK2. These facts do not grant
 memory-writing permissions.
 
 NAM installation/selection, Dyna-Cabs, FullRes selection, arbitrary routing,
-additional effect models, automatic listening refinement and permanent Store
-are not enabled by this release profile. Existing older-profile acceptance
+additional effect models and automatic listening refinement
+are not enabled by this release profile. Permanent Store on qualified MK2
+uses the separate, explicitly confirmed same-slot workflow linked above;
+it is not an AI action or automatic part of SEND. Existing older-profile acceptance
 records remain preserved; they are not proof of a new firmware operation.
 Official33.00 identification is read-only, not a write alias for 33.01.
 The new global Digital Output Level is not modified by TC.
+
+The saved Codex CLI planner choice is currently unavailable pending a verified
+tool-free transport. The request screen explains this before generation; it
+does not silently choose another account or paid backend. Earlier selected-AI
+acceptance below records its historical source, not qualification of a new
+runner. Manual navigation, reads and separately confirmed Store remain usable.
 
 ## Functional acceptance on 31 October 2026
 
