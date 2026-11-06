@@ -75,9 +75,19 @@ class AxeFxIII:
 
     def __init__(self, ports=None, *, chassis='mk1'):
         protocol.preset_count(chassis)  # Refuse before opening a MIDI port.
+        self._port_lease = None
         if ports is None:
             from fm9 import midi_transport
-            ports = midi_transport.open_ports("axe-fx")
+            from . import port_owner
+            lease = port_owner.acquire()
+            opened = False
+            try:
+                ports = midi_transport.open_ports("axe-fx")
+                opened = True
+                self._port_lease = lease
+            finally:
+                if not opened:
+                    lease.close()
         self.inp, outp = ports
         self.outp = self._output(outp, chassis)
         self._lock = threading.RLock()
@@ -116,14 +126,21 @@ class AxeFxIII:
             self.outp._chassis = chassis
 
     def close(self):
-        if not self._closed:
-            self._closed = True
-            try:
-                self.inp.close()
-            finally:
-                self.outp.close()
+        with self._lock:
+            if not self._closed:
+                self._closed = True
+                try:
+                    self.inp.close()
+                finally:
+                    try:
+                        self.outp.close()
+                    finally:
+                        if self._port_lease:
+                            self._port_lease.close()
 
     def _send(self, frame):
+        if self._closed:
+            raise FM9NotFound("Axe-Fx III connection is closed")
         # Validate before mido can normalize, reject, or strip an argument.
         if not protocol.allowed(frame, self.chassis):
             raise ReadOnly(READ_ONLY)

@@ -30,6 +30,13 @@ invariant this codebase is organised around.
 
 ## Layers, in dependency order
 
+Both III adapters share `port_owner`'s persistent per-user OS lease before
+opening physical MIDI. Injected test ports do not acquire it. Normal close
+attempts both handles and releases the lease in a final cleanup even if a
+handle fails. Closed connections cannot issue requests or checked sends.
+This coordinates participating TC versions, not third-party editors or older
+checkouts without the lease. No takeover is performed; server.py remains8918 lines.
+
 `official_store` is a separate, expiring same-slot review, never a planner
 operation. It captures complete opaque state, checks the existing allowlist
 and stored destination, surveys all eight scenes under explicit external mute,

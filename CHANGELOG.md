@@ -5,6 +5,9 @@ Notable changes to ToneCommand. Dates are UTC.
 ## Unreleased
 
 ### Security
+- Backport the reviewed per-user III MIDI lease to both full and read-only
+  adapters. Refuse a second cooperating owner before port open, release the
+  lease even when either close fails, and reject reuse of a closed adapter.
 - Explain an unavailable selected planner directly in the dedicated FX3 request
   screen, before generation, without changing the provider or hardware rights.
 - Suspend the unqualified Codex CLI planner without account changes or provider

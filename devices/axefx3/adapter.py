@@ -31,14 +31,24 @@ class AxeFxIII:
 
     def __init__(self, ports=None):
         self._injected_ports = ports is not None
+        self._port_lease = None
         if ports is None:
             from fm9 import midi_transport
+            from . import port_owner
+            lease = port_owner.acquire()
+            opened = False
             try:
                 ports = midi_transport.open_ports("axe-fx")
+                opened = True
+                self._port_lease = lease
             except midi_transport.TransportError as exc:
                 raise FM9NotFound(str(exc).replace("FM9", "Axe-Fx III")) from exc
+            finally:
+                if not opened:
+                    lease.close()
         self.inp, self.outp = ports
         self._lock = threading.RLock()
+        self._closed = False
         self._edit_target = None
         self._edit_owner = None
         self._approved_frame = None
@@ -47,15 +57,17 @@ class AxeFxIII:
         self._grid_fixture_permit = None
         self._channels = {}
         self._current_channel = {}
-        self.reg = Registry()
+        ready = False
         try:
+            self.reg = Registry()
             firmware = self.firmware_label()
             if not firmware or self.current_preset() is None:
                 raise FM9NotFound("Axe-Fx III did not answer; no writes were attempted")
             self.reg = Registry(firmware)
-        except BaseException:
-            self.close()
-            raise
+            ready = True
+        finally:
+            if not ready:
+                self.close()
 
     def capabilities(self):
         verified=self.reg.firmware in SUPPORTED_FIRMWARE
@@ -67,10 +79,17 @@ class AxeFxIII:
                             has_scenes=True, can_rename=verified)
 
     def close(self):
-        try:
-            self.inp.close()
-        finally:
-            self.outp.close()
+        with self._lock:
+            if not self._closed:
+                self._closed = True
+                try:
+                    self.inp.close()
+                finally:
+                    try:
+                        self.outp.close()
+                    finally:
+                        if self._port_lease:
+                            self._port_lease.close()
 
     def _pending(self):
         for message in self.inp.iter_pending():
@@ -84,6 +103,8 @@ class AxeFxIII:
             pass
 
     def _send(self, frame):
+        if getattr(self, '_closed', False):
+            raise FM9NotFound("Axe-Fx III connection is closed")
         if (not frame or frame[0] != 0xF0 or frame[-1] != 0xF7
                 or not protocol.valid_reply(frame[1:-1])):
             raise ValueError("Not a valid Axe-Fx III frame")
@@ -249,6 +270,8 @@ class AxeFxIII:
 
     def _request(self, frame, parse, timeout=1.0):
         with self._lock:
+            if self._closed:
+                raise FM9NotFound("Axe-Fx III connection is closed")
             self._drain()
             self._send(frame)
             deadline = time.monotonic() + timeout
