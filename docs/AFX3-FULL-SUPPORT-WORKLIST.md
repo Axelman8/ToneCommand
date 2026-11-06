@@ -70,6 +70,16 @@ Never mark this worklist complete because a subset passes, an unsupported
 feature was hidden, or a time/token budget ends. Mark each missing capability
 explicitly as pending qualification, hardware-inapplicable or out of scope.
 
+## Optional new-build Amp details increment
+
+Twenty-eight earlier existing-only controls now have an optional new-build
+grammar, per-scene review and staged typed operations. Two native MK2 builds
+and independent Axe-Edit comparison qualify75 explicit parameter/model/channel
+pairs, without expanding the earlier matrices. Omitted defaults are not used
+as invented scene contrast. New models/channels, MK1 qualification and real
+selected-provider acceptance remain separate. See
+[the qualified scope](AFX3-OFFICIAL-AMP-DETAILS.md).
+
 ## Free-grid qualification increment
 
 The official33.01 developer fixture has four explicit Comp1/Drive1/shunt round

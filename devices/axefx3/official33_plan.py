@@ -7,7 +7,7 @@ import json
 from typing import Annotated,Literal
 from pydantic import BaseModel,ConfigDict,Field,StrictInt,model_validator
 
-from . import amp_catalog,beta5_core_plan
+from . import amp_catalog,beta5_core_plan,official33_amp_details
 from .official33_controls import NODES,LABELS,OUTPUT_STAGING_DB,OUTPUT_FINAL_DB
 
 Text=Annotated[str,Field(min_length=1,max_length=31,pattern=r'^[ -~]+$')]
@@ -108,6 +108,7 @@ class Volume(Shape):
 class Voice(Shape):
     amp_model:Annotated[str,Field(min_length=1,max_length=120)]
     amp:beta5_core_plan.Voice
+    amp_details:Annotated[list[official33_amp_details.Detail],Field(max_length=28)]=Field(default_factory=list)
     cab:beta5_core_plan.Cab
     wah:Wah|None=None
     drive:Drive|None=None
@@ -197,10 +198,15 @@ def compile_design(reg,raw,contract=None):
         choices.append(dict(channel='ABCD'[index],name=cab,bank=voice.cab.bank,slot=voice.cab.slot,position=f'bank {voice.cab.bank}, slot {voice.cab.slot}'))
         for eid,params in values(voice).items():
             for pid,value in params.items():control(eid,pid).validate(value)
+    details=official33_amp_details.rows(reg,d.voices,ordinals)
+    design=d.model_dump(mode='json')
+    # Preserve the old public grammar byte-for-byte when no details are used.
+    for voice in design['voices']:
+        if not voice['amp_details']:voice.pop('amp_details')
     name=d.name if d.name.startswith('AI-') else 'AI-'+d.name
     if len(name)>31:raise ValueError('Name including AI-prefix exceeds31 characters')
     rule_facts,_=official33_quality.rules()
-    result=dict(mode='official33',name=name,summary=d.summary,design=d.model_dump(),
+    result=dict(mode='official33',name=name,summary=d.summary,design=design,
         amp_ordinals=ordinals,cab_choices=choices,scenes=[s.name for s in d.scenes],
         output_level_db=OUTPUT_FINAL_DB,output_staging_level_db=OUTPUT_STAGING_DB,
         musical_rules=rule_facts,musical_contract=contract,
@@ -217,6 +223,7 @@ def compile_design(reg,raw,contract=None):
             f'Final Output 1 is {OUTPUT_FINAL_DB:g} dB, {OUTPUT_FINAL_DB-OUTPUT_STAGING_DB:g} dB above the previous {OUTPUT_STAGING_DB:g} dB default. Lower physical monitoring before auditioning.',
             'Controller sources do not configure global CC mapping or prove physical sweep. Auto wah uses a shared A voicing; inactive scenes use bypassed B.',
             'Edit buffer only. No Store, automatic Undo or proof of a matching sound.'])
+    if details:result['amp_details']=details
     result['scene_comparison']=scene_contract.assess(result,contract)
     result['musical_review']=official33_quality.review(result,contract)
     result['warnings'].extend(result['scene_comparison']['warnings'])
@@ -233,6 +240,7 @@ def reference(reg):
         cabs=[dict(bank=b,slot=o+1,name=n) for (b,o),n in sorted(beta5_core_plan.cabinet_choices(reg).items())],
         route=list(LABELS),channels='A-D',scenes='1-8',scene_counts=list(range(1,9)),amp_channels=4,
         effect_catalog=effect_capabilities.reference(reg,'amp'),musical_rules=rule_facts,
+        optional_amp_details=official33_amp_details.reference(reg),
         models=dict(wah='Cry Babe',drive='T808 Mod',compressor='Modern VCA Compressor',
                     chorus='Analog Stereo',delay='Digital Mono',reverb='Room: Small Room',
                     geq='10 Band Variable Q',pitch='Advanced Whammy',volume='Volume'),
@@ -248,6 +256,12 @@ scene an intent and a technically coherent realization through channel voices,
 gain/EQ/cab choices and only appropriate configured effects. Four channel voices
 can serve up to eight scenes; scenes sharing a voice share ALL its settings.
 Effects have the explicitly supplied fixed model. Do not invent alternatives.
+Use optional amp_details only when supplied in the host reference and useful
+for the requested sound. Each parameter has its own exact model/channel scope,
+units and bounds. Leave unnecessary optional details absent. If a requested
+detail lacks measured scope, ask a clarification rather than silently dropping
+it. Do not move a measured pair onto another channel or invent defaults.
+Omitted details are not promised changes.
 Use warm/full midrange where appropriate, enough gain for the request, restrained
 low-end before high gain, useful delay/chorus/reverb mix and explicit levels.
 Do not interpret a wah as a pitch shifter: ask whether the user wants a filter

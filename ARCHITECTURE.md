@@ -11,6 +11,13 @@ parameter changes that a human confirms before anything is transmitted.
 
 ## The shape
 
+Optional new-build III Amp details live in
+`devices/axefx3/official33_amp_details.py`, reusing the existing measured scalar
+codecs without enlarging the basic control profile. Planning, typed operations,
+staged preservation checks and scene review share explicit parameter-specific
+model/channel scopes. See `docs/AFX3-OFFICIAL-AMP-DETAILS.md` for the separately
+qualified new-build scope. This increment does not change `server.py` (8,918 lines).
+
 ```
   browser (ui/)                    server.py                  fm9/
   ────────────                     ─────────                  ────

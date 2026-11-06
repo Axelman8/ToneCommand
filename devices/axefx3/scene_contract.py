@@ -171,6 +171,10 @@ def _changes(a,b):
     for key in ('gain','bass','mid','treble','master','depth','presence'):
         old=a['base'].get('amp',{}).get(key);new=b['base'].get('amp',{}).get(key)
         if old!=new:changes.append(f'{key}: {old} -> {new}')
+    for key in sorted(a['base'].get('amp',{}).keys() & b['base'].get('amp',{}).keys()):
+        if key.startswith('DISTORT_'):
+            old=a['base']['amp'][key];new=b['base']['amp'][key]
+            if old!=new:changes.append(f'{key}: {old} -> {new}')
     if _base(a).get('cab')!=_base(b).get('cab'):changes.append('Andere actieve cab-IR of IR-mix')
     if _spatial(a)!=_spatial(b):changes.append('Andere cab-panverdeling (ruimte, niet de basisklank)')
     x,y=_effects(a),_effects(b)

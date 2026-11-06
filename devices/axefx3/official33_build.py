@@ -15,7 +15,7 @@ import re
 import mido
 from fm9.safety import sysex_guard
 from . import firmware_identity
-from . import official33_controls as c,official33_plan as plans,official33_state
+from . import official33_controls as c,official33_plan as plans,official33_state,official33_amp_details
 from .official33_ops import Operation as Op,TARGETS,owner,curve,default_modifier
 
 
@@ -134,7 +134,12 @@ def operations(plan,initial):
             elif eid in c.MODELS:ops.append(Op('model',eid,value=c.MODELS[eid][1]))
             if eid==46:ops.extend((Op('param',46,6,0.),Op('param',46,16,0.)))
             if eid in (70,78):ops.append(Op('tempo',eid))
-            ops.extend(Op('param',eid,pid,value) for pid,value in settings[eid].items())
+            details=[row for row in plan.get('amp_details',[]) if row['voice']==channel] if eid==58 else []
+            if details:
+                ops.extend(Op('param',eid,pid,value) for pid,value in settings[eid].items() if pid!=21)
+                ops.extend(Op('amp_detail',58,row['param_id'],row['value']) for row in details)
+                ops.append(Op('param',58,21,settings[58][21]))
+            else:ops.extend(Op('param',eid,pid,value) for pid,value in settings[eid].items())
     ops.append(Op('name',text=plan['name']))
     for number,scene in enumerate(d.scenes,1):ops.append(Op('name',pid=number,text=scene.name))
     for controller in d.controllers:
@@ -188,7 +193,7 @@ def expected(before,after,op):
     elif kind=='name':
         if pid:wanted['scenes'][pid-1][1]=op.text
         else:wanted['preset'][1]=op.text
-    elif kind in ('param','model','cab','tempo'):
+    elif kind in ('param','amp_detail','model','cab','tempo'):
         channel=_status(before,eid)['channel'];base=channel*c.STRIDES[eid]
         if kind=='model':
             mp=0 if eid==58 else c.MODELS[eid][0]
@@ -201,9 +206,11 @@ def expected(before,after,op):
         else:
             if kind=='tempo':pid=9 if eid==70 else 3;raw=0
             elif kind=='cab':raw=c.cab_raw(pid,value)
+            elif kind=='amp_detail':raw=official33_amp_details.checked(before,pid,value).raw(value)
             else:raw=c.control(eid,pid).raw(value)
             actual=after['bulk'][str(eid)][base+pid]
-            tolerance=0 if kind=='tempo' else c.cab_tolerance(pid) if kind=='cab' else c.control(eid,pid).raw_tolerance
+            tolerance=(0 if kind=='tempo' else c.cab_tolerance(pid) if kind=='cab' else
+                       official33_amp_details.checked(before,pid,value).raw_tolerance if kind=='amp_detail' else c.control(eid,pid).raw_tolerance)
             if abs(actual-raw)>tolerance:raise ValueError('Independent parameter readback differs')
             wanted['bulk'][str(eid)][base+pid]=actual
     elif kind=='allocate':
@@ -242,6 +249,10 @@ def verify_scene(now,plan,number):
 
 
 def skip(now,op):
+    if op.kind=='amp_detail':
+        ctrl=official33_amp_details.checked(now,op.pid,op.value)
+        if op.eid!=58:raise ValueError('Only Amp1 details')
+        return abs(now['bulk']['58'][_status(now,58)['channel']*142+op.pid]-ctrl.raw(op.value))<=ctrl.raw_tolerance
     if op.kind=='channel':return _status(now,op.eid)['channel']==op.value
     if op.kind=='bypass':return _status(now,op.eid)['bypassed']==op.value
     if op.kind=='scene':return now['scene']==op.value
@@ -272,6 +283,8 @@ def skip(now,op):
 
 
 def verify_display(dev,op):
+    if op.kind=='amp_detail':
+        official33_amp_details.verify_display(dev,op.pid,op.value);return
     if op.kind!='param' or (op.eid,op.pid)==(102,0):return
     control=c.control(op.eid,op.pid);text=dev.read_display_text(op.eid,op.pid)
     if control.name in ('COMP_AUTO_MAKEUP','COMP_AUTO_ATT_REL'):
@@ -347,13 +360,16 @@ class Reviews:
                 raise ValueError('Catalog or compiled design changed')
             try:
                 for op in ticket['ops']:
+                    if self.clock()>=ticket['expires']:raise ValueError('Build review expired before next operation')
                     before=snapshot(dev)
                     if not same(before,current):raise ValueError('Concurrent device change; execution stopped')
                     if op.kind=='verify':
                         verify_scene(before,ticket['plan'],op.value);results.append(dict(ok=True,detail=f'Scene {op.value} persisted map verified',hardware_sent=False));continue
                     if skip(before,op):
+                        if op.kind=='amp_detail':verify_display(dev,op)
                         results.append(dict(ok=True,detail=f'{op.kind}: {op.eid} already verified or controlled; no reset',hardware_sent=False));continue
                     frame=op.frame(before);self.guard.check(frame[5])
+                    if self.clock()>=ticket['expires']:raise ValueError('Build review expired after preflights; no SET')
                     dev.outp.send(mido.Message('sysex',data=frame[1:-1]));sent+=1
                     error=None
                     for _ in range(5):

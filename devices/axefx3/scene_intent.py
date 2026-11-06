@@ -63,6 +63,8 @@ def scenes(plan):
     result = []
     if plan.get('mode') == 'official33':
         controlled={c['target'] for c in d['controllers']}
+        explicit=[{row['parameter']:row['value'] for row in voice.get('amp_details',[])} for voice in d['voices']]
+        common=set.intersection(*(set(values) for values in explicit))
         for s in d['scenes']:
             voice=d['voices'][s['voice']];effects={}
             for key in ('wah','drive','compressor','chorus','delay','reverb','geq','peq','pitch','volume'):
@@ -71,7 +73,9 @@ def scenes(plan):
                 if value.get('mix',1)==0 or key=='chorus' and value.get('depth')==0:value['active']=False
                 if key in controlled:value.pop('control' if key in ('wah','pitch') else 'volume',None)
                 effects[key]=value
-            result.append(dict(name=s['name'],base=dict(model=voice['amp_model'],amp=voice['amp'],cab=voice['cab']),
+            # Omitted model defaults are unknown, not a distinct tonal choice.
+            amp={**voice['amp'],**{key:explicit[s['voice']][key] for key in common}}
+            result.append(dict(name=s['name'],base=dict(model=voice['amp_model'],amp=amp,cab=voice['cab']),
                 effects=effects,channels={key:s['voice'] for key in ('amp','cab',*effects)}))
     elif plan.get('mode') == 'album':
         from .album_planning import layout

@@ -19,6 +19,10 @@ Notable changes to ToneCommand. Dates are UTC.
   changes, including before a scan token exists. Hardware write scope is unchanged.
 
 ### Added
+- Enable optional model/channel-qualified Amp details for new official III
+  builds, reusing28 measured scalar codecs with staged typed operations and
+  per-scene review. Two native MK2 builds and an independent editor comparison
+  qualify75 explicit control/model/channel pairs, not every amp or chassis.
 - Enable a separately confirmed same-slot Store on exact official33.01 MK2,
   with full-state/eight-scene verification and no automatic reload. Native
   eight-scene/parallel-fixture persistence, independent editor comparison and

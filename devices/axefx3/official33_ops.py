@@ -48,6 +48,10 @@ class Operation:
         if self.kind not in ('name',) and self.text:raise ValueError('Unexpected operation text')
         eid,pid,value=self.eid,self.pid,self.value
         if self.kind=='param':return c.control(eid,pid).frame(value)
+        if self.kind=='amp_detail':
+            if eid!=58:raise ValueError('Only measured Amp1 details')
+            from . import official33_amp_details
+            return official33_amp_details.checked(state,pid,value).frame(value)
         if self.kind=='model':
             if pid:raise ValueError('Model parameter comes from the host reference')
             return c.model_frame(eid,value)
