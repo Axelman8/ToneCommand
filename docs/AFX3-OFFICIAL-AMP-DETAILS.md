@@ -25,7 +25,8 @@ preamp response and power-amp response. They reuse the existing scalar codecs,
 including pF, Hz, ms, percentages, dimensionless values and On/Off switches.
 Presence Frequency is dimensionless, not a literal Hz value.
 
-Review lists each requested detail in every scene using that voice. Contrast
+Review lists each requested detail in a collapsed Amp/channel widget in every
+scene using that voice; opening it does not change the device. Contrast
 checks compare only details explicitly supplied for all voices. Omitted model
 defaults do not establish a tonal difference. Numeric differences are not proof
 of a matching recording or sufficient audible scene contrast.

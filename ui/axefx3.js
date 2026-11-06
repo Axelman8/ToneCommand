@@ -1142,14 +1142,21 @@ function showDesign(plan){
       const extra=[`${plan.cab_choices[scene.voice].name} | IR1 only | `+tcText("Output A {{level}} dB (construction {{staging}} dB)",{
         level:plan.output_level_db??-18,staging:plan.output_staging_level_db??-18})];
       for(const name of ['drive','compressor','geq','peq','pitch','volume'])if(on(name))extra.push(`${name}: ${JSON.stringify(v[name])}`);
-      for(const detail of plan.amp_details||[])if(detail.voice===scene.voice)extra.push(`${detail.label} (${detail.parameter}): ${detail.value}${detail.unit?' '+detail.unit:''}`);
+      const ampDetails=(plan.amp_details||[]).filter(detail=>detail.voice===scene.voice);
       const values=[`${index+1}. ${scene.name} / ${'ABCD'[scene.voice]}`,
         `${v.amp_model} | gain ${v.amp.gain} | EQ ${v.amp.bass}/${v.amp.mid}/${v.amp.treble} | master ${v.amp.master} | depth ${v.amp.depth} | presence ${v.amp.presence} | ${v.amp.level} dB`,
         on('wah')?`Cry Babe | ${v.wah.frequency_min}-${v.wah.frequency_max} Hz`:tcText('Off'),
         on('chorus')?`${v.chorus.rate_hz} Hz / depth ${v.chorus.depth}% / mix ${v.chorus.mix}%`:tcText('Off'),
         on('delay')?`${v.delay.time_ms} ms / feedback ${v.delay.feedback}% / mix ${v.delay.mix}%`:tcText('Off'),
         on('reverb')?`${v.reverb.time_s} s / mix ${v.reverb.mix}%`:tcText('Off'),extra.join('\n')];
-      for(const value of values){const td=document.createElement('td');td.textContent=value;row.append(td);}el('sceneRows').append(row);
+      for(const value of values){const td=document.createElement('td');td.textContent=value;row.append(td);}
+      if(ampDetails.length){
+        const details=document.createElement('details'),summary=document.createElement('summary');
+        summary.textContent=`Amp 1 / ${'ABCD'[scene.voice]} (${ampDetails.length})`;details.append(summary);
+        for(const detail of ampDetails){const line=document.createElement('div');line.textContent=`${detail.label} (${detail.parameter}): ${detail.value}${detail.unit?' '+detail.unit:''}`;details.append(line);}
+        row.lastElementChild.append(details);
+      }
+      el('sceneRows').append(row);
     }
     return;
   }

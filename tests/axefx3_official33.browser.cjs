@@ -79,12 +79,19 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('n
   assert.equal(plans[0].volume_source,'External 1');assert.equal(plans[0].pitch_source,'External 2');
   assert.equal(await page.locator('#sceneRows tr').count(),8);assert.match(await page.locator('#controllerChoice').innerText(),/External 2/);
   assert.match(await page.locator('#sceneRows').innerText(),/Output A -6 dB \(construction -18 dB\)/);
-  assert.match(await page.locator('#sceneRows tr').nth(0).innerText(),/Input Trim \(DISTORT_TRIM\): 1.1/);
-  assert.match(await page.locator('#sceneRows tr').nth(4).innerText(),/Input Trim \(DISTORT_TRIM\): 1.1/);
-  assert.match(await page.locator('#sceneRows tr').nth(1).innerText(),/High Treble \(DISTORT_HITREBLE\): 1.5 dB/);
+  assert.equal(await page.locator('#sceneRows tr').nth(0).locator('details[open]').count(),0);
+  assert.equal(await page.locator('#sceneRows tr').nth(0).locator('summary').textContent(),'Amp 1 / A (1)');
+  assert.match(await page.locator('#sceneRows tr').nth(0).textContent(),/Input Trim \(DISTORT_TRIM\): 1.1/);
+  assert.match(await page.locator('#sceneRows tr').nth(4).textContent(),/Input Trim \(DISTORT_TRIM\): 1.1/);
+  assert.match(await page.locator('#sceneRows tr').nth(1).textContent(),/High Treble \(DISTORT_HITREBLE\): 1.5 dB/);
   assert(!(await page.locator('#sceneRows tr').nth(2).innerText()).includes('DISTORT_TRIM'));
   assert(await page.locator('#storePanel').isHidden());
-  assert.equal(sends.length,0);await page.click('#reviewbtn');await page.click('#toconfirm');
+  assert.equal(sends.length,0);await page.click('#reviewbtn');
+  const ampWidget=page.locator('#sceneRows tr').nth(0).locator('details');
+  await ampWidget.locator('summary').click();assert(await ampWidget.locator('div').isVisible());
+  assert.match(await ampWidget.innerText(),/Input Trim \(DISTORT_TRIM\): 1.1/);
+  await ampWidget.locator('summary').click();assert(!(await ampWidget.locator('div').isVisible()));assert.equal(sends.length,0);
+  await page.click('#toconfirm');
   assert(await page.locator('#apply').isDisabled());await page.check('#confirmed');assert(await page.locator('#apply').isDisabled());await page.check('#muted');await page.click('#apply');
   await page.waitForFunction(()=>!busy&&currentStage===4);assert.equal(sends.length,1);assert(sends[0].external_audio_muted&&sends[0].target_confirmed);
   // Pedal decisions are visible and required only for active pedal effects.
