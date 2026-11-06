@@ -2,6 +2,18 @@
 const tcText=(key,values={})=>window.TCLanguage?.t(key,values)??key.replace(/\{\{(\w+)\}\}/g,(_,name)=>String(values[name]??''));
 const viewIds={planPanel:'pane-plan',review:'pane-review',confirmPanel:'pane-confirm',result:'pane-send',generate:'engage',toReview:'reviewbtn',toConfirm:'toconfirm',send:'apply'};
 const el=id=>document.getElementById(viewIds[id]||id);
+const plannerNotice=document.createElement('p');plannerNotice.id='plannerStatus';
+plannerNotice.setAttribute('role','status');plannerNotice.hidden=true;
+el('pane-request').prepend(plannerNotice);
+function updatePlannerStatus(){
+  const info=state?.planning,problem=info?.problem||'';
+  plannerNotice.hidden=!info;plannerNotice.className=problem?'warning':'hint';
+  plannerNotice.textContent=info?tcText("AI planner: {{service}}",{service:info.service||info.backend||'?'})+(problem?' | '+problem:''):'';
+  if(problem){
+    for(const id of ['generate','exploreRoutes','namSuggest'])el(id).disabled=true;
+    el('requestNext').textContent=problem;
+  }
+}
 let state=null, proposal=null, busy=false;
 const expressionSelectors={};
 const expressionOptions=document.createElement('div');expressionOptions.id='expressionOptions';expressionOptions.className='formbar';expressionOptions.hidden=true;
@@ -482,6 +494,7 @@ function controls(){
     el('controllerHint').textContent+=state?.wah_planning_supported&&album?tcText(" Wah 1/2 can also be bound separately through CONTROLLERS. Raising pitch is a different function."):tcText(" Wah 1/2 can be bound separately through CONTROLLERS. This build route does not create the binding itself.");
   }
   existingControls();
+  updatePlannerStatus();
 }
 function invalidate(){proposal=null;pedalDraft={};pedalSaved={};stage(0);el('confirmed').checked=el('muted').checked=false;
   el('rigReport').hidden=true;

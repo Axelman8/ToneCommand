@@ -5,6 +5,8 @@ Notable changes to ToneCommand. Dates are UTC.
 ## Unreleased
 
 ### Security
+- Explain an unavailable selected planner directly in the dedicated FX3 request
+  screen, before generation, without changing the provider or hardware rights.
 - Suspend the unqualified Codex CLI planner without account changes or provider
   fallback. Display the reason in settings and the planning status line.
 - Require fresh existing-scene scan consent when its device target/context

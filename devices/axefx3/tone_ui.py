@@ -167,6 +167,11 @@ def register(app, host):
 
     @app.get('/api/axefx3/state')
     def state():
+        # The generic AI settings endpoint is deliberately outside this
+        # workspace. Surface only its public status, never account material.
+        return {**state_snapshot(), 'planning': ai_settings.planning_line()}
+
+    def state_snapshot():
         with host._lock:
             ctx = host.device_context()
             if ctx.kind != 'axefx3' or ctx.adapter is None:

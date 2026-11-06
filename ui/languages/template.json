@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "catalog_version": "1.6.2-lang.2",
-  "catalog_sha256": "ca725f39c408321a3853c231649eb7ed1be8384eabe821a3f908f1e0446596ce",
+  "catalog_sha256": "f4049c22bd56254b2a9e77edbe322b0f104440b4b9444fd42c48ff0a19327668",
   "locale": "xx",
   "name": "Your language",
   "translations": {}

@@ -40,6 +40,21 @@ def test_current_profile_exposes_eight_scenes_without_generic_write_capability(w
     assert not dev.reg.params and not data.get('nam_selection_supported')
 
 
+def test_fx3_status_surfaces_selected_planner_hold_without_ai_or_writes(workspace,monkeypatch):
+    client,dev,now,host,ai=workspace
+    status=dict(backend='codex',service='ChatGPT via Codex CLI',model='configured default',
+        problem='Tool-free planning is not qualified; no fallback.')
+    monkeypatch.setattr(tone_ui.ai_settings,'planning_line',lambda:deepcopy(status))
+    response=client.get('/api/axefx3/state')
+    assert response.status_code==200 and response.json()['planning']==status
+    assert response.json()['connected']
+    ai.assert_not_called();dev.outp.send.assert_not_called()
+    host.device_context=lambda:SimpleNamespace(kind='fm9',adapter=None)
+    disconnected=client.get('/api/axefx3/state').json()
+    assert disconnected['connected'] is False and disconnected['planning']==status
+    ai.assert_not_called();dev.outp.send.assert_not_called()
+
+
 def test_incomplete_existing_grid_remains_visible_without_invented_route(workspace):
     client,dev,now,host,ai=workspace
     now['grid']=[dict(row=0,col=0,effect_id=58,cable_in_mask=0)]

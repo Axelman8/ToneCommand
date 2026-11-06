@@ -30,6 +30,11 @@ invariant this codebase is organised around.
 
 ## Layers, in dependency order
 
+The dedicated FX3 state response also carries the selected planner's public
+status. Its request UI explains a provider hold before generation and disables
+only new AI requests, not controller reads or previously reviewed SEND. No
+generic FM9 endpoint is exposed; `server.py` remains8918 lines.
+
 The unqualified Codex CLI runner is suspended before account/process/output IO,
 without changing saved selections or falling back to another provider. Its
 planning status reports the hold. Existing-scene survey consent in the FX3 UI

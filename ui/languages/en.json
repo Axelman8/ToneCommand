@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "catalog_version": "1.6.2-lang.2",
-  "catalog_sha256": "ca725f39c408321a3853c231649eb7ed1be8384eabe821a3f908f1e0446596ce",
+  "catalog_sha256": "f4049c22bd56254b2a9e77edbe322b0f104440b4b9444fd42c48ff0a19327668",
   "locale": "en",
   "name": "English",
   "translations": {
@@ -52,6 +52,7 @@
     "AFTER / EDIT": "AFTER / EDIT",
     "AI RECOMMENDATION": "AI RECOMMENDATION",
     "AI is developing the proposal. Nothing is sent to the Fractal yet...": "AI is developing the proposal. Nothing is sent to the Fractal yet...",
+    "AI planner: {{service}}": "AI planner: {{service}}",
     "AI uses local audio measurements, not guitar isolation or direct listening to the recording. No proven tone match or physical volume control.": "AI uses local audio measurements, not guitar isolation or direct listening to the recording. No proven tone match or physical volume control.",
     "AI: {{v0}} / {{v1}} | Target: preset {{v2}} | Proposal valid for 10 minutes": "AI: {{v0}} / {{v1}} | Target: preset {{v2}} | Proposal valid for 10 minutes",
     "AMP / CAB + pedals": "AMP / CAB + pedals",
