@@ -9,7 +9,7 @@ import hashlib,json
 
 from . import firmware_identity,protocol,official33_controls as c
 
-RELEASED=False
+RELEASED=True
 MODELS=frozenset({0,1,6,8,15})
 KNOBS={0:('Distortion','Filter'),1:('Sustain','Tone'),6:('Drive','Tone'),
        8:('Drive','Tone'),15:('Gain','Tone')}

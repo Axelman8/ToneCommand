@@ -44,9 +44,8 @@ this writer. This is not a claim that every Fractal effect or parameter is enabl
 - Fixed, measured effect models: Cry Babe, T808 Mod, Modern VCA Compressor,
   Analog Stereo Chorus, Digital Mono Delay, Small Room Reverb, 10 Band Variable
   Q GEQ, PEQ with measured band types, Advanced Whammy and Volume.
-- The separately gated MK2 Drive extension prepares Rat Distortion,
+- The separately qualified MK2 Drive extension offers Rat Distortion,
   PI Fuzz, T808 OD and Blues OD with model-specific primary knob labels.
-  It remains unavailable until the full-build acceptance is finished.
   Omitted `drive.model` retains the old T808 Mod path. See
   [the exact model/channel scope](AFX3-OFFICIAL-DRIVE-MODELS.md).
 - Explicit drive, compressor, chorus, delay, reverb, EQ, pitch and volume

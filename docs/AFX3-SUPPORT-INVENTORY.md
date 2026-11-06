@@ -37,8 +37,8 @@ The JSON includes actual loaded control names, model counts, bounded instance
 scope, declared chassis storage policy and unresolved gaps. Current existing-only
 extensions are listed separately from the unchanged fixed-route numeric count.
 
-The separately gated Drive extension prepares five exact new-build model
-choices on MK2 and retains the old T808 Mod choice while held. Its87-name current
+The separately qualified Drive extension offers five exact new-build model
+choices on MK2 and retains the old T808 Mod choice on MK1. Its87-name current
 catalog remains factual metadata, not87 writable models. The inventory reports
 these chassis-specific choices without promoting physical MK1 acceptance or
 changing the72-control denominator. See

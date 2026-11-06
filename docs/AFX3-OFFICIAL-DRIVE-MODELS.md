@@ -1,17 +1,17 @@
 # Official33.01 Drive model qualification
 
-Status: component-qualified, new-build extension still gated. The eight-scene
-native trial verified442 writes and all eight scene maps, then its fixed
-ten-minute deadline stopped before selecting scene1 and setting final Output-6.
-No SET failed or was retried; Output remains at construction level-18. The
-original failed full-build report is retained, not relabeled as a complete pass.
-The adaptive deadline needs a fresh independently inspected full-build run
-before this module is enabled. The expired proposal is never reused, extended
-in flight or automatically retried. Windows desktop access is required for that
-editor comparison. Existing T808 Mod functionality is unchanged.
+Status: qualified for exact33.01.20261031 MK2 new builds. Component tests cover
+all five models on A-D. Separate eight-scene native builds completed from an
+existing route (167 SETs) and an empty preset (365 SETs); all eight scene maps,
+final scene1 and Output-6 were verified. Each has an independent ordinary
+Axe-Edit comparison of all sixteen requested Drive values and model names.
+Test329 and all eight original maps were separately restored exactly, no Store.
 
-Checkpoint:6 November2026. This is a preparation branch, not a newly deployed
-application or published release.
+The original ten-minute trial stopped after442 verified SETs and all eight
+scene maps, before its last two actions. That failure report is retained, not
+relabeled successful. A new review with the explicit bounded deadline passed;
+no expired token was reused, extended in flight or automatically retried.
+Existing T808 Mod functionality is unchanged. Qualification:6 November2026.
 
 This is a bounded new-build extension, not approval for all Drive models or
 all parameters. It uses the existing first-instance serial guitar route,
@@ -72,9 +72,15 @@ Quiet staging is not a physical limiter or proof of audible tone/loudness.
 Component tests cover all five selectors, channels A-D and the existing numeric
 ranges, including0 and upper endpoints. Independent ordinary Axe-Edit reads
 compare each model and all four requested values on every channel. The complete
-four-model/eight-scene new-build test separately exercises the typed review and
-SEND executor. Its deadline failure described above is not a complete pass or
-a selected-AI/native browser-SEND test.
+four-model/eight-scene new-build tests separately exercise the typed review and
+SEND executor. These are not selected-AI or native browser-SEND tests.
+
+The empty-start comparison used semantic UI Automation against the verified
+Axe-Edit process and exact device/preset/scene/model context. It read each
+current control name/value and navigated only channel buttons, returning to A.
+This worked while Windows's screensaver blocked foreground input/capture. No
+security setting was changed, no login was bypassed and no screenshot is claimed
+for that comparison. The existing-route comparison includes a screenshot.
 
 Software fixtures use isolated fake AI/transports for HTTP consent, expiry,
 uncertainty, controller recompilation and review rendering. A passing simulator

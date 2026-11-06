@@ -82,11 +82,12 @@ selected-provider acceptance remain separate. See
 
 ## Drive model increment
 
-The held Drive new-build increment prepares four alternative models alongside T808 Mod,
+The qualified Drive new-build increment adds four alternative models alongside T808 Mod,
 with explicit model-specific primary knob names, staged typed operations and
 per-voice review. The87-name current catalog is a denominator, not write
-authority. Full-build deadline follow-up remains open before release. Other
-models/instances, existing-preset editing and physical MK1
+authority. Eight-scene existing-route and empty-start builds, independent editor
+comparisons and exact restoration passed. Other models/instances,
+existing-preset editing and physical MK1
 acceptance remain separate. See [the scope](AFX3-OFFICIAL-DRIVE-MODELS.md).
 
 ## Free-grid qualification increment

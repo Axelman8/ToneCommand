@@ -19,10 +19,12 @@ Notable changes to ToneCommand. Dates are UTC.
   changes, including before a scan token exists. Hardware write scope is unchanged.
 
 ### Added
-- Prepare gated official33.01 MK2 new builds with Rat Distortion, PI Fuzz,
+- Enable qualified official33.01 MK2 new builds with Rat Distortion, PI Fuzz,
   T808 OD and Blues OD alongside T808 Mod. Preserve the old default path;
   expose exact per-model primary knob labels and staged typed operations.
   The87-name factual catalog is not an87-model write permission.
+  Native existing-route and empty-start eight-scene builds plus independent
+  editor comparisons qualify the five models on channels A-D.
 - Scale the explicit bounded full-build review deadline with the operation
   count, from ten to at most thirty minutes. Keep expiry checks before every
   operation and after preflights; never extend a running review or retry SET.
