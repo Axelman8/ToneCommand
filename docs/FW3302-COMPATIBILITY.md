@@ -32,3 +32,21 @@ scope. No MK1 hardware verification or new NAM installation is claimed.
 Source: manufacturer's[33.02 firmware ZIP with Release Notes.pdf](https://www.fractalaudio.com/downloads/firmware-presets/axe-fx-3/33p0/axefxiii_dsp_rel_33p02.zip),
 linked by the[regional downloads page](https://www.g66.eu/en/products-fractal-audio-axe-fx-iii-downloads).
 No firmware was installed by TC or by this verification tool.
+
+## Closed grid qualification fixture
+
+`devices/axefx3/qualification3302.py` is an opt-in developer experiment, not
+registered in the application, AI reference or device capabilities. It tests
+only the ten previously captured horizontal Compressor1/Drive1 steps on a
+detached fifth row of empty329, scene1, exact33.02 identity and declaredMK2.
+The final output wrapper consumes one exact step permission before output.
+Full counted native state must settle after every step, and the complete
+original state must match at the end. A900-second lifetime, foreign state
+change or ambiguous output stops the sequence without repeating a SET or
+automatically recalling/rewriting the preset.
+
+An editor checkpoint releases MIDI first. Reacquiring it requires the entire
+held checkpoint to match before proceeding. No input/output blocks, models,
+levels, effects parameters, scene/channel/bypass, controllers, Store or NAM
+commands can be emitted through this experiment. Synthetic tests alone are
+not qualification and do not enable any production33.02 write capability.
