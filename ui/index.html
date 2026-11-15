@@ -4078,6 +4078,13 @@
         <p class="hint">Missing translations stay English. Preset names, AI replies and technical identifiers are unchanged.</p>
         <p class="hint" id="tc-language-status" role="status" data-no-translate></p>
       </div>
+      <details class="console" id="firmware-options">
+        <summary>Firmware options</summary>
+        <p class="hint">Compare available firmware metadata with the TC baseline. New options are not automatically enabled.</p>
+        <button class="small" id="firmware-options-refresh">REFRESH COMPARISON</button>
+        <p class="hint" id="firmware-options-status" role="status"></p>
+        <ul id="firmware-options-changes"></ul>
+      </details>
       <div class="console" data-label="WHO PLANS YOUR TONES" id="aimodal">
         <div class="airow">
           <!-- One question, answered by picking a name. The plumbing that
@@ -10827,6 +10834,22 @@ function aiModal(open) {
   if (open) { openDrawer('settings'); $('aibackend').focus(); }
   else { closeDrawer(); }
 }
+
+$('firmware-options-refresh').onclick=async()=>{
+  const button=$('firmware-options-refresh');button.disabled=true;
+  try{
+    const response=await fetch('/api/firmware/comparison');
+    if(!response.ok)throw Error('Firmware comparison unavailable');
+    const report=await response.json();
+    $('firmware-options-status').textContent=`${report.device}: ${report.current||'?'} | ${report.baseline||'?'} | ${report.status}. ${report.notice}`;
+    $('firmware-options-changes').replaceChildren(...report.changes.map(change=>{
+      const item=document.createElement('li');
+      item.textContent=`${change.family||'Section '+change.section} / ${change.parameter_id}: ${change.change}; ${change.tc_status}`;
+      return item;
+    }));
+  }catch(error){$('firmware-options-status').textContent=error.message;}
+  finally{button.disabled=false;}
+};
 
 async function loadAiSettings() {
   try {

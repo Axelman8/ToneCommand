@@ -15,6 +15,7 @@ import re
 import mido
 from fm9.safety import sysex_guard
 from . import firmware_identity
+from . import official33_scope
 from . import official33_controls as c,official33_plan as plans,official33_state,official33_amp_details,official33_drive
 from .official33_ops import Operation as Op,TARGETS,owner,curve,default_modifier
 
@@ -28,8 +29,7 @@ def supported(dev):
         try:
             if midi_transport.backend()!='mido':return False
         except midi_transport.TransportError:return False
-    return (c.RELEASED and dev.reg.firmware==firmware_identity.RELEASE3301_KEY
-            and getattr(dev.reg,'hardware_variant',None) in ('mk1','mk2'))
+    return c.RELEASED and official33_scope.supported(dev)
 
 
 def snapshot(dev):return official33_state.snapshot(dev)

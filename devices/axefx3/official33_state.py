@@ -6,15 +6,15 @@ identity, incomplete records or concurrent state changes fail explicitly.
 from dataclasses import asdict
 import json
 
-from . import firmware_identity,protocol,profile
+from . import firmware_identity,protocol,profile,official33_scope
 from .official33_controls import NODES,STRIDES
 
 
 def snapshot(dev):
     identity=dev._request(protocol.envelope(8,[]),lambda d:d if d[4]==8 else None)
-    if (firmware_identity.identify(identity)!=firmware_identity.RELEASE3301_KEY
-            or dev.reg.firmware!=firmware_identity.RELEASE3301_KEY):
-        raise ValueError('Exact official33.01 identity required; no compatibility guess')
+    if (firmware_identity.identify(identity)!=dev.reg.firmware
+            or not official33_scope.readable(dev.reg.firmware)):
+        raise ValueError('Exact observed official firmware identity required; no compatibility guess')
     preset,scene=dev.current_preset(),dev.current_scene()
     if not preset or type(scene) is not int or scene not in range(1,9):
         raise ValueError('Current preset and scene unreadable')

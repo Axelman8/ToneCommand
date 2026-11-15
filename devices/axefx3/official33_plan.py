@@ -8,6 +8,7 @@ from typing import Annotated,Literal
 from pydantic import BaseModel,ConfigDict,Field,StrictInt,model_validator
 
 from . import amp_catalog,beta5_core_plan,official33_amp_details,official33_drive
+from . import official33_scope
 from .official33_controls import NODES,LABELS,OUTPUT_STAGING_DB,OUTPUT_FINAL_DB
 
 Text=Annotated[str,Field(min_length=1,max_length=31,pattern=r'^[ -~]+$')]
@@ -190,6 +191,8 @@ def compile_design(reg,raw,contract=None):
     from .official33_controls import control
     from . import official33_quality,scene_contract
     d=Design.model_validate(raw);amps=amp_catalog.roster(amp_catalog.FIRMWARE)
+    if d.controllers and not official33_scope.controllers(reg.firmware):
+        raise ValueError('New controller bindings need separate qualification on this firmware')
     cabs=beta5_core_plan.cabinet_choices(reg);ordinals=[];choices=[];drive_ordinals=[]
     for index,voice in enumerate(d.voices):
         found=[int(i) for i,name in amps.items() if name==voice.amp_model]
@@ -247,6 +250,7 @@ def reference(reg):
     from . import effect_capabilities,official33_quality
     rule_facts,_=official33_quality.rules()
     return json.dumps(dict(device='Axe-Fx III',firmware=reg.firmware,
+        firmware_comparison=official33_scope.comparison(reg),
         amp_models=amp_catalog.roster(amp_catalog.FIRMWARE),
         cabs=[dict(bank=b,slot=o+1,name=n) for (b,o),n in sorted(beta5_core_plan.cabinet_choices(reg).items())],
         route=list(LABELS),channels='A-D',scenes='1-8',scene_counts=list(range(1,9)),amp_channels=4,
@@ -260,10 +264,15 @@ def reference(reg):
         output_level_db=OUTPUT_FINAL_DB,output_staging_level_db=OUTPUT_STAGING_DB,
         amp_level_db_max=-12,delay_feedback_max_percent=35,
         existing_preset_workflow='Full reviewed rebuild of this exact route, not a targeted text patch preserving original settings',
-        unsupported=['NAM','Store','arbitrary routing','global CC changes','Dyna-Cabs','unmeasured effects/models']))
+        unsupported=['NAM','Store','arbitrary routing','global CC changes','Dyna-Cabs','unmeasured effects/models']
+            + ([] if official33_scope.controllers(reg.firmware) else ['new controller bindings'])))
 
 
 SYSTEM='''Design a playable Axe-Fx III AMP/CAB preset using the supplied exact catalog.
+Read firmware_comparison as metadata evidence, never permission to use new
+controls. Do not reject the whole request merely because firmware differs.
+Use the available host controls. If a specifically requested new option is not
+available, explain the limitation and ask about a supported alternative.
 Develop genuinely different requested sounds, not only scene names. Give each
 scene an intent and a technically coherent realization through channel voices,
 gain/EQ/cab choices and only appropriate configured effects. Four channel voices

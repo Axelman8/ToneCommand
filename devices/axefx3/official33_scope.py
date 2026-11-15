@@ -1,0 +1,62 @@
+"""Exact-build qualification and explicit per-connection compatibility consent."""
+import weakref
+from . import firmware_identity as identity
+from . import protocol
+
+# Enabled only after native, independent editor and normal TC acceptance.
+RELEASE3302 = False
+_consents = weakref.WeakKeyDictionary()
+
+
+def readable(firmware):
+    return firmware in (identity.RELEASE3301_KEY, identity.RELEASE3302_KEY)
+
+
+def buildable(firmware, variant):
+    return (variant in ('mk1', 'mk2') and firmware == identity.RELEASE3301_KEY
+            or RELEASE3302 and variant == 'mk2' and firmware == identity.RELEASE3302_KEY)
+
+
+def controllers(firmware):
+    return firmware == identity.RELEASE3301_KEY
+
+
+def eligible(dev):
+    return (dev.reg.firmware == identity.RELEASE3302_KEY
+            and getattr(dev.reg, 'hardware_variant', None) in ('mk1','mk2'))
+
+
+def consented(dev):
+    if not eligible(dev):return False
+    try:return _consents.get(dev) == (dev.reg.firmware, dev.reg.hardware_variant)
+    except TypeError:return False
+
+
+def supported(dev):
+    return buildable(dev.reg.firmware, getattr(dev.reg, 'hardware_variant', None)) or consented(dev)
+
+
+def describe(dev):
+    return dict(available=eligible(dev), acknowledged=consented(dev),
+        firmware=dev.reg.firmware, baseline=identity.RELEASE3301_KEY,
+        variant=getattr(dev.reg, 'hardware_variant', None),
+        scope='Bounded AMP/CAB route, up to eight scenes and existing measured effect controls. No NAM, Dyna-Cabs, new controller bindings or Store.',
+        warning='Firmware differs from the qualified baseline. Compatibility is not full firmware qualification. Each write must pass independent readback and preservation checks; any mismatch stops execution. External audio mute and normal SEND confirmation remain required.')
+
+
+def comparison(reg):
+    from fm9.firmware_comparison import report
+    from .official33_controls import CONTROLS
+    from .official33_ops import INSERT
+    return report('axefx3',reg.firmware,supported={(INSERT[eid],pid) for eid,pid in CONTROLS})
+
+
+def confirm(dev, firmware, variant, acknowledged):
+    if (acknowledged is not True or not eligible(dev) or firmware != dev.reg.firmware
+            or variant != dev.reg.hardware_variant):
+        raise ValueError('Explicit confirmation of the current firmware/chassis is required')
+    reply = dev._request(protocol.envelope(8, []), identity.parse_response)
+    if identity.identify(reply) != firmware:
+        raise ValueError('Firmware changed or its complete identity is unknown; nothing enabled')
+    _consents[dev] = (firmware, variant)
+    return dict(**describe(dev), hardware_written=False)

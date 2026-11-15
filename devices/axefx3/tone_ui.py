@@ -18,6 +18,7 @@ from . import audio_measurements, request_intake, design_dialogue,wah_voicing,sc
 from .audio_measurements import Measurements
 from . import beta5_core, beta5_core_plan
 from . import official33_build,official33_plan
+from . import official33_scope
 from . import expression_choices,official_store
 from . import official33_quality,existing_reference
 from . import existing_review,existing_ui
@@ -76,6 +77,13 @@ class PlanControllers(BaseModel):
 class Profile(BaseModel):
     model_config = ConfigDict(extra='forbid')
     variant: Literal['mk1','mk2']
+
+
+class Compatibility(BaseModel):
+    model_config = ConfigDict(extra='forbid')
+    firmware: str = Field(min_length=1,max_length=80)
+    variant: Literal['mk1','mk2']
+    acknowledged: StrictBool
 
 
 class AmpRefresh(BaseModel):
@@ -175,7 +183,22 @@ def register(app, host):
         ctx=host.device_context()
         result['official_store_supported']=bool(ctx.kind=='axefx3' and ctx.adapter is not None
             and official_store.supported(ctx.adapter))
-        return {**result, 'planning': ai_settings.planning_line()}
+        compatibility = (official33_scope.describe(ctx.adapter)
+            if ctx.kind=='axefx3' and ctx.adapter is not None
+            and not is_readonly_device(ctx.adapter) else None)
+        comparison=(official33_scope.comparison(ctx.adapter.reg)
+            if ctx.kind=='axefx3' and ctx.adapter is not None else None)
+        return {**result, 'planning': ai_settings.planning_line(), 'compatibility': compatibility,
+            'firmware_comparison':comparison}
+
+    @app.post('/api/axefx3/compatibility')
+    def confirm_compatibility(body: Compatibility):
+        with host._lock:
+            editable()
+            try:
+                return official33_scope.confirm(selected(),body.firmware,body.variant,body.acknowledged)
+            except ValueError as exc:
+                raise HTTPException(409,str(exc)) from exc
 
     def state_snapshot():
         with host._lock:
@@ -210,8 +233,9 @@ def register(app, host):
                     return dict(connected=True,workspace=workspace,firmware=dev.reg.firmware,
                         profile={**policy,'bounded_write_supported':True},audio_analysis_version=2,
                         official33_supported=True,ai_clarification_supported=True,amp_refresh_supported=True,scene_contract_supported=True,
-                        existing_edit_supported=existing_review.RELEASED,
+                        existing_edit_supported=existing_review.RELEASED and official33_scope.controllers(dev.reg.firmware),
                         expression_bindings=expression_choices.existing(now),
+                        controller_bindings_supported=official33_scope.controllers(dev.reg.firmware),
                         navigation_supported=navigation.supported(dev),amp_inventory=amp_inventory.report(dev.reg),
                         preset=now['preset'][0],name=now['preset'][1],scene=now['scene'],
                         cab_count=len(dev.reg.cab_catalog.names),route_problem=problem,
@@ -219,7 +243,8 @@ def register(app, host):
                         route_blocks=[dict(label=official33_plan.LABELS[i],channel='ABCD'[next(b['channel'] for b in now['status'] if b['effect_id']==eid)],
                             bypassed=next(b['bypassed'] for b in now['status'] if b['effect_id']==eid)) for i,eid in enumerate(official33_plan.NODES)] if now['grid']==official33_build.c.grid(True) else [],
                         scene_names=now['scenes'],request_scene_limit=8,
-                        warning='Official33.01 bounded AMP/CAB route: up to8 scenes, four voices, configured guitar effects and External controllers. Builds edit memory only; separate verified Store requires explicit permanent-write confirmation. No NAM, Dyna-Cabs or automatic Undo.')
+                        warning='Bounded AMP/CAB route: up to8 scenes, four voices and configured guitar effects. Controller and Store permissions are separate. No NAM, Dyna-Cabs or automatic Undo.'
+                            + (' Explicit firmware compatibility consent is active; readback failure stops execution.' if official33_scope.consented(dev) else ''))
                 if beta5_core.supported(dev):
                     now=beta5_core.snapshot(dev)
                     try:

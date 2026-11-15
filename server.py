@@ -406,6 +406,20 @@ def api_device():
             **_axefx3_read_profile()}
 
 
+@app.get('/api/firmware/comparison')
+def api_firmware_comparison():
+    from fm9.firmware_comparison import report
+    ctx=device_context()
+    if ctx.kind=='axefx3':
+        from devices.axefx3.official33_scope import comparison
+        return comparison(ctx.registry)
+    current=None
+    if ctx.kind in ('fm9','fm3') and ctx.adapter is not None:
+        try:current=ctx.adapter.firmware_label()
+        except (OSError,RuntimeError,ValueError):pass
+    return report(ctx.kind,current)
+
+
 @app.post("/api/device/select")
 def api_device_select(body: dict):
     """Say which device a build targets. Refused under GIG LOCK (the rig is

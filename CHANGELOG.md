@@ -4,6 +4,17 @@ Notable changes to ToneCommand. Dates are UTC.
 
 ## Unreleased
 
+### Firmware compatibility and option comparison
+- Add explicit firmware-difference consent for the existing bounded III33.02
+  AMP/CAB route, up to eight scenes. Consent is tied to this connection and
+  exact firmware/chassis, performs no hardware write and does not replace SEND.
+- Compare normalized editor metadata through one read-only FM3/FM9/III engine.
+  Missing evidence is unknown. Show changed/new options and supply them to the
+  AI without automatically enabling new controls or rejecting unrelated sounds.
+- Retain complete state and display readback, level/feedback bounds and refusal
+  of unknown outcomes. NAM, Dyna-Cabs, Store, new controllers and advanced
+  firmware-specific controls require their own permissions and qualification.
+
 ### Codex planner recovery
 - Restore the selected existing-account Codex text planner on qualified
   Windows x64 binaries/model. Distinguish the SDK's exact non-fatal pre-turn

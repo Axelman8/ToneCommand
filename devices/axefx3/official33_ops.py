@@ -3,7 +3,7 @@ from dataclasses import dataclass
 import math
 from . import protocol,row_fixture
 from .name_edits import NameEdit
-from . import official33_controls as c
+from . import official33_controls as c,official33_scope
 
 INSERT = dict(zip(c.NODES,(41,20,25,7,10,11,16,13,12,8,9,23,40,46)))
 TARGETS = {94:5,102:0,110:3}
@@ -86,6 +86,8 @@ class Operation:
             if eid or value or type(pid) is not int or pid not in range(9):raise ValueError('Preset or scene1-8 name required')
             return NameEdit(state['preset'][0],self.text,pid or None).frame()
         if self.kind in ('allocate','source','auto','scope'):
+            if not official33_scope.controllers(state.get('firmware')):
+                raise ValueError('Controller writes are not qualified on this firmware')
             if eid not in TARGETS or pid:raise ValueError('Unmeasured controller operation')
             index=owner(state,eid)
             if self.kind=='allocate':

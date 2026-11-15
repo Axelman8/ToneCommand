@@ -1,5 +1,16 @@
 # Architecture
 
+Firmware differences are read-only metadata facts in `fm9/firmware_comparison`.
+The same normalized comparison handles FM3, FM9 and III, but missing baselines
+or editor files remain unknown. It never grants a model, parameter or write.
+The bounded III route may use explicit, exact-build, per-connection consent
+for33.02 without claiming full qualification. Full identity, typed operations,
+all-state preservation and independent readback still precede every write.
+New controller bindings, NAM, Store and changed unmeasured controls stay out.
+The AI receives the comparison and uses only its existing host grammar.
+`server.py` now measures9,063 lines. The shared report endpoint is GET-only;
+the dedicated compatibility POST changes only a server-owned consent receipt.
+
 What this program is shaped like, why, and what is wrong with it. Written
 2026-09-01 against 871 tests passing.
 

@@ -6,9 +6,14 @@ import mido
 
 from fm9.safety import sysex_guard
 from . import official33_build as build
+from . import official33_scope
 from .official33_ops import Operation as Op,TARGETS,owner,curve
 
 LABELS={94:'Wah 1 / Control',102:'Volume 1 / Volume',110:'Pitch 1 / Control'}
+
+
+def supported(dev):
+    return build.supported(dev) and official33_scope.controllers(dev.reg.firmware)
 
 
 def assess(now,eid,source,auto):
@@ -37,6 +42,7 @@ def inspect(dev):
         try:assess(now,eid,12,None);reason=None
         except ValueError as exc:reason=str(exc)
         if build.uncertain(dev):reason='Reconnect and inspect after uncertain execution'
+        if not supported(dev):reason='Controller writes need separate qualification on this firmware'
         source=record[0] if record else 0
         targets.append(dict(effect_id=eid,label=label,source=source,
             source_name={0:'NONE',12:'External 1',13:'External 2'}.get(source,'Unknown'),
@@ -55,7 +61,7 @@ class Reviews:
     def prepare(self,dev,request):
         self.clear()
         if set(request)-{'effect_id','source','auto_engage'}:raise ValueError('Unknown controller request field')
-        if not build.supported(dev) or dev in self.uncertain or build.uncertain(dev):raise ValueError('Reconnect and inspect after uncertain controller execution')
+        if not supported(dev) or dev in self.uncertain or build.uncertain(dev):raise ValueError('Reconnect and inspect after uncertain controller execution')
         now=build.snapshot(dev);eid,source,auto=request['effect_id'],request['source'],request.get('auto_engage')
         index=assess(now,eid,source,auto)
         if not build.same(build.snapshot(dev),now):raise ValueError('Controller state changed during review')
@@ -71,7 +77,7 @@ class Reviews:
         if (not ticket or ticket['device'] is not dev or type(token) is not str or not token.isascii()
                 or not secrets.compare_digest(token,ticket['token']) or external_audio_muted is not True
                 or target_confirmed is not True or self.clock()>=ticket['expires']
-                or not build.supported(dev) or dev in self.uncertain or build.uncertain(dev)):
+                or not supported(dev) or dev in self.uncertain or build.uncertain(dev)):
             raise ValueError('Fresh matching controller review, target and external mute required')
         results=[]
         with dev._lock:

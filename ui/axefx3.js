@@ -15,6 +15,39 @@ function updatePlannerStatus(){
   }
 }
 let state=null, proposal=null, busy=false;
+const firmwarePanel=document.createElement('details');firmwarePanel.id='firmwareCompatibility';firmwarePanel.className='panel';firmwarePanel.hidden=true;
+const firmwareTitle=document.createElement('summary');firmwareTitle.textContent=tcText("Firmware compatibility and new options");firmwarePanel.append(firmwareTitle);
+const firmwareMessage=document.createElement('p'),firmwareChanges=document.createElement('ul');firmwarePanel.append(firmwareMessage,firmwareChanges);
+const firmwareLabel=document.createElement('label'),firmwareAck=document.createElement('input');firmwareAck.type='checkbox';firmwareAck.id='firmwareCompatibilityAck';
+firmwareLabel.append(firmwareAck,document.createTextNode(' '+tcText("I understand the firmware difference. Use the existing bounded controls with readback checks; do not enable unverified new features.")));
+const firmwareConfirm=document.createElement('button');firmwareConfirm.id='firmwareCompatibilityConfirm';firmwareConfirm.textContent=tcText("Enable compatibility for this connection");
+firmwarePanel.append(firmwareLabel,firmwareConfirm);el('pane-request').prepend(firmwarePanel);
+let firmwareBinding='';
+function renderFirmware(){
+  const info=state?.compatibility,comparison=state?.firmware_comparison;
+  const binding=state?.connected?`${state.workspace?.pid}|${state.firmware}|${state.profile?.variant}`:'';
+  if(binding!==firmwareBinding){firmwareAck.checked=false;firmwareBinding=binding;}
+  firmwarePanel.hidden=!info?.available&&comparison?.status!=='compared';
+  if(firmwarePanel.hidden)return;
+  firmwareMessage.textContent=info?.available
+    ?tcText("Detected {{current}}; qualified baseline {{baseline}}. {{status}}",{current:info.firmware,baseline:info.baseline,status:info.acknowledged?tcText("Compatibility consent is active for this connection."):tcText("Confirm below to use existing AMP/CAB and effects. No preset is sent by this confirmation.")})
+    :tcText("Firmware options are compared read-only; this report grants no write permission.");
+  firmwareChanges.replaceChildren();
+  if(comparison?.status==='compared'){
+    const line=document.createElement('li');line.textContent=tcText("{{count}} metadata controls unchanged. New or changed controls below are not automatically enabled.",{count:comparison.unchanged_controls});firmwareChanges.append(line);
+    for(const change of comparison.changes){const li=document.createElement('li');li.textContent=`${change.family||'Section '+change.section} / ${change.parameter_id}: ${change.change}; ${change.tc_status}`;firmwareChanges.append(li);}
+  }else{const li=document.createElement('li');li.textContent=tcText("Matching editor metadata is unavailable; new options cannot yet be compared.");firmwareChanges.append(li);}
+  firmwareLabel.hidden=firmwareConfirm.hidden=!info?.available||!!info.acknowledged;
+  firmwareConfirm.disabled=busy||!firmwareAck.checked||!state?.connected;
+  if(info?.available&&!info.acknowledged)firmwarePanel.open=true;
+}
+firmwareAck.onchange=renderFirmware;
+firmwareConfirm.onclick=()=>run(async()=>{
+  if(!firmwareAck.checked||!state?.compatibility?.available)throw Error(tcText("Confirm the current firmware difference first."));
+  const result=await api('compatibility',{firmware:state.compatibility.firmware,variant:state.compatibility.variant,acknowledged:true});
+  if(result.hardware_written!==false)throw Error('Unexpected compatibility response');
+  await refresh();
+});
 const expressionSelectors={};
 const expressionOptions=document.createElement('div');expressionOptions.id='expressionOptions';expressionOptions.className='formbar';expressionOptions.hidden=true;
 for(const [target,label] of [['volume',tcText("Volume expression source")],['pitch',tcText("Pitch expression source")]]){
@@ -400,7 +433,7 @@ function renderCapabilities(){
   const values={version:state.firmware};
   if(state.official33_supported){
     current.textContent=tcText("FW {{version}}: up to 8 scenes and four channel voices A-D. Choose from the verified amplifier catalogue and Legacy Cab IR1. Supported effects: Wah, Drive, Compressor, Chorus, Delay, Reverb, Graphic/Parametric EQ, Pitch and Volume.",values);
-    controllers.textContent=tcText("Choose External 1/2 for Wah, Volume or Pitch in PLAN or REVIEW. Wah offers Auto Engage Off or Fast Pos. Global pedal/CC mapping stays on your device.");
+    controllers.textContent=state?.controller_bindings_supported===false?tcText("New controller bindings need separate firmware verification. Existing bindings are not cleared."):tcText("Choose External 1/2 for Wah, Volume or Pitch in PLAN or REVIEW. Wah offers Auto Engage Off or Fast Pos. Global pedal/CC mapping stays on your device.");
     limits.textContent=tcText("Fixed serial chain, first block instances only. Empty presets or this exact existing chain are supported. This builder does not enable NAM, Dyna-Cabs, FullRes, arbitrary routing, extra instances or automatic Undo.")+' '+
       (state.official_store_supported?tcText("Preset storage is separate: use Settings > Save current preset and confirm the destination."):tcText("Permanent preset storage is not qualified for this profile."));
     controllers.hidden=limits.hidden=false;
@@ -413,10 +446,11 @@ function renderCapabilities(){
 }
 window.addEventListener('tc-language-changed',renderCapabilities);
 function controls(){
+  renderFirmware();
   renderCapabilities();
   renderExistingReference();
   expressionOptions.hidden=!state?.official33_supported;
-  for(const select of Object.values(expressionSelectors))select.disabled=busy||!state?.official33_supported||adjusting;
+  for(const select of Object.values(expressionSelectors))select.disabled=busy||!state?.official33_supported||state?.controller_bindings_supported===false||adjusting;
   const currentBindings=Object.entries(state?.expression_bindings||{}).map(([target,binding])=>`${target}: ${binding.source}`).join(' | ');
   expressionCurrent.textContent=currentBindings?tcText("Current on the Fractal, unchanged until SEND: {{bindings}}",{bindings:currentBindings}):'';
   expressionHint.hidden=!!state?.official33_supported;
@@ -491,7 +525,7 @@ function controls(){
   el('namSlot').disabled=busy||!namSlots;
   el('namInstallPrepare').disabled=busy||!namSelection?.model||!namAccount?.installation_supported||!state?.connected||!namSlots||!el('namSlot').value;
   el('namInstallCommit').disabled=busy||!namPreview||!el('namInstallMute').checked||!el('namInstallFlash').checked||!el('namInstallOverwrite').checked;
-  const wahSupported=!fw33||(album&&state?.wah_planning_supported);
+  const wahSupported=state?.controller_bindings_supported!==false&&(!fw33||(album&&state?.wah_planning_supported));
   el('wah').disabled=busy||!wahSupported||adjusting; if(!wahSupported)el('wah').value='';
   el('wahMode').disabled=busy||!wahSupported||adjusting||!el('wah').value;
   openStore.hidden=!(fw33||state?.official_store_supported);
@@ -513,7 +547,7 @@ function controls(){
   if(!fw33&&state?.multiscene_planning_supported)el('controllerHint').textContent+=tcText(" Up to eight scenes, with at most four different settings per block. Matching settings share channels; bypass and output level can distinguish rhythm and solo.");
   if(album&&state?.wah_planning_supported)el('controllerHint').textContent+=tcText(" Fast Pos can override scene bypass through pedal movement; Off uses scene-controlled bypass. Global CC mapping stays on your device.");
   el('controllerHint').className=state?.official33_supported?'hint':'warning';
-  if(state?.official33_supported)el('controllerHint').textContent=tcText("Choose each effect's source separately. External 1/2 are Fractal modifiers, not physical jacks or CC numbers. Volume/Pitch Auto Engage is Off. Existing bindings stay unchanged until SEND.");
+  if(state?.official33_supported)el('controllerHint').textContent=state?.controller_bindings_supported===false?tcText("New controller bindings need separate firmware verification. Existing bindings are not cleared."):tcText("Choose each effect's source separately. External 1/2 are Fractal modifiers, not physical jacks or CC numbers. Volume/Pitch Auto Engage is Off. Existing bindings stay unchanged until SEND.");
   if(fw33&&state?.firmware_migration?.wah_controller_workspace){
     el('controllerHint').textContent=el('controllerHint').textContent.replace(tcText("New controller bindings are not yet verified for this profile."),tcText("This NAM build route does not create new controller bindings."));
     el('controllerHint').textContent+=state?.wah_planning_supported&&album?tcText(" Wah 1/2 can also be bound separately through CONTROLLERS. Raising pitch is a different function."):tcText(" Wah 1/2 can be bound separately through CONTROLLERS. This build route does not create the binding itself.");

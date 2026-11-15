@@ -303,6 +303,8 @@ def _table(sim) -> list[dict]:
         ("GET", "/axefx3.js", {}, None, None),
         ("GET", "/axefx3.css", {}, None, None),
         ("GET", "/api/axefx3/state", {}, None, None),
+        ("GET", "/api/firmware/comparison", {}, None, None),
+        ("POST", "/api/axefx3/compatibility", {}, {"firmware":"33.02.20261113","variant":"mk2","acknowledged":True}, None),
         ("GET", "/api/axefx3/history", {}, None, None),
         ("POST", "/api/axefx3/history/resume", {}, {"record_id":"a"*32,"expected_preset":324}, None),
         ("POST", "/api/axefx3/amps/refresh", {}, {"expected_firmware":"33.00-beta.20261006"}, None),
