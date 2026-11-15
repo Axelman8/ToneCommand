@@ -7,6 +7,7 @@ against its own device vocabulary after strict JSON/schema admission.
 """
 from copy import deepcopy
 from functools import lru_cache
+from fractions import Fraction
 import hashlib
 import json
 import logging
@@ -16,7 +17,7 @@ import struct
 import tempfile
 import tomllib
 
-from jsonschema import Draft202012Validator
+from jsonschema import Draft202012Validator, validators
 from jsonschema.exceptions import SchemaError, ValidationError
 
 from . import codex_boundary as boundary, codex_owned_process as process
@@ -27,6 +28,26 @@ QUALIFIED_BINARIES = {
     'ce1945eb440b5481ed1233ebaf32b7056ee7e4e452fa62ffe1cbfb26103cdee0': '0.169.0',
 }
 QUALIFIED_MODELS = frozenset({'gpt-6.1-sol'})
+
+
+class SchemaRejected(boundary.BoundaryError):
+    """The model answered, but its data violated a host schema constraint."""
+
+
+def _decimal_multiple(validator, divisor, instance, schema):
+    # JSON decimals such as 4.3 must not fail because binary 4.3/0.1 rounds below 43.
+    # Exact rational decimal arithmetic, not an epsilon or a relaxed grid.
+    if not validator.is_type(instance, 'number'):
+        return
+    try:
+        valid = (Fraction(str(instance)) / Fraction(str(divisor))).denominator == 1
+    except (ValueError, ZeroDivisionError, OverflowError):
+        valid = False
+    if not valid:
+        yield ValidationError('Number is not an exact decimal multiple')
+
+
+HostValidator = validators.extend(Draft202012Validator, {'multipleOf': _decimal_multiple})
 
 
 def configured_model(explicit=''):
@@ -107,7 +128,7 @@ def _schema(schema):
     """
     if type(schema) is not dict:
         raise boundary.BoundaryError('An explicit host JSON schema is required')
-    validator = Draft202012Validator(schema)
+    validator = HostValidator(schema)
     Draft202012Validator.check_schema(schema)
     strict = deepcopy(schema)
     expressible = True
@@ -155,7 +176,10 @@ def run(binary, prompt, schema, *, model='', timeout=120., cancel=None, candidat
         try:
             validator.validate(raw)
         except (ValidationError, SchemaError) as error:
-            raise boundary.BoundaryError('Codex answer does not satisfy the host schema') from error
+            keyword = error.validator if isinstance(error, ValidationError) else 'schema'
+            if keyword not in Draft202012Validator.VALIDATORS:
+                keyword = 'schema'
+            raise SchemaRejected('Codex answer does not satisfy the host schema: ' + keyword) from error
         return raw
 
     with tempfile.TemporaryDirectory(prefix='tc-codex-text-') as name:

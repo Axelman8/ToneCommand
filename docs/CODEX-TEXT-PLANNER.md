@@ -43,6 +43,13 @@ answers, tools, invalid JSON, duplicate keys and invalid host schemas fail.
 
 ## Verification
 
+The host validates decimal step sizes using exact rational decimal arithmetic.
+For example, 4.3 is a valid multiple of 0.1; binary floating-point rounding must
+not reject it. Off-grid values such as 4.31 still fail, as do wrong types,
+bounds and unknown fields. Only a bounded schema keyword is reported on
+rejection, never model text or a raw parameter value. A schema rejection is
+classified as unreadable output, not as a missing Codex connection.
+
 The offline qualification includes valid proposals/questions, malformed and
 duplicate JSON, attempted commands/patches/questions, private-file and network
 probes, oversized output and timeouts. Positive answers must work; universal

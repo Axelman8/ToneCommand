@@ -1338,7 +1338,8 @@ def _plan_via_codex(prompt: str, device_state: str, param_reference: str,
     except (boundary.BoundaryError, OSError, ValueError) as error:
         if cancel is not None and cancel.is_set():
             raise PlanCancelled('Codex planning stopped') from error
-        raise BackendFailure('codex', 'unavailable', str(error), target=binary) from error
+        failure_class = 'unreadable_output' if isinstance(error, runner.SchemaRejected) else 'unavailable'
+        raise BackendFailure('codex', failure_class, str(error), target=binary) from error
 
 
 CODEX_UNAVAILABLE = ('No qualified native Codex text planner is available for this '

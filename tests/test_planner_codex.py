@@ -117,3 +117,13 @@ def test_qualified_planner_is_available_without_changing_saved_account(tmp_path,
     assert ai_settings.planning_line()['problem']==''
     assert ai_settings.planning_line()['model']=='gpt-6.1-sol'
     assert (tmp_path/'settings.json').read_bytes()==before
+
+
+def test_schema_rejection_is_unreadable_output_not_a_connection_failure(monkeypatch):
+    from fm9 import codex_text_runner
+    monkeypatch.setattr(planner,'find_codex_cli',lambda:'C:/qualified/codex.exe')
+    def reject(*args,**kwargs):raise codex_text_runner.SchemaRejected('Bounded schema diagnostic')
+    monkeypatch.setattr(codex_text_runner,'run',reject)
+    with pytest.raises(planner.BackendFailure) as caught:
+        planner._plan_via_codex('prompt','state','reference')
+    assert caught.value.failure_class=='unreadable_output'

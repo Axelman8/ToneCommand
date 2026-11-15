@@ -168,6 +168,8 @@ def decode(result, validate, *, record_notice=None):
     _finite(raw)
     try:
         validated = validate(raw)
+    except BoundaryError:
+        raise  # Already bounded host diagnostic, not raw model text.
     except (ValueError, TypeError, KeyError) as error:
         raise BoundaryError('Host rejected the planner answer') from error
     if type(validated) is not dict:

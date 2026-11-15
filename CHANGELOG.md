@@ -4,6 +4,14 @@ Notable changes to ToneCommand. Dates are UTC.
 
 ## Unreleased
 
+### Decimal planner validation
+- Validate JSON decimal step sizes exactly, so valid knob values such as4.3
+  are not rejected by binary floating-point division. Off-grid values and all
+  other schema, domain and hardware checks remain mandatory.
+- Preserve bounded schema diagnostics and classify a schema-rejected answer
+  as invalid output, not an unavailable Codex connection. No model/account,
+  process/tool permission, write codec or firmware gate is changed.
+
 ### Compatibility planning consistency
 - Advertise the bounded33.02 route's existing effect controls to the AI brief
   and design compiler with explicit firmware-consent requirements. Do not

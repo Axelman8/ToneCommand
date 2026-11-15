@@ -13,6 +13,36 @@ SCHEMA = dict(type='object',properties={'answer':{'type':'string'}},
     required=['answer'],additionalProperties=False)
 
 
+@pytest.mark.parametrize('value',[4.3,5.6,5.3,0.3,-18.3,1e100])
+def test_decimal_steps_use_exact_json_arithmetic(value):
+    validator,_,_=runner._schema({'type':'number','multipleOf':0.1})
+    validator.validate(value)
+
+
+@pytest.mark.parametrize('value',[4.31,5.601,0.30000000000000004,-18.31])
+def test_off_grid_values_are_still_rejected_without_tolerance(value):
+    validator,_,_=runner._schema({'type':'number','multipleOf':0.1})
+    with pytest.raises(runner.ValidationError):validator.validate(value)
+
+
+def test_decimal_fix_retains_other_schema_bounds():
+    validator,_,_=runner._schema({'type':'number','multipleOf':0.1,'minimum':0,'maximum':10})
+    for value in (-0.1,10.1,True,'4.3'):
+        with pytest.raises(runner.ValidationError):validator.validate(value)
+
+
+def test_full_eight_scene_schema_accepts_valid_decimal_knobs_and_rejects_extra_fields():
+    from devices.axefx3 import official33_plan,design_dialogue
+    from tests.test_axefx3_official33_build import design
+    raw=design(8);raw['voices'][0]['amp']['gain']=4.3
+    schema=design_dialogue.schema(official33_plan.Design.model_json_schema())
+    validator,_,_=runner._schema(schema)
+    envelope={'proposal':raw,'clarification':None}
+    validator.validate(envelope)
+    raw['voices'][0]['raw_midi']='forbidden'
+    with pytest.raises(runner.ValidationError):validator.validate(envelope)
+
+
 def test_closed_schema_is_strict_without_mutating_caller():
     schema={'type':'object','properties':{'answer':{'type':'string','default':'x'}},'additionalProperties':False}
     validator, strict, usable=runner._schema(schema)
@@ -92,6 +122,18 @@ def test_cancelled_or_failed_run_is_not_admitted(transport,monkeypatch):
     assert not transport
     monkeypatch.setattr(runner.process,'run',lambda *a,**k:result(events({'answer':'x'}),reason='cancelled'))
     with pytest.raises(b.BoundaryError):runner.run('unused','Data',SCHEMA,candidate=True)
+
+
+def test_schema_diagnostic_is_bounded_and_preserved(transport, monkeypatch):
+    secret = 'do-not-include-model-content-in-error'
+    schema = {'type': 'object', 'properties': {'answer': {'type': 'number'}},
+        'required': ['answer'], 'additionalProperties': False}
+    monkeypatch.setattr(runner.process, 'run',
+        lambda *args, **kwargs: result(events({'answer': secret})))
+    with pytest.raises(runner.SchemaRejected) as caught:
+        runner.run('unused', 'Only data', schema, candidate=True)
+    assert str(caught.value) == 'Codex answer does not satisfy the host schema: type'
+    assert secret not in str(caught.value)
 
 
 def test_candidate_flag_does_not_release_production(transport,monkeypatch):
