@@ -107,6 +107,35 @@ def test_no_write_without_explicit_session_and_no_automatic_store(rig):
     assert ports.writes() == []
 
 
+@pytest.mark.parametrize('variant', ['mk1', 'mk2'])
+@pytest.mark.parametrize('eid', sorted(protocol.NUMERIC_ZERO_EFFECTS))
+def test_official3302_numeric_zero_display_is_read_only_without_write_consent(rig, variant, eid):
+    from devices.axefx3 import firmware_identity, profile
+    from devices.axefx3.registry import Registry
+    dev, ports = rig
+    dev.reg = Registry(firmware_identity.RELEASE3302_KEY)
+    profile.apply(dev.reg, variant)
+    before = len(ports.sent)
+    assert dev.read_display_text(eid, 0) == 'unknown'
+    assert ports.sent[before:] == [protocol.envelope(1, [0x10, 0, eid, 0, 0, 0])[1:-1]]
+    assert not ports.writes() and dev._approved_frame is None
+    with pytest.raises(PermissionError):
+        dev._send(protocol.param_frame(eid, 0, 0, opcode=9))
+    assert not ports.writes()
+
+
+@pytest.mark.parametrize('firmware,eid', [('33.99', 46), ('33.02.unknown', 46),
+    ('33.02.20261113', 58), ('33.02.20261113', 200)])
+def test_numeric_zero_display_extension_refuses_unknown_firmware_and_effects(rig, firmware, eid):
+    from devices.axefx3.registry import Registry
+    dev, ports = rig
+    dev.reg = Registry(firmware)
+    before = len(ports.sent)
+    with pytest.raises(PermissionError):
+        dev._send(protocol.envelope(1, [0x10, 0, *shared.encode14(eid), 0, 0]))
+    assert len(ports.sent) == before
+
+
 @pytest.mark.parametrize('family,name,value,eid',[
     ('COMP','COMP_THRESH',-30,46),('GEQ','GEQ_GAIN1',-3,50),('PEQ','PEQ_FREQ1',300,54)])
 def test_numeric_pid_zero_passes_canonical_parameter_gate_not_model_gate(rig,family,name,value,eid):

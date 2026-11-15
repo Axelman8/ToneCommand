@@ -22,6 +22,14 @@ normal review, target confirmation and external audio mute. Failure stops with
 no write retry, rollback or Store. Output staging remains-18dB and final-6dB;
 delay feedback is bounded. These are not a physical audio limiter.
 
+The short read-only numeric parameter-zero query is recognized for Compressor,
+GEQ and PEQ on this exact firmware. It is not a parameter SET or a model change.
+An interrupted build must not replay its consumed ticket. After disconnect,
+fresh independent inspection and a new review, TC can rebuild its exact
+fourteen-block layout with all cables absent. Arbitrary or partially connected
+layouts are still rejected; blocks are not automatically deleted. Connections
+are added only after quiet staging and full voicing, with Input connected last.
+
 This consent does not enable new NAM/Phaser controls, new controller bindings,
 advanced amplifier extensions, extra Drive models, Dyna-Cabs, arbitrary graph
 layout, global CC changes or Store. Existing memory/chassis filters remain.

@@ -61,8 +61,8 @@ def same(first,second):return stable(first)==stable(second)
 
 def prepare_base(now):
     if now['scene']!=1:raise ValueError('Select scene1 before preparing this build')
-    if now['grid'] and now['grid']!=c.grid(True):
-        raise ValueError('Use an empty grid or this exact14-block serial route; no automatic clearing')
+    if now['grid'] and now['grid'] not in (c.grid(True), c.grid(False)):
+        raise ValueError('Use an empty grid, the exact14-block serial route or its entirely unconnected layout; no automatic clearing')
     expected=set(c.NODES) if now['grid'] else set()
     if {b['effect_id'] for b in now['status']}-{200,201}!=expected:
         raise ValueError('Grid and block inventory disagree')
@@ -156,7 +156,10 @@ def operations(plan,initial):
         ops.extend(Op('channel',eid,value=(0 if 'wah' in scene.effects else 1) if eid==94 and auto_wah else scene.voice) for eid in c.NODES[1:-1])
         ops.extend((Op('bypass',58,value=False),Op('bypass',62,value=False)))
         ops.extend(Op('bypass',eid,value=name not in scene.effects) for name,eid in plans.EFFECTS.items())
-    if empty:ops.extend(Op('edge',eid) for eid in reversed(c.NODES[1:]))
+    # A separately inspected unconnected layout can be rebuilt in a NEW review.
+    # Never resume the consumed ticket or admit unknown/partially wired grids.
+    if initial['grid']!=c.grid(True):
+        ops.extend(Op('edge',eid) for eid in reversed(c.NODES[1:]))
     # Verify persisted scene maps before enabling pedal-controlled auto bypass.
     for number in range(1,len(d.scenes)+1):ops.extend((Op('scene',value=number),Op('verify',value=number)))
     ops.append(Op('scene',value=1))

@@ -4,6 +4,15 @@ Notable changes to ToneCommand. Dates are UTC.
 
 ## Unreleased
 
+### Official firmware numeric readback
+- Admit the existing short read-only numeric parameter-zero queries on the
+  exactly recognized 33.02 identity. This corrects independent Compressor,
+  GEQ and PEQ display readback; no parameter SET permission is widened.
+- A new reviewed build can accept the exact fourteen-block layout with no
+  cables after an independently inspected interrupted build. Unknown or partly
+  connected grids remain refused. Consumed tickets and uncertain connections
+  cannot be resumed; reconnect, fresh inspection and review remain mandatory.
+
 ### Decimal planner validation
 - Validate JSON decimal step sizes exactly, so valid knob values such as4.3
   are not rejected by binary floating-point division. Off-grid values and all

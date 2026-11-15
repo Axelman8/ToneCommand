@@ -20,7 +20,7 @@ from fm9 import protocol as shared
 from fm9.safety import sysex_guard
 from . import protocol, audio_safety, cab_mix, models, cab_selection, grid, modifiers, pedal_control
 from .registry import Registry, SUPPORTED_FIRMWARE
-from . import evidence, nam_slots, fw33_profile
+from . import evidence, nam_slots, fw33_profile, official33_scope
 from .incoming import Budget
 
 
@@ -125,7 +125,7 @@ class AxeFxIII:
                     or (fn == 1 and len(payload) == 6 and payload[:2] == [0x10, 0]
                         and (shared.decode14(payload[4], payload[5]) != 0
                              or ((self.reg.firmware in SUPPORTED_FIRMWARE
-                                  or self.reg.firmware=='33.01.20261031') and
+                                  or official33_scope.readable(self.reg.firmware)) and
                                  shared.decode14(payload[2],payload[3]) in protocol.NUMERIC_ZERO_EFFECTS)))
                     or frame == grid.reframe(shared.build_request_grid_layout()))
         if not readonly:

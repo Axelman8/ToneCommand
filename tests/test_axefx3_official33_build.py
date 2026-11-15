@@ -77,6 +77,33 @@ def test_staging_precedes_models_scenes_and_last_input_connection():
     assert [o for o in seq if o.kind=='edge'][-1].eid==94
 
 
+def test_exact_unconnected_layout_requires_new_full_review_and_late_edges():
+    partial = state()
+    partial['grid'] = controls.grid(False)
+    build.prepare_base(partial)
+    sequence = build.operations(plans.compile_design(reg(), design()), partial)
+    assert not any(op.kind in ('select', 'insert', 'delete', 'store') for op in sequence)
+    edges = [i for i, op in enumerate(sequence) if op.kind == 'edge']
+    assert [sequence[i].eid for i in edges] == list(reversed(controls.NODES[1:]))
+    assert max(i for i, op in enumerate(sequence[:-1]) if op.kind == 'param') < min(edges)
+    assert max(edges) < next(i for i, op in enumerate(sequence) if op.kind == 'verify')
+    assert sequence[-1] == ops.Operation('param', 42, 12, -6.)
+
+
+@pytest.mark.parametrize('change', ['cable', 'missing', 'wrong_column'])
+def test_unconnected_layout_extension_does_not_admit_arbitrary_partial_routes(change):
+    partial = state()
+    partial['grid'] = controls.grid(False)
+    if change == 'cable':
+        partial['grid'][1]['cable_in_mask'] = 2
+    elif change == 'missing':
+        partial['grid'].pop()
+    else:
+        partial['grid'][1]['col'] = 7
+    with pytest.raises(ValueError):
+        build.prepare_base(partial)
+
+
 @pytest.mark.parametrize('count',[1,4,8])
 @pytest.mark.parametrize('auto_wah',[False,True])
 def test_final_output_policy_is_post_verification_not_an_amp_or_mix_change(count,auto_wah):
