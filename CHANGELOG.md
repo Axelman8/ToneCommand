@@ -4,6 +4,11 @@ Notable changes to ToneCommand. Dates are UTC.
 
 ## Unreleased
 
+### Firmware observation
+- Name the independently observed official33.02 Mark II build without
+  granting writes. Preserve the old full/read-only firmware labels and all
+  existing exact writer pins; NAM/Phaser layout changes remain unqualified.
+
 ### Integration
 - Reconcile upstream1.6.6 and current main, preserving the full III workspace
   and separate shared read-only adapter. Carry empty-preset construction,

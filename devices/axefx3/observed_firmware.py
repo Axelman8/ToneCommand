@@ -9,6 +9,8 @@ from . import readonly_protocol as protocol
 
 
 OBSERVED_BUILDS = {
+    '7f6b964ac95cdab2512926d6f735a32328e133d76475b1aea7e443cd637ee0e5':
+        '33.02.20261113',
     '15e9277d25e2180599d6d8a9d1fda73373ee592cdc0ce8682a1f7c007b67a616':
         '33.00-beta5.20261026',
     '946a6b36256826887d72b6f5e3263996bab058cdf8144479762e5136115799a3':

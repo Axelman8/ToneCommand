@@ -11,6 +11,11 @@ parameter changes that a human confirms before anything is transmitted.
 
 ## The shape
 
+Official33.02 recognition is a full observed-response fingerprint only.
+Both the full workspace and the shared read-only port retain their independent
+writer gates. The firmware-delta ledger is `docs/FW3302-COMPATIBILITY.md`;
+`server.py` remains9,049 lines in this observation increment.
+
 Current integration,15 November2026: upstream1.6.6 plus main through eebcaf9
 is reconciled with the full FX3 workspace. The measured server size is9,049
 lines. Historical increment sizes below refer to their original checkpoints,
