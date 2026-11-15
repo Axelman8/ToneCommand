@@ -24,6 +24,7 @@ dependencies = [
     "fastapi>=0.111,<1",
     "uvicorn[standard]>=0.30,<1",
     "pydantic>=2.7,<3",
+    "jsonschema>=4.20,<5",
     "anthropic>=0.40",
     # numpy became a core need on 2026-09-20: fm9/reamp.py, capture.py (#56,
     # #100), measure.py, sound_check.py and tone_match.py (#101 to #105)

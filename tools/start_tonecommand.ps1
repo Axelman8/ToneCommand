@@ -12,6 +12,8 @@ $tcUrl = "http://127.0.0.1:$Port/axefx3"
 $tcStateUrl = "http://127.0.0.1:$Port/api/axefx3/state"
 if (-not (Test-Path -LiteralPath $tcPython)) { throw "Python environment missing: $tcPython" }
 $tcFiles = @('server.py','fm9/planner.py','fm9/protocol.py','fm9/device.py',
+    'fm9/ai_settings.py','fm9/codex_boundary.py','fm9/codex_owned_process.py',
+    'fm9/codex_text_runner.py',
     'fm9/tone_review.py','config/tone_rules.md',
     'fm9/language.py','ui/languages/i18next.min.js','ui/languages/tc-language.js',
     'ui/languages/tc-language.css','ui/languages/nl.json','ui/languages/de.json',

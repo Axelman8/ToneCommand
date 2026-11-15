@@ -252,7 +252,7 @@ MODEL_ALWAYS_OPTIONAL = True
 
 #: Said out loud in the UI, because "no model box" invites the question.
 BACKEND_NOTES = {
-    "codex": "Temporarily unavailable pending a verified tool-free planner. Saved choices are preserved; no Codex process or provider fallback is started.",
+    "codex": "Uses the existing Codex login and configured model through a qualified bounded text profile. Code execution stays disabled; TC still reviews every proposed device change.",
     "": "A configured endpoint is tried first, then the Claude CLI, then the "
         "Claude API. Leave the endpoint blank to use the CLI.",
     "cli": "Runs on your Claude subscription. Model optional; blank uses "
@@ -849,14 +849,14 @@ def available_backends() -> list[dict]:
     # picked to enter the key (@Triumph1701 on #25). Those are selectable and
     # say what they still need; save() refuses if it is still missing.
     usable = {
-        "codex": False,  # Saved choices remain readable; unsafe runner withdrawn.
+        "codex": planner.codex_status()['available'],
         "openai": True,
         "cli": planner.find_claude_cli() is not None,
         "grok": planner.find_grok_cli() is not None,
         "api": True,
     }
     reasons = {
-        "codex": planner.CODEX_UNAVAILABLE,
+        "codex": planner.codex_status()['problem'] or planner.CODEX_UNAVAILABLE,
         "cli": "the claude binary is not on this machine",
         "grok": "the grok binary is not on this machine",
     }
@@ -936,8 +936,9 @@ def planning_line() -> dict:
                  or planner.MODEL)
     problem = missing_setup(first, s)
     if first == 'codex':
-        return {"backend": first, "service": service, "model": model,
-                "problem": planner.CODEX_UNAVAILABLE}
+        codex = planner.codex_status()
+        return {"backend": first, "service": service,
+                "problem": codex['problem'], "model": codex['model'] or model}
     return {"backend": first, "service": service, "model": model,
             "problem": f"{service} still needs {problem}" if problem else ""}
 

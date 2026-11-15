@@ -25,7 +25,9 @@ def test_identity_pins_files_and_contains_no_account_settings(tmp_path, monkeypa
     (tmp_path / 'ui/axefx3.js').write_text('changed source', encoding='utf-8')
     assert info['files'] == first  # Existing runtime cannot claim new imported code.
     assert runtime.identity(tmp_path)['files']['ui/axefx3.js'] != first['ui/axefx3.js']
-    assert 'settings' not in json.dumps(info)
+    # Source fingerprints may name ai_settings.py, never contain account data.
+    assert set(info) == {'contract', 'source_root', 'pid', 'revision', 'files'}
+    assert 'ai_settings.json' not in info['files']
 
 
 @pytest.mark.parametrize('prompt', [

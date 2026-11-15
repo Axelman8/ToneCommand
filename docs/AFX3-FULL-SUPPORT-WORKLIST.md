@@ -51,11 +51,11 @@ qualifications remain intact. Their units and ranges are recorded separately.
 
 ## Active external dependencies
 
-- The selected Codex CLI planner is suspended pending a supported tool-free
-  contract. A local fake-provider inspection still advertised an interactive
-  tool after the relevant features were disabled. This did not call a real
-  model or change an account, and does not qualify a replacement runner.
-  Actual selected-AI acceptance remains separate from mocked GUI tests.
+- Codex planning is restored for the native Windows binary/model combinations
+  documented in [the text planner](CODEX-TEXT-PLANNER.md). Synthetic positive
+  and negative cases and real existing-account conversation/proposal calls
+  passed. Unknown combinations stay closed. This does not qualify any firmware
+  or hardware writer, and mocked GUI tests remain separate from actual AI use.
 
 - The earlier editor-start dependency is resolved for the resumed session:
   after renewed owner instruction, normal Axe-Edit startup succeeded. Ordinary

@@ -40,10 +40,12 @@ import urllib.error
 import urllib.parse
 import urllib.request
 from dataclasses import dataclass
+from contextvars import ContextVar
 from pathlib import Path
 from fm9.paths import resource_path
 
 log = logging.getLogger(__name__)
+_CODEX_CANCEL = ContextVar('tonecommand_codex_cancel', default=None)
 
 MODEL = "claude-opus-5"   # API backend default
 CLI_MODEL = "sonnet"      # CLI backend default: light on subscription usage
@@ -1324,19 +1326,28 @@ def _api_available() -> bool:
 def _plan_via_codex(prompt: str, device_state: str, param_reference: str,
                     system: str = "", shape: str = "",
                     schema: dict | None = None) -> tuple[dict, str]:
-    """Retain saved choice compatibility, but do not ship the unsafe runner.
+    """Existing-account text transport with one owned bounded native process."""
+    from . import codex_text_runner as runner, codex_boundary as boundary
+    binary = find_codex_cli()
+    if not binary:
+        raise BackendFailure('codex', 'unavailable', CODEX_UNAVAILABLE)
+    cancel = _CODEX_CANCEL.get()
+    try:
+        return runner.run(binary, _full_prompt(prompt, device_state, param_reference, system, shape),
+            schema or PLAN_SCHEMA, model=_env('CODEX_CLI_MODEL'), timeout=timeout_s(), cancel=cancel)
+    except (boundary.BoundaryError, OSError, ValueError) as error:
+        if cancel is not None and cancel.is_set():
+            raise PlanCancelled('Codex planning stopped') from error
+        raise BackendFailure('codex', 'unavailable', str(error), target=binary) from error
 
-    Read-only exec does not prohibit tool use. No verified all-tools-off CLI
-    contract is available for this contribution. Refuse before discovery,
-    account/config reads, subprocess creation or output-file allocation.
-    This is a suspended backend, not an implemented safe CLI transport.
-    """
-    raise BackendFailure("codex", "unavailable", CODEX_UNAVAILABLE)
+
+CODEX_UNAVAILABLE = ('No qualified native Codex text planner is available for this '
+    'binary/model/profile. The saved account and provider choice are preserved; no fallback was started.')
 
 
-CODEX_UNAVAILABLE = ("Codex CLI planning is temporarily unavailable pending a "
-    "verified tool-free runner. Select another backend explicitly; no fallback "
-    "or Codex process was started.")
+def codex_status():
+    from . import codex_text_runner
+    return codex_text_runner.availability(find_codex_cli(), _env('CODEX_CLI_MODEL'))
 
 
 _RUNNERS = {
@@ -1478,6 +1489,14 @@ def plan_stream(prompt: str, device_state: str, param_reference: str,
     base = _openai_base_url()
     if pinned == 'codex' and cancel is not None and cancel.is_set():
         raise PlanCancelled('stopped before starting the planner')
+    if pinned == 'codex':
+        token = _CODEX_CANCEL.set(cancel)
+        try:
+            completed = plan(prompt, device_state, param_reference)
+        finally:
+            _CODEX_CANCEL.reset(token)
+        yield ('done', completed)
+        return
     if not base or (pinned not in ("", "openai")):
         if pinned in ("", "cli") and _cli_can_stream():
             # Streaming beats fallthrough here: in auto order the CLI is the
@@ -1655,6 +1674,14 @@ def converse_stream(messages: list[dict], device_state: str,
     base = _openai_base_url()
     if pinned == 'codex' and cancel is not None and cancel.is_set():
         raise PlanCancelled('stopped before starting the planner')
+    if pinned == 'codex':
+        token = _CODEX_CANCEL.set(cancel)
+        try:
+            completed = converse(messages, device_state, param_reference)
+        finally:
+            _CODEX_CANCEL.reset(token)
+        yield ('done', completed)
+        return
     if not base or (pinned not in ("", "openai")):
         if pinned in ("", "cli") and _cli_can_stream():
             try:
@@ -1865,6 +1892,8 @@ def _ask_backends(prompt: str, device_state: str, param_reference: str,
                                 system, shape, schema)
             if validate is not None:
                 raw = validate(raw)
+        except PlanCancelled:
+            raise
         except BackendFailure as exc:
             attempts.append(Attempt(exc.backend, exc.target, exc.model,
                                     exc.failure_class, exc.detail))

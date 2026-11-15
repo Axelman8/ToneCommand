@@ -11,6 +11,14 @@ parameter changes that a human confirms before anything is transmitted.
 
 ## The shape
 
+The restored Codex text path is `codex_text_runner` plus `codex_boundary` and
+the Windows one-process `codex_owned_process`. SDK non-fatal ErrorItem is not
+a failed turn. Only the exact measured pre-turn capability notice is retained;
+all fatal/unknown/tool-bearing output remains refused. Host schema validation
+precedes existing device compilation and normal review/SEND. The workspace
+fingerprint includes all three modules and AI settings. `server.py` remains
+9,049 lines. See `docs/CODEX-TEXT-PLANNER.md` for scope and acceptance.
+
 Official33.02 recognition is a full observed-response fingerprint only.
 Both the full workspace and the shared read-only port retain their independent
 writer gates. The firmware-delta ledger is `docs/FW3302-COMPATIBILITY.md`;
@@ -80,9 +88,9 @@ status. Its request UI explains a provider hold before generation and disables
 only new AI requests, not controller reads or previously reviewed SEND. No
 generic FM9 endpoint is exposed; `server.py` remains8918 lines.
 
-The unqualified Codex CLI runner is suspended before account/process/output IO,
-without changing saved selections or falling back to another provider. Its
-planning status reports the hold. Existing-scene survey consent in the FX3 UI
+Unqualified Codex binaries/models remain suspended without falling back to
+another provider. The qualified Windows text runner is described below and in
+`docs/CODEX-TEXT-PLANNER.md`. Existing-scene survey consent in the FX3 UI
 is bound to connection, target, scene, firmware and declared chassis, including
 before a first scan token. This changes no unit permissions or API routes;
 server.py remains8918 lines.

@@ -4,6 +4,16 @@ Notable changes to ToneCommand. Dates are UTC.
 
 ## Unreleased
 
+### Codex planner recovery
+- Restore the selected existing-account Codex text planner on qualified
+  Windows x64 binaries/model. Distinguish the SDK's exact non-fatal pre-turn
+  code-disabled notice from fatal stream/turn failures; retain the notice.
+- Keep code execution off, read-only/never-approve permissions, a one-process
+  owned job, bounded input/output/time and strict host JSON/schema validation.
+  Preserve cancellation and provider/account/model selection without fallback.
+- Include planner/settings/process files in the running-workspace fingerprint.
+  No Fractal firmware, model, controller or storage gate is promoted.
+
 ### Firmware observation
 - Prepare a separate, unregistered33.02 Amp1/A Gain/Mid qualification writer
   with the existing one-use review and complete-preservation contract. No

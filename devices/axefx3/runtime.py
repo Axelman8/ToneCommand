@@ -10,6 +10,8 @@ from fm9.paths import project_root
 
 CONTRACT = 'fx3-workspace-20261012'
 FILES = ('server.py', 'fm9/planner.py', 'fm9/protocol.py', 'fm9/device.py',
+         'fm9/ai_settings.py', 'fm9/codex_boundary.py', 'fm9/codex_owned_process.py',
+         'fm9/codex_text_runner.py',
          'fm9/tone_review.py', 'config/tone_rules.md',
          'fm9/language.py', 'ui/languages/i18next.min.js', 'ui/languages/tc-language.js',
          'ui/languages/tc-language.css', 'ui/languages/nl.json', 'ui/languages/de.json',

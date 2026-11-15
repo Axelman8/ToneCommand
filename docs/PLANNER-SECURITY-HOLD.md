@@ -1,5 +1,12 @@
 # Codex CLI planning hold
 
+Historical hold, superseded on15 November2026 only for the qualified native
+Windows binary/model combinations in [the text planner](CODEX-TEXT-PLANNER.md).
+Unknown combinations remain unavailable. The exact non-fatal disabled-host
+notice is recorded, not treated as a failed turn. No execution host is enabled,
+no account is replaced and no hardware permission follows from this recovery.
+The remainder records the earlier diagnosis, not current availability.
+
 The previous Codex CLI runner is suspended pending a verified tool-free
 execution contract. Read-only execution alone does not prohibit tool use or
 inherited configuration. The old process runner was removed, not advertised

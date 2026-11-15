@@ -51,13 +51,13 @@ def test_explicit_binary_path_is_authoritative(monkeypatch,tmp_path):
     assert planner.find_codex_cli()==str(binary)
 
 
-def test_suspended_runner_has_no_process_config_account_or_file_io(monkeypatch):
-    def forbidden(*a,**kw):pytest.fail('Suspended runner must not perform IO')
+def test_missing_binary_still_has_no_process_or_temporary_file_io(monkeypatch):
+    def forbidden(*a,**kw):pytest.fail('Missing binary must not perform process IO')
     monkeypatch.setattr(planner.subprocess,'run',forbidden)
     monkeypatch.setattr(planner.subprocess,'Popen',forbidden)
-    monkeypatch.setattr(planner,'find_codex_cli',forbidden)
+    monkeypatch.setattr(planner,'find_codex_cli',lambda:None)
     monkeypatch.setattr(planner.tempfile,'mkstemp',forbidden)
-    with pytest.raises(planner.BackendFailure,match='tool-free'):
+    with pytest.raises(planner.BackendFailure,match='qualified'):
         planner._plan_via_codex('prompt','state','reference')
 
 
@@ -83,6 +83,37 @@ def test_saved_codex_choice_and_optional_model(tmp_path,monkeypatch):
     assert ai_settings.list_models('codex')['models']==[]
     option=next(x for x in ai_settings.available_backends() if x['backend']=='codex')
     assert not option['available'] and not option['needsKey'] and not option['needsBaseUrl']
-    assert 'tool-free' in ai_settings.planning_line()['problem']
+    assert 'unavailable' in ai_settings.planning_line()['problem']
     monkeypatch.setattr(planner,'find_codex_cli',lambda:None)
     assert not next(x for x in ai_settings.available_backends() if x['backend']=='codex')['available']
+
+
+@pytest.mark.parametrize('stream',['plan','converse'])
+def test_inflight_cancel_reaches_owned_transport_without_provider_fallback(monkeypatch,stream):
+    from threading import Event
+    from fm9 import codex_boundary, codex_text_runner
+    cancel=Event()
+    monkeypatch.setenv('PLANNER_BACKEND','codex')
+    monkeypatch.setattr(planner,'find_codex_cli',lambda:'C:/qualified/codex.exe')
+    calls=[]
+    def stopped(*args,**kw):
+        calls.append(kw)
+        assert kw['cancel'] is cancel
+        cancel.set()
+        raise codex_boundary.BoundaryError('cancelled')
+    monkeypatch.setattr(codex_text_runner,'run',stopped)
+    with pytest.raises(planner.PlanCancelled):
+        if stream=='plan':list(planner.plan_stream('prompt','state','ref',cancel=cancel))
+        else:list(planner.converse_stream([{'role':'user','content':'prompt'}],'state','ref',cancel=cancel))
+    assert len(calls)==1 and planner._CODEX_CANCEL.get() is None
+
+
+def test_qualified_planner_is_available_without_changing_saved_account(tmp_path,monkeypatch):
+    monkeypatch.setenv('TONECOMMAND_AI_SETTINGS',str(tmp_path/'settings.json'))
+    monkeypatch.setattr(planner,'codex_status',lambda:dict(available=True,problem='',model='gpt-6.1-sol'))
+    ai_settings.save({'backend':'codex'})
+    before=(tmp_path/'settings.json').read_bytes()
+    assert next(x for x in ai_settings.available_backends() if x['backend']=='codex')['available']
+    assert ai_settings.planning_line()['problem']==''
+    assert ai_settings.planning_line()['model']=='gpt-6.1-sol'
+    assert (tmp_path/'settings.json').read_bytes()==before
