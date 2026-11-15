@@ -8,6 +8,8 @@ Notable changes to ToneCommand. Dates are UTC.
 - Add a developer-only33.02 qualification fixture for one detached Comp/Drive
   grid round trip on empty329/S1. One-use output, full opaque preservation,
   finite lifetime and sticky failure; no AI route or production write grant.
+  Retain the complete reader's broadcast counts and offer a separately
+  requested detached-Comp cleanup against the exact original baseline.
 - Name the independently observed official33.02 Mark II build without
   granting writes. Preserve the old full/read-only firmware labels and all
   existing exact writer pins; NAM/Phaser layout changes remain unqualified.

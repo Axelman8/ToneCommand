@@ -13,12 +13,30 @@ import mido
 from fm9.device import ReadOnly
 from . import firmware_identity, readonly_protocol as wire
 from .live_observation import LiveReader, ObservationOutput, extra_read
-from .official_grid_fixture import sequence, verify
+from .official_grid_fixture import sequence, verify as verify_grid
 
 
 _STEPS = sequence('horizontal')
 _LITERALS = frozenset(frame for frame, _ in _STEPS)
 _LIFETIME_SECONDS = 900
+
+
+def verify(before, after, action):
+    """Retain the newer reader's per-block count metadata during topology edits."""
+    wanted_counts = dict(before['broadcast_counts'])
+    kind, *args = action
+    if kind == 'insert':
+        eid = str(args[0])
+        if eid in wanted_counts or after['broadcast_counts'].get(eid) != len(after['bulk'][eid]):
+            raise ValueError('Only the newly counted complete block may be added')
+        wanted_counts[eid] = len(after['bulk'][eid])
+    elif kind == 'delete':
+        del wanted_counts[str(args[0])]
+    if wanted_counts != after['broadcast_counts']:
+        raise ValueError('Unrequested broadcast count metadata changed')
+    old, new = deepcopy(before), deepcopy(after)
+    del old['broadcast_counts'], new['broadcast_counts']
+    verify_grid(old, new, action)
 
 
 class _QualificationOutput(ObservationOutput):
@@ -53,7 +71,9 @@ class GridRoundTrip:
     at a settled checkpoint. Rebinding only accepts a fresh Connection and
     requires the same complete checkpoint before another step can be sent.
     """
-    def __init__(self, dev, *, expected_preset, external_audio_muted, pause=time.sleep):
+    _operations = _STEPS
+
+    def _init_scope(self, dev, expected_preset, external_audio_muted, pause):
         if (type(expected_preset) is not int or expected_preset != 329
                 or external_audio_muted is not True):
             raise ReadOnly('Explicit muted test329 is required')
@@ -63,6 +83,9 @@ class GridRoundTrip:
         self.uncertain = False
         self.history = []
         self.deadline = time.monotonic() + _LIFETIME_SECONDS
+
+    def __init__(self, dev, *, expected_preset, external_audio_muted, pause=time.sleep):
+        self._init_scope(dev, expected_preset, external_audio_muted, pause)
         self.original = self._snapshot()
         if (self.original['grid'] or set(self.original['bulk']) != {'200', '201'}
                 or any(w[0] != 0 or w[8] != 0 for w in self.original['modifiers'])):
@@ -104,7 +127,7 @@ class GridRoundTrip:
 
     @property
     def complete(self):
-        return not self.uncertain and self.index == len(_STEPS)
+        return not self.uncertain and self.index == len(self._operations)
 
     def advance(self):
         if self.uncertain or self.complete:
@@ -116,7 +139,7 @@ class GridRoundTrip:
                     raise ReadOnly('Fixture permission expired')
                 if self._snapshot() != self.current:
                     raise ReadOnly('Concurrent state change; no further output')
-                frame, action = _STEPS[self.index]
+                frame, action = self._operations[self.index]
                 self.index += 1  # Consume before output, even if the send fails.
                 self.dev.outp._permit = (frame, self.deadline)
                 try:
@@ -143,3 +166,22 @@ class GridRoundTrip:
             if not success:
                 self.uncertain = True
                 self.dev._qualification3302_uncertain = True
+
+
+class CompressorCleanup(GridRoundTrip):
+    """Explicit removal of the independently inspected, detached test Comp1.
+
+    This is not an automatic rollback. The caller must retain the full empty
+    pre-test state. A fresh connection must differ by exactly this one block,
+    with no cables or other parameter, modifier, system or identity changes.
+    """
+    _operations = _STEPS[8:]
+
+    def __init__(self, dev, *, original, expected_preset, external_audio_muted, pause=time.sleep):
+        self._init_scope(dev, expected_preset, external_audio_muted, pause)
+        current = self._snapshot()
+        if (original.get('grid') or set(original.get('bulk', {})) != {'200', '201'}
+                or set(original.get('broadcast_counts', {})) != {'200', '201'}):
+            raise ReadOnly('Complete original empty baseline is required for explicit cleanup')
+        verify(original, current, ('insert', 46, 5, 1))
+        self.original, self.current = deepcopy(original), current

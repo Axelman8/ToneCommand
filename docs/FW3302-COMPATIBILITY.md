@@ -50,3 +50,9 @@ held checkpoint to match before proceeding. No input/output blocks, models,
 levels, effects parameters, scene/channel/bypass, controllers, Store or NAM
 commands can be emitted through this experiment. Synthetic tests alone are
 not qualification and do not enable any production33.02 write capability.
+
+Count metadata remains part of that comparison: insertion adds exactly the
+new block's validated count and deletion removes only that count. A separate
+explicit Comp-only cleanup requires a retained full empty baseline and a
+fresh state differing by exactly one disconnected Compressor1 at the measured
+position. It cannot continue an ambiguous write or clear unrelated blocks.

@@ -31,7 +31,7 @@ def test_real_reader_dispatch_and_qualification_output_share_read_packet_types(m
 def state():
     return dict(identity=list(RELEASE3302), variant='mk2', firmware='33.02',
         preset=[329, '<EMPTY>'], scene=1, status=[], grid=[],
-        bulk={'200': [0] * 1525, '201': [0] * 350},
+        bulk={'200': [0] * 1525, '201': [0] * 350}, broadcast_counts={'200': 1525, '201': 350},
         modifiers=[[0] * 25 for _ in range(32)], scenes=[[n, ''] for n in range(1, 9)])
 
 
@@ -45,17 +45,19 @@ def device(current=None, *, fail=False, corrupt=False):
         sent.append(message.bytes())
         if fail:
             raise OSError('Ambiguous native send')
-        action = q._STEPS[len(sent) - 1][1]
+        action = next(action for frame, action in q._STEPS if list(frame) == message.bytes())
         kind, *args = action
         if kind == 'insert':
             eid, row, col = args
             current['bulk'][str(eid)] = [7, 8]
+            current['broadcast_counts'][str(eid)] = 2
             current['status'].append(dict(effect_id=eid, channel=0, bypassed=False, channels_supported=4))
             current['status'].sort(key=lambda b: b['effect_id'])
             current['grid'].append(dict(row=row-1, col=col-1, effect_id=eid, is_shunt=False, cable_in_mask=0))
         elif kind == 'delete':
             eid, = args
             del current['bulk'][str(eid)]
+            del current['broadcast_counts'][str(eid)]
             current['status'] = [b for b in current['status'] if b['effect_id'] != eid]
             current['grid'] = [c for c in current['grid'] if c['effect_id'] != eid]
         elif kind == 'edge':
@@ -155,3 +157,41 @@ def test_rebind_needs_unchanged_held_editor_checkpoint():
     now['scenes'][0][1] = 'Changed'
     with pytest.raises(ReadOnly): run.rebind(replacement)
     assert run.uncertain and replacement._qualification3302_uncertain
+
+
+def test_count_metadata_is_never_dropped_or_inferred_for_unrelated_blocks():
+    dev, _, _ = device()
+    run = q.GridRoundTrip(dev, expected_preset=329, external_audio_muted=True, pause=lambda _: None)
+    before = deepcopy(run.current)
+    run.advance()
+    added = run.advance()
+    q.verify(before, added, ('insert', 46, 5, 1))
+    for key in ('46', '200', '201'):
+        corrupt = deepcopy(added)
+        corrupt['broadcast_counts'][key] += 1
+        with pytest.raises(ValueError): q.verify(before, corrupt, ('insert', 46, 5, 1))
+    corrupt = deepcopy(added)
+    corrupt['bulk']['201'][0] = 33
+    with pytest.raises(ValueError): q.verify(before, corrupt, ('insert', 46, 5, 1))
+
+
+def test_explicit_cleanup_requires_exact_detached_comp_and_restores_complete_baseline():
+    dev, _, _ = device()
+    build = q.GridRoundTrip(dev, expected_preset=329, external_audio_muted=True, pause=lambda _: None)
+    build.advance()
+    current = build.advance()
+    fresh, after, sent = device(deepcopy(current))
+    clean = q.CompressorCleanup(fresh, original=build.original, expected_preset=329,
+        external_audio_muted=True, pause=lambda _: None)
+    while not clean.complete: clean.advance()
+    assert after == build.original and len(sent) == 2 and clean.index == 2
+    for field in ('bulk', 'modifiers', 'grid'):
+        wrong = deepcopy(current)
+        if field == 'bulk': wrong[field]['200'][0] = 8
+        elif field == 'modifiers': wrong[field][0][24] = 9
+        else: wrong[field][0]['cable_in_mask'] = 32
+        foreign, _, calls = device(wrong)
+        with pytest.raises(ValueError):
+            q.CompressorCleanup(foreign, original=build.original, expected_preset=329,
+                external_audio_muted=True)
+        assert not calls
