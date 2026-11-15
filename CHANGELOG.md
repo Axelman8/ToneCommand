@@ -5,6 +5,9 @@ Notable changes to ToneCommand. Dates are UTC.
 ## Unreleased
 
 ### Firmware observation
+- Prepare a separate, unregistered33.02 Amp1/A Gain/Mid qualification writer
+  with the existing one-use review and complete-preservation contract. No
+  app, AI, model, scene, level, controller, NAM or Store permission is added.
 - Add a developer-only33.02 qualification fixture for one detached Comp/Drive
   grid round trip on empty329/S1. One-use output, full opaque preservation,
   finite lifetime and sticky failure; no AI route or production write grant.
