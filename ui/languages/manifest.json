@@ -2,7 +2,7 @@
   "schema": 1,
   "catalog_version": "1.6.2-lang.2",
   "catalog_sha256": "c7a6158efee1956eac0b23bdf6c9ff91a173e9de0e3d2042cc03a37b8040dd87",
-  "app_version": "1.6.2",
+  "app_version": "1.6.6",
   "base_language": "en",
   "available": [
     "en",

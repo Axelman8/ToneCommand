@@ -168,9 +168,10 @@ class AxeFxIII:
         return None
 
     def firmware_label(self):
+        from .observed_firmware import parse_reply, display_label
         from .firmware_identity import identify
-        got = self._request(8, [], lambda d: tuple(d) if len(d) >= 8 else None)
-        return (identify(got) or f"{got[5]}.{got[6]:02d}") if got else ""
+        reply = self._request(8, [], parse_reply)
+        return identify(reply) or display_label(reply)
 
     def current_preset(self):
         def parse(data):

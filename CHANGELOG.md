@@ -4,6 +4,12 @@ Notable changes to ToneCommand. Dates are UTC.
 
 ## Unreleased
 
+### Integration
+- Reconcile upstream1.6.6 and current main, preserving the full III workspace
+  and separate shared read-only adapter. Carry empty-preset construction,
+  off-grid write refusal, FM3 changes and title-only reporting without
+  promoting a firmware/model/controller/NAM or changing the saved AI backend.
+
 ### Security
 - Bound pending drains, individual receive frames, total bytes and all MIDI
   messages, including real-time traffic, in both III adapters and the legacy
@@ -939,10 +945,98 @@ Notable changes to ToneCommand. Dates are UTC.
   Windows account cannot create symlinks. All other OS errors still fail;
   the production path containment rule is unchanged.
 ### Added
+- FM3: blocks switch on and off, and switch channel, from ToneCommand (#40).
+  The block chips in the FM3 view are now buttons: tap one to switch it on
+  or off, tap its channel letter to step through its channels. Both writes
+  were proven on a real FM3 (fw 13.00) by write and read-back, and only
+  those two pass the FM3's output; every other setting stays read-only.
+  Changes stay in the edit buffer until you store on the unit. Input and
+  output are never offered.
+- `tools/fm3_first_edit.py --test channel`: the second FM3 write test (#40)
+  moves one effect block to another channel (A to D) with Fractal's
+  documented command, reads it back, moves it back and reloads the preset.
+  The bypass test passed on a real FM3 (fw 13.00).
+- `tools/fm3_first_edit.py`, the first FM3 write test (#40): flips one effect
+  block's bypass in the edit buffer with Fractal's documented command, reads
+  it back, flips it back and reloads the preset, so nothing is stored or left
+  changed. Only that one frame for that one block passes the FM3's read-only
+  output, and only during the test; the app's FM3 stays read-only.
+
+### Fixed
+- A preset change that lands on the wrong preset now says to check PC
+  Mapping on the unit's MIDI/Remote page: with it ON the unit loads what its
+  own mapping table names, which is what sent an FM3's presets above 127 to
+  000 or 128. The Windows guide has the same note (#308).
+
+## 1.6.6 (2026-11-09)
+
+### Fixed
+- FM3 on Windows: replugging the MIDI interface now reconnects by itself.
+  Unplugging it raises the MIDI driver's own error rather than going quiet,
+  and that error left the old connection in place, so only a click on the
+  offline pill brought it back (#308).
+- REPORT A PROBLEM: GitHub refused a pre-filled report link of about 5,000
+  characters, under the old 7,000 limit. The link now carries only the
+  title, and the button copies the report for you to paste, at any
+  length (#308).
+
+### Added
+- FM3: a preset change that lands on the wrong preset is recorded in the
+  report, with the bank and program sent on each try and where the unit
+  landed, to find why presets 128 and up miss on some setups (#308).
+
+## 1.6.5 (2026-11-09)
+
+### Fixed
+- Building a tone into an empty preset: when the plan only set up the
+  starting blocks (no new block added), the starting chain was never laid,
+  so nothing was built while every change reported success. The chain is
+  now laid for any plan that touches a block, and a change aimed at a block
+  that is not in the preset now says so instead of reporting success (#311).
+
+## 1.6.4 (2026-11-08)
+
+### Fixed
+- FM3: preset numbers match the unit's own (000 first, where the FM9 starts
+  at 001), the preset list keeps its place while you scroll instead of
+  jumping back to the loaded preset, a preset select is read back and sent
+  once more if it landed elsewhere, and the FM3 reconnects by itself after
+  its MIDI interface is replugged or the unit is switched off and on (#308).
+- REPORT A PROBLEM: a report too long for a GitHub link now opens a blank
+  issue and copies the report for you to paste, as /report already did (#308).
+- Recheck scalar expiry after recalls/preflights and at final output, and latch
+  failed mutating scans without retaining a usable context or automatic restore.
+- Release III MIDI ownership after attempting both port closes, including
+  unplugged handles, and share a stable per-user lock across temporary roots.
+- Require exclusive III MIDI ownership before physical open, and bound receive
+  time, traffic and frame/total bytes before complete-observation buffering.
+- Latch uncertainty across the complete mutating scene survey, including
+  identity/capture preflights and final observation failures. Never auto-restore.
+
+### Added
+- Prepare connection-owned existing-preset scalar deltas using eight actual
+  scene maps, the pure proposal contract and full opaque-state verification.
+- Prepare a separate externally muted eight-scene observation survey with
+  one-shot recalls and complete original-state preservation checks.
+- Prepare a separate exact official 33.01 MK2 Gain/Mid experiment using
+  complete opaque observations; no app activation or prior writer promotion.
+- Prepare an explicit, unregistered live Axe-Fx III observation reader with
+  a separate literal-GET-only output gate and complete repeated observations.
+- Correct the observation assembler's 0x75 prefix to the independently
+  measured chunk word count; reject mismatched, zero and oversized chunks.
+
+## 1.6.3 (2026-11-05)
+
+### Added
+- Display exact observed Axe-Fx III beta 5, official 33.00 and official 33.01
+  build labels without promoting firmware or chassis write permissions.
 - Add a separate, explicitly opt-in Gain/Mid edit for the Axe-Fx III MK2 on
   firmware 33.00 beta 5, pinned to its exact identity and limited to an
   existing 59 Bassguy Bright on Amp 1, channel A. The FW33 writer, default
   read-only behavior and Store restrictions are unchanged.
+- Prepare a receive-only block-broadcast assembler and opaque-preserving
+  preset-observation layer with bounded injected-read settling. No live
+  transport, editor-read permission, navigation or write capability is added.
 - Add an explicitly opt-in, single Gain/Mid edit through the existing
   REVIEW/CONFIRM/SEND screens. The measured MK2 writer retains its exact
   firmware pin, shared-channel warning, explicit external-mute confirmation,
@@ -954,8 +1048,13 @@ Notable changes to ToneCommand. Dates are UTC.
 - Bundle the exact FW33 Axe-Fx III Amp model names/ordinals as a validated,
   offline reference catalog. No model selector, app/planner write capability,
   live discovery, firmware/chassis promotion or account workflow is enabled.
+- Prepare an unregistered, pure existing-preset scalar proposal contract with
+  eight-scene active coverage, shared-channel impact and preservation intent.
+  No device execution, UI activation or write capability is added.
 
 ### Fixed
+- Avoid a recipe warning for a stable release label and that same release's
+  full build-date label. Distinct builds, beta labels and write pins stay strict.
 - Give every test its own pending-install cache, so a download left over by
   one test module can no longer fail another depending on run order (#293).
 - The local server answers only to 127.0.0.1, localhost and ::1, and

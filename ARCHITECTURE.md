@@ -11,6 +11,13 @@ parameter changes that a human confirms before anything is transmitted.
 
 ## The shape
 
+Current integration,15 November2026: upstream1.6.6 plus main through eebcaf9
+is reconciled with the full FX3 workspace. The measured server size is9,049
+lines. Historical increment sizes below refer to their original checkpoints,
+not the current combined source. Upstream observation/writer components use
+the separate `readonly_adapter`/`readonly_protocol` namespace; full workspace
+model, firmware and write gates are not replaced by the shared read-only port.
+
 Gated optional first-instance Drive models live in
 `devices/axefx3/official33_drive.py`. A pinned factual87-name catalog is separate
 from the measured model gate, typed staged operations and model-specific review
@@ -215,6 +222,51 @@ Controller routes live in `controller_ui.py`; `controller_review.py` binds
 single-use, five-minute send tickets to a complete live state fingerprint.
 Read/choose/review do not write. The shared writer lock, GIG LOCK, explicit
 mute acknowledgement and device-side independent readback guard execution.
+`devices/axefx3/existing_scalar.py` composes the unchanged #297 pure contract
+with complete observations, muted original-scene survey and exact typed scalar
+output. Host-owned context stays private; only sanitized metadata reaches the
+provider. It is not app-registered. `server.py` stays unchanged at 8,893 lines.
+
+`devices/axefx3/scene_observation.py` explicitly recalls existing scenes under
+external mute, compares complete opaque observations and returns the original
+scene only on verified success. It is not app-registered, never rewrites scene
+assignments and stops/latches without rollback on uncertainty. The server is
+unchanged at 8,893 lines.
+
+`devices/axefx3/official_amp_writer.py` composes the complete read-only observer
+with the bounded existing Gain/Mid edit and one-use output permit. Its exact
+official identity is independent of old writers. It is not registered by the
+app and preserves every unrelated observed word. `server.py` stays 8,893 lines.
+
+Physical III adapters acquire the same nonblocking OS lease before MIDI open.
+Closing attempts both ports and releases ownership even if a dead handle raises.
+The lock is per-user, independent of temporary roots. Injected test ports do
+not acquire physical ownership. No forced
+closure, takeover or second open is attempted.
+
+`devices/axefx3/live_observation.py` composes the receive-only observation
+foundation with a separate literal-GET-only output boundary. It is unregistered,
+does not change the ordinary adapter, and checks fresh identity/target before
+and after complete reads. No writer, scene recall or UI route is enabled.
+This slice leaves `server.py` unchanged at 8,893 lines.
+Recipe firmware warnings recognize one short stable-release label paired with
+the same release's valid full build-date label. This affects prose only, never
+an adapter identity or write gate. Different full dates and beta labels retain
+warnings. This shared fix leaves server.py at8,893 lines.
+The FM3 hardware pass fixes (#308: auto-reconnect, a silent FM3 dropped like
+an unplugged one, the long-report fallback) bring server.py to 8,938 lines.
+The empty-slot send fix (#311: the template laid for any block action, and a
+write to a block that is not on the grid refused) brings it to 8,995 lines.
+The FM3 second pass (#308: a driver error drops the FM3 so it reconnects, a
+missed preset select logged with its evidence, the report link title-only)
+brings it to 9,009 lines.
+Naming PC Mapping in a missed preset select (#308) brings it to 9,015 lines.
+Offering FM3 block bypass and channel (#40) brings it to 9,024 lines.
+
+`devices/axefx3/observed_firmware.py` names complete observed firmware responses
+for status display only. Unknown replies retain their raw version. Recognition
+does not select a writer or change its independent identity pin. No routes or
+server code are added by this slice.
 
 Interface languages are local data, not AI or device actions. `fm9/language.py`
 serves an asset allowlist including bundled locale files. A single dropdown in
@@ -250,6 +302,10 @@ The shared Devices selector opens the read-only context, not the workspace
 writer. An explicit workspace connection closes that handle before opening
 its own. A failed handoff stays disconnected, never retries or reuses it.
 This source reconciliation does not promote a firmware, model or write family.
+`devices/axefx3/observed_words.py` and `preset_observation.py` validate complete
+received words and preserve opaque preset observations. They are unregistered
+data/read-callback components, not a live reader or an expansion of the output
+gate. Fresh transport provenance and native acceptance remain separate work.
 
 | Layer | Files | Knows about |
 |---|---|---|
@@ -288,7 +344,7 @@ locally, and the only way to catch a layout regression is a screenshot.
 **Fix:** split into `ui/index.html`, `ui/app.css`, and JavaScript modules by
 concern. Served as static files. No behaviour change, mechanical, testable.
 
-### 2. `server.py` is 8,918 lines; routes include the bounded FX3 workspace, opt-in reviewed-edit bridge, shared local-only request checks, upstream discovery, scriptless reports and local language assets
+### 2. `server.py` is 9,049 lines; full FX3 workspace and upstream shared routes
 
 Every concern in one module: device polling, planning, applying, settings,
 recipes, sharing, snapshots, profiles, slot admin. Eight pieces of
@@ -385,3 +441,10 @@ Break these and the program is a different, worse program.
    whatever produced it.
 5. An undo snapshot is taken before any write, automatically.
 6. Pedal 1 is never touched.
+
+## Axe-Fx III existing-preset proposal contract
+
+`devices/axefx3/existing_contract.py` is a pure proposal contract, currently unused
+by the app. It validates a host-qualified scalar surface and all eight original
+scene maps without importing a device or executor. Its review-only result does
+not contain generic actions or grant firmware, model or write permissions.
