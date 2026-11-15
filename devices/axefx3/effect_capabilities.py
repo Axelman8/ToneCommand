@@ -74,9 +74,9 @@ def _profiles(reg, mode):
     from . import serial_build, fw33_profile, effect_voicing, wah_voicing, models
     if mode not in ('amp', 'serial', 'nam'):
         raise ValueError('Choose an explicit AMP, serial or NAM planning route')
-    from . import official33_controls,firmware_identity
+    from . import official33_controls,firmware_identity,official33_scope
     if (mode=='amp' and official33_controls.RELEASED
-            and reg.firmware==firmware_identity.RELEASE3301_KEY
+            and official33_scope.readable(reg.firmware)
             and getattr(reg,'hardware_variant',None) in ('mk1','mk2')):
         # Planning facts only. Native identity/context acceptance is separate.
         result={key:(model,'A-D follow the selected complete voice') for key,model in (
@@ -85,10 +85,12 @@ def _profiles(reg, mode):
             ('graphic_eq','10 Band Variable Q'),('parametric_eq','Five measured PEQ bands'),
             ('post_eq','Measured GEQ/PEQ bands'),('pitch','Advanced Whammy, 0 to +12 semitones'),
             ('volume','Volume'))}
-        result['wah_controller']=('User-selected External 1/2, Off/Fast Pos','Shared A for Auto Engage; inactive scenes on B')
+        if official33_scope.controllers(reg.firmware):
+            result['wah_controller']=('User-selected External 1/2, Off/Fast Pos','Shared A for Auto Engage; inactive scenes on B')
         from . import official33_drive
         result['drive']=(', '.join(official33_drive.choices(reg).values()),'A-D follow the selected complete voice; only supplied qualified models')
-        result['volume_controller']=('User-selected External 1/2, Auto Engage Off','Existing global CC mapping is not changed')
+        if official33_scope.controllers(reg.firmware):
+            result['volume_controller']=('User-selected External 1/2, Auto Engage Off','Existing global CC mapping is not changed')
         return result
     result = {}
     measured = serial_build.supported(reg)
@@ -125,6 +127,7 @@ def _profiles(reg, mode):
 
 def reference(reg, mode='amp'):
     from . import fw33_profile
+    from . import firmware_identity
     profiles = _profiles(reg, mode)
     unknown = not profiles and reg.firmware not in ('32.06', fw33_profile.KEY)
     effects = []
@@ -140,6 +143,7 @@ def reference(reg, mode='amp'):
         chassis=getattr(reg, 'hardware_variant', None), effects=effects,
         vocabulary_source='Official III Blocks Guide, June 2023; baseline, not live inventory',
         requires_current_route_and_state_validation=True,
+        requires_firmware_compatibility_consent=reg.firmware==firmware_identity.RELEASE3302_KEY,
         hardware_write_authorized=False, all_effects_executable=len(profiles)==len(EFFECTS))
 
 

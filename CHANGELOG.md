@@ -4,6 +4,14 @@ Notable changes to ToneCommand. Dates are UTC.
 
 ## Unreleased
 
+### Compatibility planning consistency
+- Advertise the bounded33.02 route's existing effect controls to the AI brief
+  and design compiler with explicit firmware-consent requirements. Do not
+  describe all effects as unavailable after compatibility was acknowledged.
+  New controllers, unsupported effects and actual writer permissions remain
+  independently gated. The real eight-scene test exposed this contradiction
+  before SEND; no hardware changes were made by that failed proposal.
+
 ### Firmware compatibility and option comparison
 - Add explicit firmware-difference consent for the existing bounded III33.02
   AMP/CAB route, up to eight scenes. Consent is tied to this connection and

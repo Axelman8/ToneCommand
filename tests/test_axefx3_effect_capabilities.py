@@ -24,6 +24,23 @@ def rows(reg, mode='amp'):
     return {row['key']: row for row in effects.reference(reg, mode)['effects']}
 
 
+@pytest.mark.parametrize('variant',['mk1','mk2'])
+def test_compatibility_route_advertises_its_core_effects_without_write_or_controller_grants(variant):
+    from devices.axefx3 import firmware_identity,official33_plan,official33_build
+    from types import SimpleNamespace
+    reg=registry(firmware_identity.RELEASE3302_KEY,variant)
+    facts=effects.reference(reg,'amp');index={e['key']:e for e in facts['effects']}
+    assert facts['requires_firmware_compatibility_consent']
+    assert not facts['hardware_write_authorized']
+    assert not official33_build.supported(SimpleNamespace(reg=reg))
+    for feature in ('drive','chorus','delay','reverb','graphic_eq','compressor','parametric_eq'):
+        assert index[feature]['executable'] and index[feature]['limitation'] is None
+    for feature in ('wah_controller','volume_controller','phaser','send_return'):
+        assert not index[feature]['executable']
+    assert json.loads(official33_plan.reference(reg))['effect_catalog']==facts
+    assert effects.executable(reg,'nam')==[]
+
+
 def test_full_vocabulary_is_explicit_without_midi_addresses_or_fake_rights():
     report = effects.reference(registry())
     index = rows(registry())
