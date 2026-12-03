@@ -11,6 +11,11 @@ from . import fw33_profile
 
 def roster(firmware):
     from . import firmware_identity,official33_controls
+    if firmware==firmware_identity.RELEASE3302_KEY:
+        # All336 names/ordinals match the complete local33p2 cache. This is
+        # metadata, not qualification of every model reset on the new build.
+        from . import amp_catalog
+        return amp_catalog.roster(amp_catalog.FIRMWARE)
     if firmware==firmware_identity.RELEASE3301_KEY and official33_controls.RELEASED:
         # Current33p1 metadata names/ordinals were compared byte-for-byte and
         # every ordinal replayed independently. Reuse facts, not an old writer.
@@ -44,5 +49,5 @@ def report(reg):
         models=[dict(ordinal=k,name=v) for k,v in names.items()],
         source='Bundled exact-firmware Axe-Edit definition names/IDs, not a live device enumeration',
         live_list_fetched=False,
-        selection_scope='Reviewed first Amp1 A-D route; exact build proof required',
+        selection_scope='Model names only; selection still requires the separate reviewed exact-build route',
         generic_setter_enabled=False)

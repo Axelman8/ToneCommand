@@ -186,3 +186,55 @@ def test_refresh_origin_stale_identity_and_bad_schema_fail_closed(api):
     dev.firmware_label.side_effect=[fw33_profile.KEY,'33.00']
     assert client.post(path,json=body).status_code==409
     dev._write.assert_not_called();dev.set_param_display.assert_not_called()
+
+
+@pytest.mark.parametrize('variant',['mk1','mk2'])
+def test_current_exact_metadata_does_not_authorize_model_writes(tmp_path,monkeypatch,variant):
+    from devices.axefx3 import firmware_identity,official33_scope
+    from tests.test_axefx3_firmware_compatibility import Device
+    monkeypatch.setattr(amp_refresh,'cache_directory',lambda:tmp_path)
+    current=tmp_path/'effectDefinitions_10_33p2.cache'
+    current.write_bytes(cache())
+    (tmp_path/'effectDefinitions_10_97p0.cache').write_bytes(b'old beta must not win')
+    dev=Device();dev.reg.hardware_variant=variant
+    before=deepcopy(album_planning.MODELS)
+    assert amp_refresh.cache_for_firmware(dev.reg.firmware)==current
+    result=amp_refresh.refresh(dev.reg)
+    assert result['status']=='up_to_date' and result['source_file']==current.name
+    assert result['inventory']['count']==336 and result['source_count']==336
+    assert not result['inventory']['generic_setter_enabled']
+    assert not result['permissions_changed'] and not result['hardware_written']
+    assert not official33_scope.consented(dev) and not official33_scope.buildable(dev.reg.firmware,variant)
+    assert dev.reg.selectable_amp_models()=={} and album_planning.MODELS==before
+    assert 'names only' in result['message']
+    assert 'PRIVATE IR' not in str(result)
+    dev.outp.send.assert_not_called()
+
+
+def test_current_metadata_requires_exact_cache_and_never_uses_old_fallback(tmp_path,monkeypatch):
+    from devices.axefx3.firmware_identity import RELEASE3302_KEY
+    monkeypatch.setattr(amp_refresh,'cache_directory',lambda:tmp_path)
+    (tmp_path/'effectDefinitions_10_33p1.cache').write_bytes(cache())
+    (tmp_path/'effectDefinitions_10_97p0.cache').write_bytes(cache())
+    registry=Registry(RELEASE3302_KEY);registry.hardware_variant='mk2'
+    assert amp_refresh.cache_for_firmware(registry.firmware) is None
+    missing=amp_refresh.refresh(registry)
+    assert missing['status']=='bundled_only' and missing['source_count'] is None
+    assert missing['inventory']['count']==336
+    (tmp_path/'effectDefinitions_10_33p2.cache').write_bytes(b'invalid current source')
+    invalid=amp_refresh.refresh(registry)
+    assert invalid['status']=='source_unreadable' and invalid['source_count'] is None
+    assert invalid['inventory']['count']==336
+
+
+def test_current_changed_model_is_reported_but_not_adopted(tmp_path,monkeypatch):
+    from devices.axefx3.firmware_identity import RELEASE3302_KEY
+    monkeypatch.setattr(amp_refresh,'cache_directory',lambda:tmp_path)
+    names=amp_inventory.roster(RELEASE3302_KEY);names[14]='Changed cache name'
+    (tmp_path/'effectDefinitions_10_33p2.cache').write_bytes(cache(names))
+    registry=Registry(RELEASE3302_KEY);registry.hardware_variant='mk2'
+    result=amp_refresh.refresh(registry)
+    assert result['status']=='verification_required' and len(result['changed'])==1
+    assert result['inventory']['models'][14]['name']=='Brit 800 2204 High'
+    assert amp_inventory.roster(RELEASE3302_KEY)[14]=='Brit 800 2204 High'
+    assert not result['permissions_changed'] and registry.selectable_amp_models()=={}

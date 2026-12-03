@@ -23,6 +23,19 @@ def test_complete_exact_firmware_inventory():
     assert not report['generic_setter_enabled']
 
 
+def test_current_metadata_is_complete_but_not_generic_firmware_or_write_approval():
+    from devices.axefx3 import firmware_identity,amp_catalog
+    names=inventory.roster(firmware_identity.RELEASE3302_KEY)
+    assert names==amp_catalog.roster(amp_catalog.FIRMWARE) and len(names)==336
+    assert inventory.roster('33.02')=={} and inventory.roster('33.02.20990101')=={}
+    names[14]='Caller mutation'
+    assert inventory.roster(firmware_identity.RELEASE3302_KEY)[14]=='Brit 800 2204 High'
+    registry=Registry(firmware_identity.RELEASE3302_KEY);registry.hardware_variant='mk2'
+    report=inventory.report(registry)
+    assert report['count']==336 and not report['generic_setter_enabled']
+    assert not registry.selectable_amp_models()
+
+
 def test_all_models_are_available_to_schema_and_compiler():
     from devices.axefx3 import album_planning,album_build,executor
     reg=Registry(fw33_profile.KEY);reg.hardware_variant='mk2'

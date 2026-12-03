@@ -4,6 +4,12 @@ Notable changes to ToneCommand. Dates are UTC.
 
 ## Unreleased
 
+### Axe-Fx III current amplifier metadata
+- Show the complete336-name library on the exact FW33.02 profile and compare
+  refresh with its matching33p2 editor cache, never an older beta cache.
+  MK1/MK2 can inspect these facts without enabling model writes, changing
+  pending reviews or treating catalog presence as hardware qualification.
+
 ### Axe-Fx III existing-preset refinement
 - Separate existing scalar editing from controller-binding eligibility. On
   the exact MK2 FW33.02 profile, explicit connection-scoped compatibility

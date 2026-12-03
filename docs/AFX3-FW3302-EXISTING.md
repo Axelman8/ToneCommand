@@ -34,3 +34,31 @@ separately. Do not treat compatibility consent alone as complete Fractal
 function support. The support-inventory command now reports the conditional
 33.02 builder separately from the independently qualified baseline, instead
 of implying that its zero baseline count means no compatibility route exists.
+
+## Current hardware evidence, 3 December 2026
+
+Sourcef007c7e, exact33.02.20261113 on the owner's MK2, testpreset329.
+The original eight-scene preset was not rebuilt or stored. A native fresh
+survey and review changed Gain and Mid on all four existing Amp channels:
+
+| Channel | Preserved model | Gain | Mid |
+|---|---|---|---|
+| A | Double Verb Vibrato | 1.8 to2.1 | 5.5 to5.7 |
+| B | Plexi 50W Jumped | 3.4 to3.7 | 6.0 to6.2 |
+| C | Friedman BE V2 | 5.2 to5.5 | 6.2 to6.4 |
+| D | PVH 6160 Block Lead | 7.0 to7.3 | 6.0 to6.2 |
+
+All eight scalar SETs passed independent display and full-state checks.
+A separate GET-only observer allowed differences at exactly those eight
+words. Ordinary Axe-Edit then checked the models, values and all fourteen
+blocks' channel/bypass assignments in each of the eight scenes.
+
+A new, separately reviewed eight-SET operation restored the original values.
+A second independent editor pass checked all eight restored maps and values,
+returned to scene1 and closed normally. Final separate GET-only comparison
+matched the complete original preset exactly, including all opaque blocks,
+models, controllers, cables, names and unrequested words:
+`ab0ff16c6c6cb70282d321c7e9a75cd4c89ccd7a16ae9727b81af7dbf4210e6e`.
+No uncertain write, Store, reload, NAM/IR/global change or reference326/328
+write occurred. This component test does not substitute for the installed
+normal GUI, selected-AI and registered SEND acceptance, which remains separate.

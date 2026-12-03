@@ -28,8 +28,8 @@ def latest_cache():
 
 def cache_for_firmware(firmware):
     """Release caches must not lose to numerically higher old beta97 files."""
-    from .firmware_identity import RELEASE3300_KEY, RELEASE3301_KEY
-    builds={RELEASE3300_KEY:(33,0),RELEASE3301_KEY:(33,1)}
+    from .firmware_identity import RELEASE3300_KEY, RELEASE3301_KEY, RELEASE3302_KEY
+    builds={RELEASE3300_KEY:(33,0),RELEASE3301_KEY:(33,1),RELEASE3302_KEY:(33,2)}
     if firmware not in builds:return latest_cache()
     root=cache_directory()
     if root is None or not root.is_dir():return None
@@ -46,7 +46,9 @@ def refresh(reg):
     from . import firmware_identity,official33_controls
     official=(reg.firmware==firmware_identity.RELEASE3301_KEY and official33_controls.RELEASED
               and getattr(reg,'hardware_variant',None) in ('mk1','mk2'))
-    usable=official or (reg.firmware==fw33_profile.KEY and getattr(reg,'hardware_variant',None)=='mk2')
+    current_facts=(reg.firmware==firmware_identity.RELEASE3302_KEY
+                   and getattr(reg,'hardware_variant',None) in ('mk1','mk2'))
+    usable=official or current_facts or (reg.firmware==fw33_profile.KEY and getattr(reg,'hardware_variant',None)=='mk2')
     result=dict(inventory=amp_inventory.report(reg) if usable else None,
         firmware=reg.firmware,hardware_written=False,permissions_changed=False,
         live_list_fetched=False,source_count=None,source_file=None,
@@ -67,7 +69,7 @@ def refresh(reg):
     result['changed']=[dict(ordinal=k,name=v,verified_name=active[k]) for k,v in names.items() if k in active and active[k]!=v]
     result['removed']=[dict(ordinal=k,name=v) for k,v in active.items() if k not in names]
     if usable and names==active:
-        result.update(status='up_to_date',message=f'Up to date: all {len(active)} model names and ordinals match the local Axe-Edit cache. AI uses this full verified list. No preset settings changed.')
+        result.update(status='up_to_date',message=f'Up to date: all {len(active)} model names and ordinals match the local Axe-Edit cache. This refresh verifies names only; it does not enable model writes or change AI choices, presets or permissions.')
     else:
         prefix='' if usable else 'Firmware/chassis not released. '
         result.update(status='verification_required',message=prefix+f'Local cache: {len(names)} models; {len(result["added"])} added, {len(result["changed"])} changed, {len(result["removed"])} missing compared with the firmware list. Differences require independent verification and a TC update; existing write guards still apply.')
