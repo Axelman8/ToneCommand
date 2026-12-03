@@ -121,15 +121,17 @@ class AmpModelWriter(LiveReader):
 
     def _level(self):
         def parse(data):
-            if len(data) < 22 or data[5:11] != [16, 0, 58, 0, 21, 0]:
+            if len(data) != 58 or data[5:11] != [16, 0, 58, 0, 21, 0]:
                 return None
             size = shared.decode14(data[18], data[19])
-            if not 1 <= size <= 32 or len(data[20:-1]) != size:
+            # Exact 33.02 Level reply: 32 packed septets plus five zero bytes.
+            if size != 32 or data[52:-1] != [0]*5:
                 return None
             bits = ''.join(f'{b:07b}' for b in data[20:20+size])
             raw = bytes(int(bits[i:i+8], 2) for i in range(0, len(bits)-7, 8))
             text = raw.split(b'\0', 1)[0].decode('ascii', errors='replace').strip()
-            return float(text) if re.fullmatch(r'-?\d+(?:\.\d+)?', text) else None
+            match = re.fullmatch(r'(-?\d+(?:\.\d+)?) dB', text)
+            return float(match[1]) if match else None
         return self._request(1, list(LEVEL_QUERY[6:-2]), parse)
 
     def _observe(self, choice):

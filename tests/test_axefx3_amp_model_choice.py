@@ -54,12 +54,16 @@ class ModelPorts(ObservationPorts):
         if frame[5:12] == [1,16,0,58,0,21,0]:
             self.sent.append(frame)
             level=self.words[58][21]/65534*100-80
-            text = 'BAD' if self.behavior == 'bad_display' else f'{level:.2f}'
-            bits=''.join(f'{b:08b}' for b in (text+'\0').encode())
+            text = 'BAD' if self.behavior == 'bad_display' else f'{level:.2f} dB'
+            if self.behavior == 'wrong_unit':text=f'{level:.2f} Hz'
+            bits=''.join(f'{b:08b}' for b in (text+'\0').encode().ljust(28,b'\0'))
             bits=bits.ljust((len(bits)+6)//7*7,'0')
             data=[int(bits[i:i+7],2) for i in range(0,len(bits),7)]
+            tail=[0]*5
+            if self.behavior=='bad_padding':tail[0]=1
+            if self.behavior=='short_level':data.pop()
             self.queue.append(mido.Message('sysex',data=p.envelope(1,
-                [16,0,58,0,21,0,*([0]*7),len(data),0,*data])[1:-1]))
+                [16,0,58,0,21,0,*([0]*7),len(data),0,*data,*tail])[1:-1]))
             return
         super().send(message)
 
@@ -124,6 +128,14 @@ def test_selecting_matching_model_is_a_read_only_noop_with_no_reset(device):
     assert dev.apply_model(review,external_audio_muted=True,acknowledge_channel_reset=True)==dict(
         verified=True,sent=False,stored=False)
     assert not ports.writes and ports.words==original
+
+
+@pytest.mark.parametrize('bad',['wrong_unit','bad_padding','short_level'])
+def test_native_level_units_and_fixed_record_shape_fail_closed(device,bad):
+    dev,ports=device
+    ports.behavior=bad
+    with pytest.raises(ReadOnly):dev.review_model(choice())
+    assert not ports.writes
 
 
 def test_discrete_zero_model_selection_is_not_a_zero_get(device):
