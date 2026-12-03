@@ -4,6 +4,13 @@ Notable changes to ToneCommand. Dates are UTC.
 
 ## Unreleased
 
+### Axe-Fx III model-reset component
+- Add a separate, explicitly constructed 33.02 MK2 Amp 1/A model-choice
+  candidate for Bassguy Bright and Brit 800 2204 High. A fresh one-use review
+  acknowledges the shared-channel voicing reset; bypass and quiet level are
+  required before any SET. Other observed state is preserved. No normal
+  planner/GUI registration, implicit staging, re-engage, Store or Undo.
+
 ### Site
 - The /admin/metrics traffic page is current again. Its nightly numbers
   now land on a separate `metrics` branch (main requires the tests check,
