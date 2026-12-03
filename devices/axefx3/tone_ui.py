@@ -223,7 +223,7 @@ def register(app, host):
                             scene_names=current['scene_names'],request_scene_limit=8,
                             cab_count=len(dev.reg.cab_catalog.names),route=[],route_blocks=[],
                             existing_reference=existing_reference.describe(current,dev.reg),
-                            existing_edit_supported=existing_review.RELEASED,
+                            existing_edit_supported=existing_review.RELEASED and official33_scope.existing_edits(dev),
                             ai_clarification_supported=existing_review.RELEASED,
                             route_problem=str(exc),warning='Existing preset is read-only for this bounded builder. Select an empty test preset explicitly; nothing will be cleared.')
                     try:
@@ -233,7 +233,7 @@ def register(app, host):
                     return dict(connected=True,workspace=workspace,firmware=dev.reg.firmware,
                         profile={**policy,'bounded_write_supported':True},audio_analysis_version=2,
                         official33_supported=True,ai_clarification_supported=True,amp_refresh_supported=True,scene_contract_supported=True,
-                        existing_edit_supported=existing_review.RELEASED and official33_scope.controllers(dev.reg.firmware),
+                        existing_edit_supported=existing_review.RELEASED and official33_scope.existing_edits(dev),
                         expression_bindings=expression_choices.existing(now),
                         controller_bindings_supported=official33_scope.controllers(dev.reg.firmware),
                         navigation_supported=navigation.supported(dev),amp_inventory=amp_inventory.report(dev.reg),

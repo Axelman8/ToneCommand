@@ -36,6 +36,7 @@ def report(firmware, chassis, *, metadata=None, fm9_parameters=()):
     if type(firmware) is not str or chassis not in ('mk1','mk2'):
         raise ValueError('Explicit firmware string and MK1/MK2 required')
     official=(firmware==firmware_identity.RELEASE3301_KEY and controls.RELEASED)
+    compatibility=(firmware==firmware_identity.RELEASE3302_KEY and controls.RELEASED)
     sections={s['family']:s for s in (metadata or {}).get('sections',[]) if s['family']}
     candidates=Counter(p['family'] for p in fm9_parameters)
     rows=[]
@@ -50,13 +51,22 @@ def report(firmware, chassis, *, metadata=None, fm9_parameters=()):
             selected={str(n):name for n,name in official33_drive.choices(
                 SimpleNamespace(firmware=firmware,hardware_variant=chassis)).items()}
         in_route=official and eid in controls.NODES
+        conditional_route=compatibility and eid in controls.NODES
+        conditional_numeric=sorted(c.name for c in controls.CONTROLS.values() if c.eid==eid) if conditional_route else []
+        conditional_models=({str(n):name for n,name in amp_catalog.roster(amp_catalog.FIRMWARE).items()}
+            if eid==58 else {str(controls.MODELS[eid][1]):controls.MODELS[eid][2]}
+            if eid in controls.MODELS else {}) if conditional_route else {}
         row=dict(family=family,label=label,device_instances=instances,
             metadata_parameters=len(section['parameters']) if section else None,
             metadata_models=len(models) if models is not None else None,
             fm9_candidate_parameters=candidates.get(family,0),
             official_bounded_route=in_route,official_numeric_controls=sorted(numeric),
             official_model_choices=selected,official_instances=[1] if in_route else [],
-            channels='A-D, at most four shared voices' if in_route else None,
+            compatibility_bounded_route=conditional_route,
+            compatibility_numeric_controls=conditional_numeric,
+            compatibility_model_choices=conditional_models,
+            compatibility_instances=[1] if conditional_route else [],
+            channels='A-D, at most four shared voices' if in_route or conditional_route else None,
             physical_mk1_acceptance='not independently established',
             complete=False,hardware_write_authorized=False)
         row['existing_only_extended_controls']=(
@@ -66,20 +76,27 @@ def report(firmware, chassis, *, metadata=None, fm9_parameters=()):
              for extension in existing.AMP_EXTENSIONS if extension.RELEASED
              for c in extension.CANDIDATES.values()]
             if official and chassis=='mk2' and family=='DISTORT' else [])
-        row['gaps']=(['model selection is restricted'] if models and len(selected)<len(models) else [])
-        if models and any(models.get(key)!=name for key,name in selected.items()):
+        effective_models=conditional_models if compatibility else selected
+        row['gaps']=(['model selection is restricted'] if models and len(effective_models)<len(models) else [])
+        if models and any(models.get(key)!=name for key,name in effective_models.items()):
             row['gaps'].append('model ordinal/name differs between cache and loaded choices')
-        if not in_route:row['gaps'].append('no complete current official builder')
+        if not in_route and not conditional_route:row['gaps'].append('no complete current official builder')
         elif instances>1:row['gaps'].append('additional physical instances not in this builder')
         if section and len(numeric)<len(section['parameters']):
             row['gaps'].append('metadata includes selectors/flags and further unqualified controls')
-        if not official:row['gaps'].append('this inventory has no qualified writer for this firmware')
+        if compatibility:
+            row['gaps'].append('explicit current-connection compatibility confirmation required; not full firmware qualification')
+        elif not official:row['gaps'].append('this inventory has no qualified writer for this firmware')
         rows.append(row)
     return dict(schema_version=1,firmware=firmware,chassis=chassis,
         hardware_written=False,permissions_changed=False,hardware_write_authorized=False,
+        profile_mode='qualified_baseline' if official else 'explicit_compatibility_available' if compatibility else 'unrecognized_or_other_path',
+        compatibility_confirmation_required=compatibility,
         summary=dict(device_block_families=len(rows),
             official_bounded_block_families=sum(r['official_bounded_route'] for r in rows),
             official_numeric_controls=sum(len(r['official_numeric_controls']) for r in rows),
+            compatibility_bounded_block_families=sum(r['compatibility_bounded_route'] for r in rows),
+            compatibility_numeric_controls=sum(len(r['compatibility_numeric_controls']) for r in rows),
             existing_only_extended_controls=sum(len(r['existing_only_extended_controls']) for r in rows),
             cache_parameter_records=(metadata or {}).get('parameter_records'),
             fm9_candidate_parameters=sum(candidates.values()),

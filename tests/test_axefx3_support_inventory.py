@@ -92,6 +92,34 @@ def test_missing_cache_is_unknown_not_a_fictitious_zero_parameter_family():
     assert all(row['metadata_parameters'] is None for row in result['blocks'])
 
 
+def test_current_3302_compatibility_is_not_reported_as_missing_or_qualified():
+    from devices.axefx3.firmware_identity import RELEASE3302_KEY
+    result=inventory.report(RELEASE3302_KEY,'mk2')
+    assert result['profile_mode']=='explicit_compatibility_available'
+    assert result['compatibility_confirmation_required'] is True
+    assert result['summary']['compatibility_bounded_block_families']==14
+    assert result['summary']['compatibility_numeric_controls']==72
+    assert result['summary']['official_bounded_block_families']==0
+    assert result['summary']['existing_only_extended_controls']==0
+    assert not result['hardware_write_authorized'] and not result['permissions_changed']
+    assert not any(row['complete'] for row in result['blocks'])
+    amp=next(row for row in result['blocks'] if row['family']=='DISTORT')
+    assert len(amp['compatibility_numeric_controls'])==8
+    assert len(amp['compatibility_model_choices'])==336
+    assert amp['compatibility_instances']==[1] and not amp['official_instances']
+    assert 'no complete current official builder' not in amp['gaps']
+    phaser=next(row for row in result['blocks'] if row['family']=='PHASER')
+    assert not phaser['compatibility_bounded_route'] and not phaser['compatibility_numeric_controls']
+
+
+def test_other_profiles_never_inherit_compatibility_counts():
+    for firmware in ('33.02','33.03','33.02.20990101','97.00'):
+        result=inventory.report(firmware,'mk2')
+        assert result['summary']['compatibility_numeric_controls']==0
+        assert result['compatibility_confirmation_required'] is False
+        assert not result['hardware_write_authorized']
+
+
 def test_global_and_external_midi_operations_are_not_tone_parameters():
     result=inventory.report(FW,'mk2')
     midi=next(row for row in result['blocks'] if row['family']=='MIDIBLOCK')

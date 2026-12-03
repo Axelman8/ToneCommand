@@ -36,6 +36,19 @@ def supported(dev):
     return buildable(dev.reg.firmware, getattr(dev.reg, 'hardware_variant', None)) or consented(dev)
 
 
+def existing_edits(dev):
+    """Existing scalar preservation is separate from controller binding writes.
+
+    Keep the accepted 33.01 path. The current exact MK2 33.02 profile requires
+    its own connection-scoped consent; it does not promote extended controls,
+    new models, modifiers, Store, NAM or other chassis.
+    """
+    if dev.reg.firmware == identity.RELEASE3301_KEY:
+        return True
+    return (eligible(dev) and getattr(dev.reg, 'hardware_variant', None) == 'mk2'
+            and consented(dev))
+
+
 def describe(dev):
     return dict(available=eligible(dev), acknowledged=consented(dev),
         firmware=dev.reg.firmware, baseline=identity.RELEASE3301_KEY,

@@ -4,6 +4,13 @@ Notable changes to ToneCommand. Dates are UTC.
 
 ## Unreleased
 
+### Axe-Fx III existing-preset refinement
+- Separate existing scalar editing from controller-binding eligibility. On
+  the exact MK2 FW33.02 profile, explicit connection-scoped compatibility
+  consent can retain the original preset and all eight scene maps while
+  proposing bounded edits to existing qualified controls. Unqualified Amp
+  details, new blocks/models/modifiers, NAM and Store remain unchanged.
+
 ### CLI model argument validation
 - Refuse shell metacharacters, option-like names, non-ASCII text and oversized
   Claude/Grok CLI model names before saving or starting a subprocess. Optional

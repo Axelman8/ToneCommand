@@ -1,5 +1,27 @@
 # Axe-Fx III full-support worklist
 
+## Current continuation, 3 December 2026
+
+The owner requests continuing every missing function group, not just moving
+existing code into upstream main. These are separate workloads. The first
+current-build gap is the existing-preset scalar workflow: the normal33.02
+new builder exists behind explicit consent, but the old existing-state
+reader and GUI eligibility still required33.01. The isolated continuation
+restores this path without enabling controller/NAM/Store or old-build Amp
+extensions. See [the scope](AFX3-FW3302-EXISTING.md).
+
+The inventory distinguishes qualified baseline counts from the conditional
+33.02 builder. It still lists all43 device families, missing instances,
+unmapped metadata and unqualified operations; no global completion claim
+or raw parameter permission follows from a name or count. The ordered
+workstreams below remain open until their own acceptance is recorded.
+
+Separate upstream review: six focused drafts remain open there, and the
+next model-reset component is a draft on the fork. Publishing those slices
+does not complete the additional Fractal functions still missing locally.
+
+## Historical baseline and retained workstreams
+
 3 November 2026. Owner request: implement the available Axe-Fx III sound-design
 functions in TC, not merely remove warnings or declare every cache row writable.
 The reproducible denominator and current profile counts are in

@@ -8,15 +8,16 @@ import json
 import time
 import mido
 from . import navigation,official33_build as build,official33_controls as controls
-from . import firmware_identity,protocol
+from . import firmware_identity,protocol,official33_scope
 from .official33_ops import Operation
 
 
 def snapshot(dev):
-    if not build.supported(dev):raise ValueError('Exact supported official33.01 connection required')
+    if not build.supported(dev) or not official33_scope.existing_edits(dev):
+        raise ValueError('Exact supported existing-edit profile and current compatibility consent required')
     with dev._lock:
         identity=dev._request(protocol.envelope(8,[]),lambda d:d if d[4]==8 else None)
-        if firmware_identity.identify(identity)!=firmware_identity.RELEASE3301_KEY:
+        if firmware_identity.identify(identity)!=dev.reg.firmware:
             raise ValueError('Exact identity changed; no existing-preset edit')
         state=navigation.snapshot(dev)
         ids=[b.effect_id for b in state['blocks']]
