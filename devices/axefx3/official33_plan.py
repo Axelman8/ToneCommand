@@ -247,10 +247,11 @@ def compile_design(reg,raw,contract=None):
 
 
 def reference(reg):
-    from . import effect_capabilities,official33_quality
+    from . import effect_capabilities,official33_quality,firmware_policy
     rule_facts,_=official33_quality.rules()
     return json.dumps(dict(device='Axe-Fx III',firmware=reg.firmware,
         firmware_comparison=official33_scope.comparison(reg),
+        firmware_inheritance=firmware_policy.report(reg.firmware,getattr(reg,'hardware_variant',None)),
         amp_models=amp_catalog.roster(amp_catalog.FIRMWARE),
         cabs=[dict(bank=b,slot=o+1,name=n) for (b,o),n in sorted(beta5_core_plan.cabinet_choices(reg).items())],
         route=list(LABELS),channels='A-D',scenes='1-8',scene_counts=list(range(1,9)),amp_channels=4,

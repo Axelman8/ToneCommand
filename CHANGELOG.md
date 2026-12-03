@@ -4,6 +4,17 @@ Notable changes to ToneCommand. Dates are UTC.
 
 ## Unreleased
 
+### Delta-only firmware inheritance
+- Add a shared core policy that carries forward approved parent scopes without
+  repeating unchanged hardware tests. Only changed dependencies enter the
+  change-test queue; missing information is reported separately.
+- Bind exact FX3 firmware transitions to reviewed transport/layout receipts
+  and matching metadata fingerprints. Retain the28 parent Amp detail scopes
+  on33.02 when unchanged, without expanding models, channels, chassis or bounds.
+- Expose the inheritance/test plan to the AI and firmware panel. New options,
+  unknown builds and unassessed controller/storage contracts are not promoted.
+  Normal target/mute/review/SEND/readback and persistent-storage guards remain.
+
 ### Axe-Fx III current amplifier metadata
 - Show the complete336-name library on the exact FW33.02 profile and compare
   refresh with its matching33p2 editor cache, never an older beta cache.

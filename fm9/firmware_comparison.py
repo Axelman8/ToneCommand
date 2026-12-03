@@ -51,7 +51,7 @@ def _inspect(path, size, modified):
     return inspect(Path(path).read_bytes())
 
 
-def _metadata(device, version):
+def _matching_path(device, version):
     match = re.match(r'^(\d{1,3})\.(\d{1,3})(?:\D|\.|$)', version or '')
     if not match or device not in EDITORS:
         return None
@@ -59,7 +59,13 @@ def _metadata(device, version):
     paths = list(folder.glob(f'effectDefinitions_*_{int(match[1])}p{int(match[2])}.cache'))
     if len(paths) != 1:
         return None
-    path = paths[0]; stat = path.stat()
+    return paths[0]
+
+
+def _metadata(device, version):
+    path=_matching_path(device,version)
+    if path is None:return None
+    stat = path.stat()
     return deepcopy(_inspect(str(path), stat.st_size, stat.st_mtime_ns))
 
 
@@ -77,3 +83,27 @@ def report(device, current, *, baseline=None, supported=None):
         return compare(device, baseline, current, before, after, supported)
     except (OSError, ValueError, TypeError, KeyError):
         return result
+
+
+def metadata_pair(device, current, *, baseline=None):
+    """Sanitized matching facts for the central migration policy, not SET rights."""
+    baseline=baseline or BASELINES.get(device)
+    if not baseline or not current:return None,None
+    result=[]
+    for version in (baseline,current):
+        try:result.append(_metadata(device,version))
+        except (OSError,ValueError,TypeError,KeyError):result.append(None)
+    return tuple(result)
+
+
+def metadata_signature(device,current,*,baseline=None):
+    """Private cache invalidation key; not firmware approval or API output."""
+    result=[]
+    try:
+        for version in (baseline or BASELINES.get(device),current):
+            path=_matching_path(device,version)
+            if path is None:result.append(None)
+            else:
+                stat=path.stat();result.append((str(path),stat.st_size,stat.st_mtime_ns))
+    except (OSError,ValueError,TypeError):return (None,None)
+    return tuple(result)

@@ -9,7 +9,7 @@ from typing import Annotated
 
 from pydantic import BaseModel, ConfigDict, Field
 
-from . import existing_controls, firmware_identity, official33_controls as c
+from . import existing_controls, firmware_identity, firmware_policy, official33_controls as c
 
 # Two native builds,657 SETs total, all75 detail SETs and fresh independent
 # editor comparison,6November2026. No MK1 or new model/channel cross-product.
@@ -45,7 +45,7 @@ def rows(reg, voices, ordinals):
             if ctrl.pid in seen:raise ValueError('Duplicate new-build Amp detail')
             seen.add(ctrl.pid)
             ctrl.validate(item.value)
-            if (reg.firmware != firmware_identity.RELEASE3301_KEY
+            if (firmware_policy.amp_parent(reg.firmware,getattr(reg,'hardware_variant',None),ctrl.pid) is None
                     or getattr(reg, 'hardware_variant', None) != 'mk2'
                     or (ordinals[channel], channel) not in extension.QUALIFIED_CONTEXTS[ctrl.pid]):
                 raise ValueError('Amp detail is not qualified for this model/channel/chassis')
@@ -81,10 +81,10 @@ def verify_display(dev, pid, value):
 
 
 def reference(reg):
-    if (not RELEASED or reg.firmware != firmware_identity.RELEASE3301_KEY
-            or getattr(reg, 'hardware_variant', None) != 'mk2'):return []
+    if not RELEASED or getattr(reg,'hardware_variant',None)!='mk2':return []
     return [dict(parameter=ctrl.name,
                  minimum=ctrl.safe_low if ctrl.safe_low is not None else ctrl.low,
                  maximum=ctrl.safe_high if ctrl.safe_high is not None else ctrl.high,
                  **extension.reference(ctrl.pid))
-            for extension, ctrl in CONTROLS.values() if extension.RELEASED]
+            for extension, ctrl in CONTROLS.values() if extension.RELEASED
+            and firmware_policy.amp_parent(reg.firmware,reg.hardware_variant,ctrl.pid) is not None]

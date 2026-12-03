@@ -25,6 +25,7 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('n
     route_problem:acknowledged?null:'Firmware differs; confirmation required',
     planning:{backend:'codex',service:'Codex',problem:''},
     compatibility:{available:true,acknowledged,firmware:'33.02.20261113',baseline:'33.01.20261031',variant:'mk2'},
+    firmware_inheritance:{inherited:Array(100).fill('approved'),test_required:['changed'],information_required:['unknown']},
     firmware_comparison:{status:'compared',unchanged_controls:2881,changes:[{family:'NAM',parameter_id:18,change:'added',tc_status:'not_enabled_by_this_comparison'}]}}});
    if(u.pathname.endsWith('/tone3000/status'))return route.fulfill({json:{configured:false,connected:false}});
    return route.fulfill({json:{}});
@@ -33,6 +34,7 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('n
   await page.locator('#firmwareCompatibilityAck').waitFor({state:'visible'});
   assert(await page.locator('#firmwareCompatibilityConfirm').isDisabled());assert.equal(posts.length,0);
   assert((await page.locator('#firmwareCompatibility').innerText()).includes('2881'));
+  assert((await page.locator('#firmwareCompatibility').innerText()).includes('100 unchanged control scopes; 1 require delta tests; 1 need information'));
   await page.locator('#prompt').fill('Preserve my eight-scene request');
   await page.locator('#firmwareCompatibilityAck').check();await page.locator('#firmwareCompatibilityConfirm').click();
   await page.waitForFunction(()=>document.querySelector('#firmwareCompatibilityConfirm').hidden);

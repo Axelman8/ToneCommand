@@ -188,8 +188,11 @@ def register(app, host):
             and not is_readonly_device(ctx.adapter) else None)
         comparison=(official33_scope.comparison(ctx.adapter.reg)
             if ctx.kind=='axefx3' and ctx.adapter is not None else None)
+        from . import firmware_policy
+        inheritance=(firmware_policy.report(ctx.adapter.reg.firmware,getattr(ctx.adapter.reg,'hardware_variant',None))
+            if ctx.kind=='axefx3' and ctx.adapter is not None else None)
         return {**result, 'planning': ai_settings.planning_line(), 'compatibility': compatibility,
-            'firmware_comparison':comparison}
+            'firmware_comparison':comparison,'firmware_inheritance':inheritance}
 
     @app.post('/api/axefx3/compatibility')
     def confirm_compatibility(body: Compatibility):

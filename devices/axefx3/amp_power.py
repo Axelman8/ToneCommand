@@ -32,15 +32,16 @@ QUALIFIED_CONTEXTS=MappingProxyType({pid:frozenset({(0,0)}) for pid in CANDIDATE
 
 
 def qualified(state,channel,*,param_id=None):
-    from .firmware_identity import RELEASE3301_KEY
+    from . import firmware_policy
     words=state['bulk'].get('58')
-    if (not RELEASED or state.get('firmware')!=RELEASE3301_KEY or state.get('variant')!='mk2'
+    if (not RELEASED or state.get('variant')!='mk2'
             or type(channel) is not int or channel not in range(4)
             or type(words) is not list or len(words)!=568 or type(words[channel*142]) is not int):return False
     pair=(words[channel*142],channel)
     def admitted(pid):
         raw=words[channel*142+pid]
-        return pair in QUALIFIED_CONTEXTS.get(pid,()) and type(raw) is int and 0<=raw<=65534
+        return (pair in QUALIFIED_CONTEXTS.get(pid,()) and type(raw) is int and 0<=raw<=65534
+            and firmware_policy.amp_parent(state.get('firmware'),state.get('variant'),pid) is not None)
     if param_id is None:return all(admitted(pid) for pid in CANDIDATES)
     return type(param_id) is int and param_id in CANDIDATES and admitted(param_id)
 

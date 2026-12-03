@@ -48,7 +48,7 @@ PS = shutil.which('powershell')
 @pytest.mark.skipif(not PS, reason='Windows PowerShell launcher')
 @pytest.mark.parametrize('case', ['reuse', 'reuse-connect', 'wrong-root', 'stale-code',
                                  'stale-inventory', 'stale-drive-probe', 'stale-official-drive', 'stale-effect-inventory','stale-zero-tempo','stale-inherited-controls',
-                                 'stale-controllers', 'stale-reviewed-edit', 'occupied-old', 'new', 'new-settings', 'second-port'])
+                                 'stale-controllers', 'stale-reviewed-edit','stale-core-policy','stale-policy-baseline', 'occupied-old', 'new', 'new-settings', 'second-port'])
 def test_launcher_reuses_only_exact_runtime_and_never_kills_or_writes(tmp_path, case):
     source = tmp_path / 'checkout with spaces'
     (source / 'tools').mkdir(parents=True)
@@ -82,6 +82,8 @@ def test_launcher_reuses_only_exact_runtime_and_never_kills_or_writes(tmp_path, 
         info['files']['ui/controllers.js']='stale'
     if case=='stale-reviewed-edit':
         info['files']['ui/axefx3-reviewed-edit.js']='stale'
+    if case=='stale-core-policy':info['files']['fm9/firmware_policy.py']='stale'
+    if case=='stale-policy-baseline':info['files']['devices/axefx3/data/firmware_baseline_3301.json']='stale'
     state = json.dumps(dict(connected=case=='reuse-connect', profile={'variant':'mk2'}, workspace=info))
     extra = '-Connect -AxeFxVariant mk2' if case=='reuse-connect' else ''
     if case=='new-settings':

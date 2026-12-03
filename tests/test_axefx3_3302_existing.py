@@ -115,7 +115,11 @@ def test_incompatible_existing_route_does_not_claim_mk1_edit_support(workspace,m
     dev.outp.send.assert_not_called()
 
 
-def test_existing_scalar_delta_preserves_all_original_maps_on_new_exact_profile(rig):
+def test_existing_scalar_delta_without_any_registered_receipt_sends_no_scalars(rig,monkeypatch):
+    from devices.axefx3 import firmware_policy
+    monkeypatch.setattr(firmware_policy,'metadata_pair',lambda *a,**k:(None,None))
+    monkeypatch.setattr(firmware_policy,'metadata_signature',lambda *a,**k:('missing-test-cache',))
+    monkeypatch.setattr(firmware_policy,'_EDGES',{})
     dev,now,sent=rig
     dev.reg.firmware=identity.RELEASE3302_KEY;now['firmware']=dev.reg.firmware
     dev._request=Mock(return_value=RELEASE3302);now['identity']=list(RELEASE3302)
@@ -124,11 +128,5 @@ def test_existing_scalar_delta_preserves_all_original_maps_on_new_exact_profile(
     manager=existing_review.Reviews(clock=lambda:0,pause=lambda _:None)
     scan=manager.scan(dev,expected_preset=323,external_audio_muted=True,target_confirmed=True)
     assert not any(row['param_id'] in (47,77,97) and row['effect_id']==58 for row in scan['editable_parameters'])
-    proposal=manager.prepare(dev,scan['token'],design())
-    steps=wire(dev,now,design())
-    result=manager.send(dev,proposal['token'],True,True)
-    assert result['ok'] and result['sent']==2 and result['scene_maps_verified']==8
-    assert steps==[(58,0,1),(58,1,1)]
-    wanted=deepcopy(now)
-    for channel in (0,1):wanted['bulk']['58'][channel*142+1]=before['bulk']['58'][channel*142+1]
-    assert wanted==before and not result['stored']
+    with pytest.raises(ValueError,match='unqualified'):manager.prepare(dev,scan['token'],design())
+    assert now==before

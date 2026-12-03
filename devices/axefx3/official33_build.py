@@ -171,6 +171,8 @@ def operations(plan,initial):
     # Raise only the final post-chain output after all model/scene checks.
     # This is not a limiter or a change to amp gain/effect voicing.
     ops.append(Op('param',42,12,c.OUTPUT_FINAL_DB))
+    from . import firmware_policy
+    firmware_policy.check_numeric_plan(initial,ops)
     return tuple(ops)
 
 
@@ -381,6 +383,8 @@ class Reviews:
             if digest(current)!=ticket['stamp']:raise ValueError('Preset changed since review; nothing sent')
             if plans.compile_design(dev.reg,ticket['plan']['design'],ticket['plan'].get('musical_contract'))!=ticket['plan']:
                 raise ValueError('Catalog or compiled design changed')
+            from . import firmware_policy
+            firmware_policy.check_numeric_plan(current,ticket['ops'])
             try:
                 for op in ticket['ops']:
                     if self.clock()>=ticket['expires']:raise ValueError('Build review expired before next operation')

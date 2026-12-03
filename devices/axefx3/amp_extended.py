@@ -32,17 +32,20 @@ FACTS=MappingProxyType({
 
 def qualified(state,channel,*,param_id=None):
     """Only explicitly measured control/model/channel pairs on exact MK2 FW."""
-    from .firmware_identity import RELEASE3301_KEY
+    from . import firmware_policy
     words=state['bulk'].get('58')
-    if (not RELEASED or state.get('firmware')!=RELEASE3301_KEY
+    if (not RELEASED
             or state.get('variant')!='mk2' or type(channel) is not int or channel not in range(4)
             or type(words) is not list or len(words)!=568):return False
     model=words[channel*142]
     if type(model) is not int:return False
     if param_id is None:
-        return all((model,channel) in QUALIFIED_CONTEXTS.get(pid,()) for pid in CANDIDATES)
+        return all((model,channel) in QUALIFIED_CONTEXTS.get(pid,())
+            and firmware_policy.amp_parent(state.get('firmware'),state.get('variant'),pid)
+            for pid in CANDIDATES)
     return (type(param_id) is int and param_id in CANDIDATES
-            and (model,channel) in QUALIFIED_CONTEXTS.get(param_id,()))
+            and (model,channel) in QUALIFIED_CONTEXTS.get(param_id,())
+            and firmware_policy.amp_parent(state.get('firmware'),state.get('variant'),param_id) is not None)
 
 
 def reference(param_id):

@@ -47,7 +47,12 @@ class Operation:
             raise ValueError('Finite typed operation value required')
         if self.kind not in ('name',) and self.text:raise ValueError('Unexpected operation text')
         eid,pid,value=self.eid,self.pid,self.value
-        if self.kind=='param':return c.control(eid,pid).frame(value)
+        if self.kind=='param':
+            from . import firmware_policy,firmware_identity
+            if (state.get('firmware')==firmware_identity.RELEASE3302_KEY
+                    and not firmware_policy.numeric_allowed(state['firmware'],state.get('variant'),eid,pid)):
+                raise ValueError('This changed or unknown scalar needs delta qualification')
+            return c.control(eid,pid).frame(value)
         if self.kind in ('drive_model','drive_param'):
             from . import official33_drive
             if eid!=118 or (self.kind=='drive_model' and pid):raise ValueError('Only typed Drive1 model/voicing')

@@ -50,10 +50,13 @@ def isolated_env(tmp_path, monkeypatch):
     test asserting the built-in default - the same ambient-env leak, one PR
     later.
     """
-    from fm9 import planner, share
+    from fm9 import planner, share,firmware_comparison
     from devices.axefx3 import amp_refresh
     # Never inspect a developer's real editor cache from an API test.
     monkeypatch.setattr(amp_refresh,'cache_directory',lambda:tmp_path/'no-editor-cache')
+    # Firmware inheritance must use explicitly supplied synthetic evidence in
+    # tests, not approvals accidentally inferred from this developer's cache.
+    monkeypatch.setattr(firmware_comparison,'_matching_path',lambda *a,**k:None)
     monkeypatch.setattr(planner, "_env_path", lambda: tmp_path / ".env")
     # Third time, same lesson. share.endpoint() gained a .env fallback the day
     # the service was deployed, because reading only os.environ meant the

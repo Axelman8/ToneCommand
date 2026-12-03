@@ -33,7 +33,7 @@ const firmwareConfirm=document.createElement('button');firmwareConfirm.id='firmw
 firmwarePanel.append(firmwareLabel,firmwareConfirm);el('pane-request').prepend(firmwarePanel);
 let firmwareBinding='';
 function renderFirmware(){
-  const info=state?.compatibility,comparison=state?.firmware_comparison;
+  const info=state?.compatibility,comparison=state?.firmware_comparison,inheritance=state?.firmware_inheritance;
   const binding=state?.connected?`${state.workspace?.pid}|${state.firmware}|${state.profile?.variant}`:'';
   if(binding!==firmwareBinding){firmwareAck.checked=false;firmwareBinding=binding;}
   firmwarePanel.hidden=!info?.available&&comparison?.status!=='compared';
@@ -46,6 +46,10 @@ function renderFirmware(){
     const line=document.createElement('li');line.textContent=tcText("{{count}} metadata controls unchanged. New or changed controls below are not automatically enabled.",{count:comparison.unchanged_controls});firmwareChanges.append(line);
     for(const change of comparison.changes){const li=document.createElement('li');li.textContent=`${change.family||'Section '+change.section} / ${change.parameter_id}: ${change.change}; ${change.tc_status}`;firmwareChanges.append(li);}
   }else{const li=document.createElement('li');li.textContent=tcText("Matching editor metadata is unavailable; new options cannot yet be compared.");firmwareChanges.append(li);}
+  if(inheritance){
+    const line=document.createElement('li');line.textContent=tcText("Reuse approvals: {{reused}} unchanged control scopes; {{changed}} require delta tests; {{unknown}} need information.",{
+      reused:inheritance.inherited?.length||0,changed:inheritance.test_required?.length||0,unknown:inheritance.information_required?.length||0});firmwareChanges.append(line);
+  }
   firmwareLabel.hidden=firmwareConfirm.hidden=!info?.available||!!info.acknowledged;
   firmwareConfirm.disabled=busy||!firmwareAck.checked||!state?.connected;
   if(info?.available&&!info.acknowledged)firmwarePanel.open=true;

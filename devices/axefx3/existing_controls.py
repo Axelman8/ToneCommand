@@ -56,6 +56,11 @@ def model_supported(now,eid,channel,*,param_id=None):
     extension=amp_extension(eid,param_id)
     if extension is not None and not extension.qualified(now,channel,param_id=param_id):
         return False
+    if extension is None and param_id is not None:
+        from . import firmware_policy,firmware_identity
+        if (now.get('firmware')==firmware_identity.RELEASE3302_KEY
+                and not firmware_policy.numeric_allowed(now['firmware'],now.get('variant'),eid,param_id)):
+            return False
     words=now['bulk'].get(str(eid))
     if not words:return False
     block=next((b for b in now['status'] if b['effect_id']==eid),None)

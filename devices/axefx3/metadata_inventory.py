@@ -5,6 +5,7 @@ and special tables are consumed but never returned. Firmware identity and
 physical addressing are NOT established by a cache filename or header.
 """
 import hashlib
+import struct
 
 from .amp_cache import Reader, CacheError, amp_names
 
@@ -51,6 +52,7 @@ def inspect(data):
         sections.append(dict(section=tag,family=SECTIONS.get(tag),
             parameters=records,public_models=models))
     return dict(schema_version=1,cache_sha256=hashlib.sha256(data).hexdigest(),
+        metadata_version=list(struct.unpack_from('<II',data)),
         firmware_identified=False,hardware_written=False,permissions_changed=False,
         sections=sections,parameter_records=sum(len(s['parameters']) for s in sections),
         unmapped_sections=[s['section'] for s in sections if s['family'] is None],
