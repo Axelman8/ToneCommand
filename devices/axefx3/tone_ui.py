@@ -161,8 +161,8 @@ def register(app, host):
             raise HTTPException(409,'Finish/discard the other plan or cab audition first.')
 
     @app.get('/axefx3')
-    def page():
-        return host.interface_page('axefx3.html')
+    def page(key: str = ''):
+        return host.interface_page('axefx3.html', key)
 
     @app.get('/axefx3.js')
     def script():

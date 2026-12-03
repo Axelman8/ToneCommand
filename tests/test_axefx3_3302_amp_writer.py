@@ -4,7 +4,7 @@ import pytest
 
 from devices.axefx3.release3302_amp_writer import Release3302AmpWriter
 from devices.axefx3.amp_writer import AmpEdit, AmpReadbackError
-from devices.axefx3 import readonly_protocol as wire
+from devices.axefx3 import protocol as wire
 from fm9.device import ReadOnly
 from tests.axefx3_3302_identity import RELEASE3302
 from tests.test_axefx3_official_amp_writer import OfficialPorts, OFFICIAL3301

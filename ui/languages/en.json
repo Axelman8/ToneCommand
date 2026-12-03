@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "catalog_version": "1.6.2-lang.2",
-  "catalog_sha256": "ba3bffb997a53d52c9a11d1725007d081ba4e2ddd019711a69378a85ddae5194",
+  "catalog_sha256": "cb4c0a9871ba00a90489aece0f639fcd096ac22d74dafbddc2d1b177f911651d",
   "locale": "en",
   "name": "English",
   "translations": {
@@ -435,6 +435,7 @@
     "Not connected yet. Close Axe-Edit and other TC sessions before connecting.": "Not connected yet. Close Axe-Edit and other TC sessions before connecting.",
     "Not in route": "Not in route",
     "Not previously recorded as intentional reuse.": "Not previously recorded as intentional reuse.",
+    "Not saved yet. Load the preset again to put it back.": "Not saved yet. Load the preset again to put it back.",
     "Not saved yet. UNDO puts it back.": "Not saved yet. UNDO puts it back.",
     "Nothing changes until you review and send. Wah and Volume keep their range and curve. Pitch sets up an octave pedal; its complete changes are shown in the review.": "Nothing changes until you review and send. Wah and Volume keep their range and curve. Pitch sets up an octave pedal; its complete changes are shown in the review.",
     "Nothing is permanently stored. A failed transmission may leave partial changes; there is no automatic Undo.": "Nothing is permanently stored. A failed transmission may leave partial changes; there is no automatic Undo.",
@@ -692,6 +693,7 @@
     "These choices replace earlier controller wording in the AI summary. Tone settings and scene assignments are unchanged.": "These choices replace earlier controller wording in the AI summary. Tone settings and scene assignments are unchanged.",
     "This NAM build route does not create new controller bindings.": "This NAM build route does not create new controller bindings.",
     "This backend does not support the new local analysis yet.": "This backend does not support the new local analysis yet.",
+    "This browser cannot make changes yet. Open TC using its start shortcut to authorize this browser. Nothing has been sent.": "This browser cannot make changes yet. Open TC using its start shortcut to authorize this browser. Nothing has been sent.",
     "This changes only the controller binding in the edit buffer, not global MIDI-CC assignment. It can affect multiple scenes or channels using this modifier.": "This changes only the controller binding in the edit buffer, not global MIDI-CC assignment. It can affect multiple scenes or channels using this modifier.",
     "This connection cannot prepare a reviewed Amp edit.": "This connection cannot prepare a reviewed Amp edit.",
     "This describes the proposal, not a proven tone match or successful transmission.": "This describes the proposal, not a proven tone match or successful transmission.",

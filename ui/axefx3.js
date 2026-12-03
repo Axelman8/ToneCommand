@@ -5,6 +5,15 @@ const el=id=>document.getElementById(viewIds[id]||id);
 const plannerNotice=document.createElement('p');plannerNotice.id='plannerStatus';
 plannerNotice.setAttribute('role','status');plannerNotice.hidden=true;
 el('pane-request').prepend(plannerNotice);
+const accessNotice=document.createElement('p');accessNotice.id='accessNotice';accessNotice.className='warning';
+accessNotice.hidden=true;accessNotice.setAttribute('role','alert');
+el('pane-request').prepend(accessNotice);
+fetch('/api/access').then(r=>r.ok?r.json():null).then(info=>{
+  if(info?.granted===false){
+    accessNotice.textContent=tcText("This browser cannot make changes yet. Open TC using its start shortcut to authorize this browser. Nothing has been sent.");
+    accessNotice.hidden=false;
+  }
+}).catch(()=>{});
 function updatePlannerStatus(){
   const info=state?.planning,problem=info?.problem||'';
   plannerNotice.hidden=!info;plannerNotice.className=problem?'warning':'hint';

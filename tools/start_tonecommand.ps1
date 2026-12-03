@@ -12,7 +12,7 @@ $tcUrl = "http://127.0.0.1:$Port/axefx3"
 $tcStateUrl = "http://127.0.0.1:$Port/api/axefx3/state"
 if (-not (Test-Path -LiteralPath $tcPython)) { throw "Python environment missing: $tcPython" }
 $tcFiles = @('server.py','fm9/planner.py','fm9/protocol.py','fm9/device.py',
-    'fm9/ai_settings.py','fm9/codex_boundary.py','fm9/codex_owned_process.py',
+    'fm9/ai_settings.py','fm9/access.py','fm9/owner_only.py','fm9/codex_boundary.py','fm9/codex_owned_process.py',
     'fm9/codex_text_runner.py','fm9/firmware_comparison.py',
     'fm9/tone_review.py','config/tone_rules.md',
     'fm9/language.py','ui/languages/i18next.min.js','ui/languages/tc-language.js',
@@ -74,11 +74,12 @@ if ($tcListener.Count -eq 1) {
     $tcStamp = [DateTime]::UtcNow.ToString('yyyyMMddTHHmmssfffffffZ')
     $tcSavedEnv = @{}
     foreach ($tcKey in @('TONECOMMAND_SIM','PYTHONUTF8','TONECOMMAND_PORT','TONECOMMAND_DEVICE',
-        'TONECOMMAND_AI_SETTINGS','TONECOMMAND_STORE_SLOTS_FILE','TONECOMMAND_USER_CABS')) {
+        'TONECOMMAND_AI_SETTINGS','TONECOMMAND_STORE_SLOTS_FILE','TONECOMMAND_USER_CABS','TONECOMMAND_NO_BROWSER')) {
         $tcSavedEnv[$tcKey] = [Environment]::GetEnvironmentVariable($tcKey,'Process')
     }
     try {
         $env:TONECOMMAND_SIM = '0'
+        $env:TONECOMMAND_NO_BROWSER = '1'
         $env:PYTHONUTF8 = '1'
         $env:TONECOMMAND_PORT = [string]$Port
         # Device choice/connection belongs to the GUI, not legacy FM9 startup.
@@ -125,17 +126,37 @@ if ($tcListener.Count -eq 1) {
 }
 Write-Host "TC FX3 $($tcState.workspace.revision): $tcSource"
 Write-Host "Single workspace: $tcUrl (PID $($tcState.workspace.pid)). No hardware writes or automatic AI/build/Store."
+$tcNeedsAccess = (-not $NoBrowser) -or ($Connect -and ((-not $tcState.connected) -or
+    ($AxeFxVariant -and $tcState.profile.variant -ne $AxeFxVariant)))
+$tcAccessHeaders = @{}
+if ($tcNeedsAccess) {
+ $tcPriorSettings = [Environment]::GetEnvironmentVariable('TONECOMMAND_AI_SETTINGS','Process')
+ try {
+    if ($SettingsDirectory) {
+        $env:TONECOMMAND_AI_SETTINGS = Join-Path $tcSettings 'ai_settings.json'
+    }
+    # Capture in memory only. Never print the access key or a keyed URL.
+    $tcAccessKey = & $tcPython -c 'from fm9.access import key; print(key())'
+    if ($LASTEXITCODE -ne 0 -or $tcAccessKey -notmatch '^[A-Za-z0-9_-]{43}$') {
+        throw 'Local access key unavailable. Nothing connected or written.'
+    }
+ } finally {
+    [Environment]::SetEnvironmentVariable('TONECOMMAND_AI_SETTINGS',$tcPriorSettings,'Process')
+ }
+ $tcAccessHeaders = @{'X-ToneCommand-Key'=$tcAccessKey}
+}
 if ($Connect) {
     if (Get-Process -Name 'Axe-Edit III' -ErrorAction SilentlyContinue) {
         throw 'TC is running, but Axe-Edit owns MIDI. Close Axe-Edit normally and connect in TC; no forced handoff.'
     }
     if (-not $tcState.connected) {
-        $tcConnected = Invoke-RestMethod "http://127.0.0.1:$Port/api/controllers/connect" -Method Post -TimeoutSec 20
+        $tcConnected = Invoke-RestMethod "http://127.0.0.1:$Port/api/controllers/connect" -Method Post -TimeoutSec 20 -Headers $tcAccessHeaders
         if (-not $tcConnected.connected) { throw 'Read-only MIDI connection not verified. TC remains running; nothing sent.' }
         $tcState = Invoke-RestMethod -Uri $tcStateUrl -TimeoutSec 20
     }
     if ($AxeFxVariant -and $tcState.profile.variant -ne $AxeFxVariant) {
         $tcProfile = Invoke-RestMethod "http://127.0.0.1:$Port/api/axefx3/profile" -Method Post -TimeoutSec 10 `
+            -Headers $tcAccessHeaders `
             -ContentType 'application/json' -Body (ConvertTo-Json @{variant=$AxeFxVariant} -Compress)
         if ($tcProfile.hardware_written) { throw 'Unexpected hardware write from local profile choice.' }
     }
@@ -143,6 +164,7 @@ if ($Connect) {
 if (-not $NoBrowser) {
     $tcChrome = 'C:\Program Files\Google\Chrome\Application\chrome.exe'
     if (Test-Path -LiteralPath $tcChrome) {
-        Start-Process -FilePath $tcChrome -ArgumentList $tcUrl -WindowStyle Hidden
+        $tcAccessUrl = "http://127.0.0.1:$Port/?key=$tcAccessKey"
+        Start-Process -FilePath $tcChrome -ArgumentList $tcAccessUrl -WindowStyle Hidden
     } else { Write-Host "Chrome not found. Open $tcUrl in your browser." }
 }

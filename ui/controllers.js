@@ -2,6 +2,14 @@
 const tcText=(key,values={})=>window.TCLanguage?.t(key,values)??key.replace(/\{\{(\w+)\}\}/g,(_,name)=>String(values[name]??''));
 const el = id => document.getElementById(id);
 let current = null, review = null, busy = false;
+const accessNotice=document.createElement('p');accessNotice.id='accessNotice';accessNotice.hidden=true;
+accessNotice.setAttribute('role','alert');document.querySelector('main').prepend(accessNotice);
+fetch('/api/access').then(r=>r.ok?r.json():null).then(info=>{
+  if(info?.granted===false){
+    accessNotice.textContent=tcText("This browser cannot make changes yet. Open TC using its start shortcut to authorize this browser. Nothing has been sent.");
+    accessNotice.hidden=false;
+  }
+}).catch(()=>{});
 
 async function api(path, body) {
   const response = await fetch('/api/controllers/' + path, body === undefined ? {} : {

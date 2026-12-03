@@ -63,10 +63,12 @@ def register(app, host):
                 return JSONResponse({'error': 'Cross-origin controller requests are not allowed.'}, status_code=403)
         ctx = host.device_context()
         if ctx.kind == 'axefx3' and not is_readonly_device(ctx.adapter):
-            allowed = {'/controllers', '/controllers.js', '/axefx3', '/axefx3.js', '/axefx3.css', '/logo.png', '/api/device', '/api/gig', '/report', '/api/firmware/comparison'}
+            allowed = {'/controllers', '/controllers.js', '/axefx3', '/axefx3.js', '/axefx3.css', '/logo.png', '/api/device', '/api/gig', '/report', '/api/firmware/comparison', '/api/access'}
             allowed.update({'/api/tone3000/login', '/api/tone3000/callback', '/api/tone3000/status',
                             '/api/tone3000/load', '/api/tone3000/logout'})
             if request.url.path == '/':
+                if request.query_params.get('key'):
+                    return host.interface_page('axefx3.html', request.query_params['key'])
                 return RedirectResponse('/axefx3')
             if request.url.path not in allowed and not request.url.path.startswith(('/api/controllers/', '/api/axefx3/', '/language/')):
                 return JSONResponse({'error': 'Use the dedicated Axe-Fx III text/controller workspace; FM9 execution is blocked.',
@@ -74,8 +76,8 @@ def register(app, host):
         return await call_next(request)
 
     @app.get('/controllers')
-    def page():
-        return host.interface_page('controllers.html')
+    def page(key: str = ''):
+        return host.interface_page('controllers.html', key)
 
     @app.get('/controllers.js')
     def script():
