@@ -1,5 +1,12 @@
 # Architecture
 
+## Non-NAM delivery evidence
+
+The ordered work plan and dated coverage snapshot in `docs/` describe separate
+review contributions; they are not a runtime capability registry. They import
+no transport, grant no permissions and deploy no experimental writer. This
+documentation branch leaves `server.py` unchanged at 9,404 measured source lines.
+
 What this program is shaped like, why, and what is wrong with it. Written
 2026-09-01 against 871 tests passing.
 

@@ -26,6 +26,10 @@ presets 326/328. No NAM, IR-memory, global settings or firmware operations.
 The six-hour block is a starting batch, not a claim that every Fractal parameter
 can be implemented and independently qualified in six hours.
 
+The [dated delivery snapshot](AFX3-NON-NAM-PROGRESS-20261208.md) records the
+subsequent focused effect, scene and manual-UI contributions. Component proof,
+caller proof, default AI availability and upstream merge status stay separate.
+
 ## Current contribution boundaries
 
 | Area | Inspected upstream or submitted state | Remaining delivery |
@@ -34,7 +38,9 @@ can be implemented and independently qualified in six hours.
 | Complete grid/block/modifier observations | Shared opt-in observation components in main | Register only where the consuming workflow is independently tested |
 | Existing Amp scalar editing | Bounded components in main; [PR 344](https://github.com/monzta1/ToneCommand/pull/344) connects exact 33.02 to the reviewed UI | More parameters, exact model/channel pairs and normal AI acceptance |
 | Amp model choice | [Fork PR 3](https://github.com/Axelman8/ToneCommand/pull/3), explicitly scoped model-reset component | Complete model selection, shared-channel reset acknowledgement and voicing |
-| Phaser scalar editing | [Fork PR 5](https://github.com/Axelman8/ToneCommand/pull/5), measured 33.02 Digital Mono 1/A Depth and Mix component | Separate reviewed UI caller, then insertion/scene/channel/model/controller increments |
+| Phaser scalar editing | [Fork PR 5](https://github.com/Axelman8/ToneCommand/pull/5) and [manual UI PR 7](https://github.com/Axelman8/ToneCommand/pull/7), measured 33.02 Digital Mono 1/A Depth and Mix | Normal AI acceptance, insertion/scene/channel/model/controller increments |
+| Existing Drive, Chorus, Delay, Reverb, Compressor and GEQ scalars | Separate component and manual caller drafts in the [delivery snapshot](AFX3-NON-NAM-PROGRESS-20261208.md) | General AI integration, additional controls/models/channels/instances, current upstream acceptance |
+| Current scene mapping and bypass | [Survey PR 10](https://github.com/Axelman8/ToneCommand/pull/10) and [bypass PR 11](https://github.com/Axelman8/ToneCommand/pull/11), bounded native components | Independently tested caller and general scene/channel construction |
 | Drive/Compressor/GEQ model names | [PR 345](https://github.com/monzta1/ToneCommand/pull/345); current 33.02 metadata in [fork PR 4](https://github.com/Axelman8/ToneCommand/pull/4) | Qualified selection and parameter writes; a name catalog alone is not support |
 | Controller choices | [PR 347](https://github.com/monzta1/ToneCommand/pull/347), pure preservation/choice contract | Caller, user-visible selection, native binding, readback and physical checks |
 | Generic CLI model validation | [PR 346](https://github.com/monzta1/ToneCommand/pull/346), shared improvement | Maintainer review and integration, separate from DSP capabilities |
