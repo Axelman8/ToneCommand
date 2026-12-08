@@ -187,6 +187,7 @@ window.AFX3ReviewedEdit = (() => {
       if(!body.target_confirmed||!body.external_audio_muted||ticket()?.stage!=='confirm')throw new Error(tcText("Confirm the target and external audio mute first."));
       currentPlan.afx3_ticket=null;disarmSend();node('apply').disabled=true;
       stageDone.send=false;planSending=true;setStage('send',true);renderRail();
+      workAnnounce(tcText("Sending one edit and checking its readback."),'busy');
       sendPhase(tcText("Sending one reviewed Axe-Fx III edit"));
       try{
         const out=await transition('send',body);
@@ -202,6 +203,11 @@ window.AFX3ReviewedEdit = (() => {
         planSending=false;node('sendfoot').hidden=false;node('storeafter').hidden=true;
         node('auditionbtn').textContent=tcText("Back to live context");
         node('apply').disabled=true;clearConsent();renderRail();
+        workAnnounce(stageDone.send
+          ?planSent>0?tcText("EDIT VERIFIED in the edit buffer. Nothing stored.")
+            :tcText("ALREADY MATCHED. No parameter write was needed; nothing stored.")
+          :tcText("TRANSMISSION UNVERIFIED. Keep audio muted and inspect the device."),
+          stageDone.send?'ok':'bad');
       }
     });
   }

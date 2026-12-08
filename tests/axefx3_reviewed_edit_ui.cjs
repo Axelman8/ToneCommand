@@ -12,6 +12,7 @@ const context={console,structuredClone,JSON,Promise,Error,Number,String,document
   querySelectorAll:()=>[],createElement:()=>element()},currentPlan:null,stage:'request',stageDone:{},
   gigOn:false,armTimer:null,armLeft:0,planSending:false,planSent:0,planTotal:0,
   esc:String,log(){},renderGigLockWhy(){},planResult(){},sendPhase(){},closeDrawer(){},
+  workAnnounce(text,cls){context.workAnnouncement={text,cls};},
   setStage(name){context.stage=name;},showPlan(plan){context.currentPlan=plan;},
   disarmSend(){node('apply').hidden=true;node('armbtn').hidden=false;},
   setInterval(fn){timers.push(fn);return timers.length;},clearInterval(){},
@@ -81,17 +82,20 @@ async function armed(){await reviewed();node('ack').checked=true;node('afx3muted
     assert.equal(node('storeafter').hidden,true);await ui.send();assert.equal(count('send'),1);
     assert.match(node('preflightbody').textContent,/was verified/);
     assert.doesNotMatch(node('preflightbody').textContent,/Nothing has been sent/);
+    assert.match(context.workAnnouncement.text,/EDIT VERIFIED/);assert.equal(context.workAnnouncement.cls,'ok');
   }else if(scenario==='noop'){
     await armed();await ui.send();
     assert.equal(context.planSent,0);assert.equal(context.stageDone.send,true);
     assert.match(node('preflightbody').textContent,/No parameter write was needed/);
     assert.match(node('blastbody').textContent,/already matched/);
     assert.doesNotMatch(node('preflightbody').textContent,/Nothing has been sent/);
+    assert.match(context.workAnnouncement.text,/ALREADY MATCHED/);assert.equal(context.workAnnouncement.cls,'ok');
   }else if(scenario==='sending'){
     await armed();context.stageDone.send=true;
     const release=suspend('send'),pending=ui.send();await wait();
     assert.equal(context.stageDone.send,false);
     assert.match(node('preflightbody').textContent,/checking its readback/);
+    assert.match(context.workAnnouncement.text,/checking its readback/);assert.equal(context.workAnnouncement.cls,'busy');
     assert.doesNotMatch(node('preflightbody').textContent,/was verified/);
     release();await pending;
     assert.match(node('preflightbody').textContent,/was verified/);
@@ -130,6 +134,7 @@ async function armed(){await reviewed();node('ack').checked=true;node('afx3muted
     assert.equal(node('apply').hidden,true);assert.equal(node('storeafter').hidden,true);
     assert.match(node('preflightbody').textContent,/Transmission was not verified/);
     assert.doesNotMatch(node('preflightbody').textContent,/Nothing has been sent/);
+    assert.match(context.workAnnouncement.text,/TRANSMISSION UNVERIFIED/);assert.equal(context.workAnnouncement.cls,'bad');
   }else if(scenario==='dirty-input'){
     await ui.poll(III);node('afx3value').value='3.7';node('afx3value').oninput();
     await ui.poll(III);assert.equal(node('afx3value').value,'3.7');

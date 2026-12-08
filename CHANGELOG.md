@@ -4,6 +4,11 @@ Notable changes to ToneCommand. Dates are UTC.
 
 ## Unreleased
 
+### Reviewed SEND completion strip
+- Replace the old proposal-ready bottom strip with pending, verified-write,
+  already-matching or unverified SEND status. Reuse the shared announcement
+  renderer and its existing dismiss timer. No writer or transport change.
+
 ### Axe-Fx III reviewed ten-band Graphic EQ UI
 - Connect the separately qualified 33.02 bypassed 10 Band Variable Q Graphic
   EQ 1/A component to the existing manual review stages. Show ten frequency

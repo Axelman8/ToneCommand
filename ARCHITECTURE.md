@@ -1,5 +1,13 @@
 # Architecture
 
+## Reviewed SEND completion strip
+
+The manual reviewed-edit caller updates the shared `workAnnounce` strip at
+transmission start and after its verified/no-op/uncertain result. This avoids
+retaining proposal-ready text after SEND without adding an endpoint, changing
+write authority or replacing the shared renderer. `server.py` remains unchanged
+at 9,404 measured source lines.
+
 ## Explicit existing ten-band Graphic EQ component
 
 The optional Graphic EQ caller joins the existing typed review handler table
