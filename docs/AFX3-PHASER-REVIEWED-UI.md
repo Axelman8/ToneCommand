@@ -52,10 +52,35 @@ independent injected registered-route tests and a shipped-JavaScript DOM/HTTP
 scenario, including real Phaser parameter names and ranges. Existing Amp/name
 workflow and UI scenarios remain regression-tested.
 
-The development acceptance log separately records a real-browser preview with
-actual backend GET/prepare/review/discard calls, no mock HTTP, no SET and no
-browser-script errors. Native click-SEND acceptance is a separate checkpoint;
-do not infer it from that read-only preview or simulator tests.
+The 8 December development acceptance separately records a real-browser preview
+and actual click-SEND on clean runtime source `434af387ab5b98f8e871e460b928b432acc96ad1`.
+No HTTP mocks or provider calls were used. Two UI writes changed Depth 2.5 to
+6.5 and Mix 35 to 40%; two further complete UI workflows explicitly restored
+2.5/35%. Each required REVIEW, target/mute confirmations, arming and the SEND
+button. No browser-script errors or permanent-save option appeared.
+
+Every SET passed the native writer's independent display/full-state check.
+Separate complete read-only observations verified that only the two addressed
+words changed and the whole fixture returned exactly to its baseline. Ordinary
+Axe-Edit semantic UIA independently confirmed changed/restored controls and
+preserved Level/Feedback. A Windows screenshot failed after the changed-value
+comparison, so no independent desktop screenshot is claimed for that stage.
+The earlier component-stage desktop screenshots and headless browser screenshots
+are separate evidence, not substitutes for that failed capture.
+
+That capture failure initially left the editor open. A restore-server preflight
+then rejected interleaved MIDI before any SET. The editor was closed normally,
+the helper gained an explicit editor-process ownership check, and a fresh full
+fixture check preceded the successful restoration workflows. No write retry,
+force kill, saved-preset overwrite or desktop-login bypass was used.
+
+After the successful UI restoration and independent editor comparison, the
+temporary fixture was explicitly discarded with the existing qualified
+same-preset navigation, not by this Phaser writer. A separate complete read
+matched the original saved preset 329 exactly (digest
+`ab0ff16c6c6cb70282d321c7e9a75cd4c89ccd7a16ae9727b81af7dbf4210e6e`).
+The original 14-block/13-cable chain remains and Phaser 1 is absent. Nothing was
+stored; reference presets 326 and 328 were not used.
 
 This change leaves server.py unchanged at 9,404 source lines. It modifies the
 already registered shared bridge; no new server endpoint or capability bypass

@@ -83,6 +83,8 @@ def test_unqualified_state_never_shows_available_or_writes(api, fault):
     else: ports.behavior = fault
     state = client.get('/api/axefx3/edit/state').json()
     assert state['configured'] and not state['available'] and not ports.writes
+    assert state['block'] == 'phaser'
+    assert [c['param'] for c in state['controls']] == ['PHASER_DEPTH', 'PHASER_MIX']
 
 
 def test_no_cross_writer_action_or_whole_rig(api):

@@ -15,25 +15,27 @@ window.AFX3ReviewedEdit = (() => {
     if(!item)return;
     for(const [key,value] of [['min',item.minimum],['max',item.maximum],['step',item.step]])node('afx3value')[key]=String(value);
     node('afx3valuelabel').textContent=metadata?.block==='phaser'
-      ?tcText('Value ({{minimum}}-{{maximum}})',{minimum:item.minimum,maximum:item.maximum})
-      :tcText('Value (0.1-8.0; at most one unit from the current value)');
+      ?tcText("Value ({{minimum}}-{{maximum}})",{minimum:item.minimum,maximum:item.maximum})
+      :tcText("Value (0.1-8.0; at most one unit from the current value)");
   }
   function installControls(){
     const items=metadata?.controls??ampControls,key=JSON.stringify(items);
     if(key!==controlSchema){
       const current=node('afx3control').value;
       node('afx3control').replaceChildren(...items.map(item=>{
-        const option=document.createElement('option');option.value=item.param;option.textContent=tcText(item.label);return option;
+        const option=document.createElement('option');option.value=item.param;
+        option.textContent=item.param==='PHASER_DEPTH'?tcText("Depth")
+          :item.param==='PHASER_MIX'?tcText("Mix (%)"):tcText(item.label);return option;
       }));
       node('afx3control').value=items.some(item=>item.param===current)?current:items[0].param;
       controlSchema=key;dirty=false;
     }
     if(metadata?.block==='phaser'){
-      node('afx3editheading').textContent=tcText('Experimental reviewed Phaser edit');
-      node('afx3editdescription').textContent=tcText('One existing Digital Mono Phaser 1/channel A Depth or Mix setting. Other scenes sharing A may change. No Store or automatic Undo.');
+      node('afx3editheading').textContent=tcText("Experimental reviewed Phaser edit");
+      node('afx3editdescription').textContent=tcText("One existing Digital Mono Phaser 1/channel A Depth or Mix setting. Other scenes sharing A may change. No Store or automatic Undo.");
     }else{
-      node('afx3editheading').textContent=tcText('Experimental reviewed Amp edit');
-      node('afx3editdescription').textContent=tcText('One existing Amp 1/channel A setting only. This is not full preset planning. Other scenes sharing A may change. No Store or automatic Undo.');
+      node('afx3editheading').textContent=tcText("Experimental reviewed Amp edit");
+      node('afx3editdescription').textContent=tcText("One existing Amp 1/channel A setting only. This is not full preset planning. Other scenes sharing A may change. No Store or automatic Undo.");
     }
     valueBounds();
   }

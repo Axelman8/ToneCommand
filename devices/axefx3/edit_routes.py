@@ -35,6 +35,12 @@ def configured_writer():
     return selected[0] if len(selected) == 1 else None
 
 
+def _phaser_metadata():
+    return dict(block='phaser', label='Phaser 1/channel A', controls=[
+        dict(param='PHASER_DEPTH', label='Depth', minimum=.1, maximum=9.9, step=.1),
+        dict(param='PHASER_MIX', label='Mix (%)', minimum=1., maximum=99., step=.1)])
+
+
 def connect(chassis):
     """One constructor, no fallback or second MIDI connection."""
     if len(_selections()) > 1:
@@ -124,8 +130,8 @@ def register(app, host):
                             or phasers[0].channels_supported != 4 or words is None
                             or len(words) != 144 or words[0] != 0):
                         raise ReadOnly('Existing Digital Mono Phaser 1/channel A required')
-                    controls = [dict(param='PHASER_DEPTH', label='Depth', minimum=.1, maximum=9.9, step=.1),
-                                dict(param='PHASER_MIX', label='Mix (%)', minimum=1., maximum=99., step=.1)]
+                    metadata = _phaser_metadata()
+                    controls = metadata['controls']
                     values = {}
                     for item, control in zip(controls, ('depth', 'mix')):
                         edit = PhaserEdit(preset[0], control, item['minimum'])
@@ -139,8 +145,7 @@ def register(app, host):
                         raise ReadOnly('Phaser availability changed during inspection')
                     dev._identity()
                     return dict(configured=True, available=not host._gig_mode['on'],
-                        preset=preset[0], scene=scene, values=values, controls=controls,
-                        block='phaser', label='Phaser 1/channel A',
+                        preset=preset[0], scene=scene, values=values, **metadata,
                         gig_locked=host._gig_mode['on'], stored=False)
                 amps = [b for b in blocks if b.effect_id == 58]
                 if len(amps) != 1 or amps[0].channel != 0 or amps[0].channels_supported != 4:
@@ -155,7 +160,8 @@ def register(app, host):
                 return dict(configured=True, available=not host._gig_mode['on'],
                     preset=preset[0], scene=scene, values=values, gig_locked=host._gig_mode['on'], stored=False)
             except (ReadOnly, ValueError, OSError) as exc:
-                return dict(configured=True, available=False, reason=str(exc))
+                metadata = _phaser_metadata() if type(dev) is PhaserWriter else {}
+                return dict(configured=True, available=False, reason=str(exc), **metadata)
 
     @app.post('/api/axefx3/edit/prepare')
     def prepare(body: Preparation, request: Request):
