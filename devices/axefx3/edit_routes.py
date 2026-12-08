@@ -16,6 +16,7 @@ from .amp_writer import AmpWriter, AmpReadbackError
 from .beta5_amp_writer import Beta5AmpWriter
 from .edit_workflow import EditWorkflow
 from .phaser_writer import PhaserEdit, PhaserWriter, PhaserReadbackError
+from .drive_writer import DriveEdit, DriveWriter, DriveReadbackError
 
 
 def enabled():
@@ -26,7 +27,8 @@ def _selections():
     return [writer for flag, writer in (
         ('TONECOMMAND_AXEFX3_REVIEWED_AMP', AmpWriter),
         ('TONECOMMAND_AXEFX3_REVIEWED_AMP_BETA5', Beta5AmpWriter),
-        ('TONECOMMAND_AXEFX3_REVIEWED_PHASER_3302', PhaserWriter))
+        ('TONECOMMAND_AXEFX3_REVIEWED_PHASER_3302', PhaserWriter),
+        ('TONECOMMAND_AXEFX3_REVIEWED_DRIVE_3302', DriveWriter))
         if os.environ.get(flag) == '1']
 
 
@@ -39,6 +41,13 @@ def _phaser_metadata():
     return dict(block='phaser', label='Phaser 1/channel A', controls=[
         dict(param='PHASER_DEPTH', label='Depth', minimum=.1, maximum=9.9, step=.1),
         dict(param='PHASER_MIX', label='Mix (%)', minimum=1., maximum=99., step=.1)])
+
+
+def _drive_metadata():
+    return dict(block='drive', label='Drive 1/channel A', controls=[
+        dict(param='FUZZ_DRIVE', label='Drive', minimum=0., maximum=10., step=.1),
+        dict(param='FUZZ_TONE', label='Tone', minimum=0., maximum=10., step=.1),
+        dict(param='FUZZ_MIX', label='Mix (%)', minimum=0., maximum=100., step=.1)])
 
 
 def connect(chassis):
@@ -99,7 +108,7 @@ def register(app, host):
             return refused('This connection has no explicitly enabled reviewed writer')
         try:
             return getattr(flow, method)(**payload)
-        except (AmpReadbackError, PhaserReadbackError) as exc:
+        except (AmpReadbackError, PhaserReadbackError, DriveReadbackError) as exc:
             return refused('A write may have happened. Keep external audio muted; no retry or Undo. '+str(exc), uncertain=True)
         except ReadOnly as exc:
             return refused(exc)
@@ -123,6 +132,29 @@ def register(app, host):
                 preset, scene, blocks = dev.current_preset(), dev.current_scene(), dev.status_dump()
                 if not preset or not scene or blocks is None:
                     raise ReadOnly('Current target is unreadable')
+                if type(dev) is DriveWriter:
+                    drives = [b for b in blocks if b.effect_id == 118]
+                    words = dev.bulk_read(118) if len(drives) == 1 else None
+                    if (len(drives) != 1 or drives[0].channel != 0
+                            or drives[0].channels_supported != 4 or not drives[0].bypassed
+                            or words is None or len(words) != 176 or words[0] != 8):
+                        raise ReadOnly('Existing bypassed T808 Mod Drive 1/channel A required')
+                    metadata = _drive_metadata()
+                    values = {}
+                    for item, control in zip(metadata['controls'], ('drive','tone','mix')):
+                        edit = DriveEdit(preset[0], control, item['minimum'])
+                        shown = dev._display(edit)
+                        if (type(shown) not in (int,float) or not 0 <= shown <= edit.scale
+                                or abs(words[edit.pid]/65534*edit.scale-shown) > .051):
+                            raise ReadOnly('Independent Drive display and block disagree')
+                        values[item['param']] = shown
+                    if (dev.current_preset() != preset or dev.current_scene() != scene
+                            or dev.status_dump() != blocks or dev.bulk_read(118) != words):
+                        raise ReadOnly('Drive availability changed during inspection')
+                    dev._identity()
+                    return dict(configured=True, available=not host._gig_mode['on'],
+                        preset=preset[0], scene=scene, values=values, **metadata,
+                        gig_locked=host._gig_mode['on'], stored=False, leaves_bypassed=True)
                 if type(dev) is PhaserWriter:
                     phasers = [b for b in blocks if b.effect_id == 90]
                     words = dev.bulk_read(90) if len(phasers) == 1 else None
@@ -160,7 +192,8 @@ def register(app, host):
                 return dict(configured=True, available=not host._gig_mode['on'],
                     preset=preset[0], scene=scene, values=values, gig_locked=host._gig_mode['on'], stored=False)
             except (ReadOnly, ValueError, OSError) as exc:
-                metadata = _phaser_metadata() if type(dev) is PhaserWriter else {}
+                metadata = (_drive_metadata() if type(dev) is DriveWriter else
+                    _phaser_metadata() if type(dev) is PhaserWriter else {})
                 return dict(configured=True, available=False, reason=str(exc), **metadata)
 
     @app.post('/api/axefx3/edit/prepare')
@@ -174,7 +207,8 @@ def register(app, host):
         if isinstance(result, JSONResponse):
             return result
         result['afx3_edit'] = True
-        block = 'Phaser' if (result['actions'][0]['block'] or '').lower() == 'phaser' else 'Amp'
+        block = {'phaser':'Phaser', 'drive':'Drive', 'fuzz':'Drive'}.get(
+            (result['actions'][0]['block'] or '').lower(), 'Amp')
         result['summary'] = f'One reviewed {block} 1/A edit. Other scenes sharing A may change. No Store or automatic Undo.'
         result['device'] = dict(preset=dict(number=result['expected_preset'], name=''),
                                 scene=dict(number=result['expected_scene']))

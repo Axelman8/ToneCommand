@@ -4,6 +4,12 @@ Notable changes to ToneCommand. Dates are UTC.
 
 ## Unreleased
 
+### Axe-Fx III reviewed Drive UI
+- Connect the separately qualified 33.02 bypassed T808 Mod Drive 1/A controls
+  to the existing manual REVIEW/CONFIRM/SEND stages through an explicit opt-in.
+  Offer Drive/Tone/Mix with zero-aware ranges and reject blank numeric input.
+  No default AI, model, bypass, level, insertion, Store or Undo capability changes.
+
 ### Axe-Fx III existing Drive scalar component
 - Add an explicitly constructed 33.02 MK2 bypassed T808 Mod Drive 1/A component
   for Drive, Tone and Mix, including independently checked zero setters. Fresh
