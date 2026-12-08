@@ -17,6 +17,7 @@ from .beta5_amp_writer import Beta5AmpWriter
 from .edit_workflow import EditWorkflow
 from .phaser_writer import PhaserEdit, PhaserWriter, PhaserReadbackError
 from .drive_writer import DriveEdit, DriveWriter, DriveReadbackError
+from .chorus_writer import ChorusEdit, ChorusWriter, ChorusReadbackError
 
 
 def enabled():
@@ -28,7 +29,8 @@ def _selections():
         ('TONECOMMAND_AXEFX3_REVIEWED_AMP', AmpWriter),
         ('TONECOMMAND_AXEFX3_REVIEWED_AMP_BETA5', Beta5AmpWriter),
         ('TONECOMMAND_AXEFX3_REVIEWED_PHASER_3302', PhaserWriter),
-        ('TONECOMMAND_AXEFX3_REVIEWED_DRIVE_3302', DriveWriter))
+        ('TONECOMMAND_AXEFX3_REVIEWED_DRIVE_3302', DriveWriter),
+        ('TONECOMMAND_AXEFX3_REVIEWED_CHORUS_3302', ChorusWriter))
         if os.environ.get(flag) == '1']
 
 
@@ -48,6 +50,12 @@ def _drive_metadata():
         dict(param='FUZZ_DRIVE', label='Drive', minimum=0., maximum=10., step=.1),
         dict(param='FUZZ_TONE', label='Tone', minimum=0., maximum=10., step=.1),
         dict(param='FUZZ_MIX', label='Mix (%)', minimum=0., maximum=100., step=.1)])
+
+
+def _chorus_metadata():
+    return dict(block='chorus', label='Chorus 1/channel A', controls=[
+        dict(param='CHORUS_DEPTH', label='Depth (%)', minimum=0., maximum=100., step=.1),
+        dict(param='CHORUS_MIX', label='Mix (%)', minimum=0., maximum=50., step=.1)])
 
 
 def connect(chassis):
@@ -108,7 +116,7 @@ def register(app, host):
             return refused('This connection has no explicitly enabled reviewed writer')
         try:
             return getattr(flow, method)(**payload)
-        except (AmpReadbackError, PhaserReadbackError, DriveReadbackError) as exc:
+        except (AmpReadbackError, PhaserReadbackError, DriveReadbackError, ChorusReadbackError) as exc:
             return refused('A write may have happened. Keep external audio muted; no retry or Undo. '+str(exc), uncertain=True)
         except ReadOnly as exc:
             return refused(exc)
@@ -132,6 +140,29 @@ def register(app, host):
                 preset, scene, blocks = dev.current_preset(), dev.current_scene(), dev.status_dump()
                 if not preset or not scene or blocks is None:
                     raise ReadOnly('Current target is unreadable')
+                if type(dev) is ChorusWriter:
+                    choruses = [b for b in blocks if b.effect_id == 78]
+                    words = dev.bulk_read(78) if len(choruses) == 1 else None
+                    if (len(choruses) != 1 or choruses[0].channel != 0
+                            or choruses[0].channels_supported != 4 or not choruses[0].bypassed
+                            or words is None or len(words) != 128 or words[0] != 3):
+                        raise ReadOnly('Existing bypassed Analog Stereo Chorus 1/channel A required')
+                    metadata = _chorus_metadata()
+                    values = {}
+                    for item, control in zip(metadata['controls'], ('depth','mix')):
+                        edit = ChorusEdit(preset[0], control, item['minimum'])
+                        shown = dev._display(edit)
+                        if (type(shown) not in (int,float) or not 0 <= shown <= edit.scale
+                                or abs(words[edit.pid]/65534*edit.scale-shown) > .051):
+                            raise ReadOnly('Independent Chorus display and block disagree')
+                        values[item['param']] = shown
+                    if (dev.current_preset() != preset or dev.current_scene() != scene
+                            or dev.status_dump() != blocks or dev.bulk_read(78) != words):
+                        raise ReadOnly('Chorus availability changed during inspection')
+                    dev._identity()
+                    return dict(configured=True, available=not host._gig_mode['on'],
+                        preset=preset[0], scene=scene, values=values, **metadata,
+                        gig_locked=host._gig_mode['on'], stored=False, leaves_bypassed=True)
                 if type(dev) is DriveWriter:
                     drives = [b for b in blocks if b.effect_id == 118]
                     words = dev.bulk_read(118) if len(drives) == 1 else None
@@ -192,7 +223,8 @@ def register(app, host):
                 return dict(configured=True, available=not host._gig_mode['on'],
                     preset=preset[0], scene=scene, values=values, gig_locked=host._gig_mode['on'], stored=False)
             except (ReadOnly, ValueError, OSError) as exc:
-                metadata = (_drive_metadata() if type(dev) is DriveWriter else
+                metadata = (_chorus_metadata() if type(dev) is ChorusWriter else
+                    _drive_metadata() if type(dev) is DriveWriter else
                     _phaser_metadata() if type(dev) is PhaserWriter else {})
                 return dict(configured=True, available=False, reason=str(exc), **metadata)
 
@@ -207,7 +239,7 @@ def register(app, host):
         if isinstance(result, JSONResponse):
             return result
         result['afx3_edit'] = True
-        block = {'phaser':'Phaser', 'drive':'Drive', 'fuzz':'Drive'}.get(
+        block = {'phaser':'Phaser', 'drive':'Drive', 'fuzz':'Drive', 'chorus':'Chorus'}.get(
             (result['actions'][0]['block'] or '').lower(), 'Amp')
         result['summary'] = f'One reviewed {block} 1/A edit. Other scenes sharing A may change. No Store or automatic Undo.'
         result['device'] = dict(preset=dict(number=result['expected_preset'], name=''),
