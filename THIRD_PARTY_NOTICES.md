@@ -1,5 +1,11 @@
 # Third-Party Notices
 
+`devices/axefx3/data/fw3302_effect_models.json` adds factual public model enum
+names/ordinals from Fractal Audio's 33.02 editor metadata to the historical
+catalog described below. It contains no vendor implementation, raw editor
+cache, private IR/NAM labels or new protocol/writer code. Profile provenance
+and limits are recorded in `docs/AFX3-EFFECT-CATALOG-PROFILES.md`.
+
 The read-only Axe-Fx III effect catalog contains factual model names and
 ordinals from measured Axe-Edit III firmware metadata. Its source build and
 cache fingerprint are retained. It contains no editor program code, IR audio,
