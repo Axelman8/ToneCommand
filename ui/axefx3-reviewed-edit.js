@@ -8,13 +8,14 @@ window.AFX3ReviewedEdit = (() => {
   let controlSchema='';
   const ampControls=[{param:'DISTORT_DRIVE',label:'Gain',minimum:.1,maximum:8,step:.1},
     {param:'DISTORT_MID',label:'Mid',minimum:.1,maximum:8,step:.1}];
-  const blockLabel=()=>currentPlan?.change?.block==='Phaser 1'||metadata?.block==='phaser'
-    ?'Phaser 1/channel A':'Amp 1/channel A';
+  const blockLabel=()=>currentPlan?.change?.block==='Drive 1'||metadata?.block==='drive'
+    ?'Drive 1/channel A':currentPlan?.change?.block==='Phaser 1'||metadata?.block==='phaser'
+      ?'Phaser 1/channel A':'Amp 1/channel A';
   function valueBounds(){
     const item=(metadata?.controls??ampControls).find(c=>c.param===node('afx3control').value);
     if(!item)return;
     for(const [key,value] of [['min',item.minimum],['max',item.maximum],['step',item.step]])node('afx3value')[key]=String(value);
-    node('afx3valuelabel').textContent=metadata?.block==='phaser'
+    node('afx3valuelabel').textContent=['phaser','drive'].includes(metadata?.block)
       ?tcText("Value ({{minimum}}-{{maximum}})",{minimum:item.minimum,maximum:item.maximum})
       :tcText("Value (0.1-8.0; at most one unit from the current value)");
   }
@@ -25,12 +26,17 @@ window.AFX3ReviewedEdit = (() => {
       node('afx3control').replaceChildren(...items.map(item=>{
         const option=document.createElement('option');option.value=item.param;
         option.textContent=item.param==='PHASER_DEPTH'?tcText("Depth")
-          :item.param==='PHASER_MIX'?tcText("Mix (%)"):tcText(item.label);return option;
+          :['PHASER_MIX','FUZZ_MIX'].includes(item.param)?tcText("Mix (%)")
+          :item.param==='FUZZ_DRIVE'?tcText("Drive")
+          :item.param==='FUZZ_TONE'?tcText("Tone"):tcText(item.label);return option;
       }));
       node('afx3control').value=items.some(item=>item.param===current)?current:items[0].param;
       controlSchema=key;dirty=false;
     }
-    if(metadata?.block==='phaser'){
+    if(metadata?.block==='drive'){
+      node('afx3editheading').textContent=tcText("Experimental reviewed Drive edit");
+      node('afx3editdescription').textContent=tcText("One existing bypassed T808 Mod Drive 1/channel A Drive, Tone or Mix setting. The effect stays bypassed. Shared scenes may change. No Store or automatic Undo.");
+    }else if(metadata?.block==='phaser'){
       node('afx3editheading').textContent=tcText("Experimental reviewed Phaser edit");
       node('afx3editdescription').textContent=tcText("One existing Digital Mono Phaser 1/channel A Depth or Mix setting. Other scenes sharing A may change. No Store or automatic Undo.");
     }else{
@@ -84,8 +90,10 @@ window.AFX3ReviewedEdit = (() => {
   async function prepare(){
     return run(async()=>{
       if(!metadata?.available)throw new Error(tcText("This connection cannot prepare a reviewed edit."));
+      const raw=String(node('afx3value').value).trim();
+      if(!raw||!Number.isFinite(Number(raw)))throw new Error(tcText("Enter a numeric value before preparing the edit."));
       const v=await transition('prepare',{actions:[{kind:'set_param',block:metadata.block??'amp',instance:1,
-        param:node('afx3control').value,value:Number(node('afx3value').value)}],
+        param:node('afx3control').value,value:Number(raw)}],
         expected_preset:metadata.preset,expected_scene:metadata.scene,whole_rig:false});
       display(v);if(typeof closeDrawer==='function')closeDrawer();
     });
@@ -218,9 +226,11 @@ window.AFX3ReviewedEdit = (() => {
     node('preflightbody').textContent=railText(stage==='confirm');
     node('reversebody').textContent=tcText("Edit buffer only; nothing is permanently stored. No automatic Undo.");
   }
-  const readonlyNote=()=>metadata?.block==='phaser'
-    ?tcText("General controls remain read-only. This opt-in proposal edits only Phaser 1/channel A Depth or Mix through REVIEW, CONFIRM and SEND. No Store or automatic Undo.")
-    :tcText("General controls remain read-only. This opt-in proposal edits only Amp 1/channel A Gain or Mid through REVIEW, CONFIRM and SEND. No Store or automatic Undo.");
+  const readonlyNote=()=>metadata?.block==='drive'
+    ?tcText("General controls remain read-only. This opt-in proposal edits only bypassed T808 Mod Drive 1/channel A Drive, Tone or Mix through REVIEW, CONFIRM and SEND. No Store or automatic Undo.")
+    :metadata?.block==='phaser'
+      ?tcText("General controls remain read-only. This opt-in proposal edits only Phaser 1/channel A Depth or Mix through REVIEW, CONFIRM and SEND. No Store or automatic Undo.")
+      :tcText("General controls remain read-only. This opt-in proposal edits only Amp 1/channel A Gain or Mid through REVIEW, CONFIRM and SEND. No Store or automatic Undo.");
   const completionNote=()=>tcText(". This edit stays unsaved. There is no automatic Undo.");
   return {active,prepare,review,restart,renderConfirm,consentChanged,arm,send,invalidate,poll,lockCards,renderRail,readonlyNote,completionNote};
 })();

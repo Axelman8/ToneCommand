@@ -19,7 +19,13 @@ const context={console,structuredClone,JSON,Promise,Error,Number,String,document
     const path=url.split('/').pop(),body=options.body?JSON.parse(options.body):null;
     calls.push({path,body});
     if(hold?.path===path){const current=hold;hold=null;await current.promise;}
-    if(path==='state')return {ok:true,json:async()=>scenario==='phaser'
+    if(path==='state')return {ok:true,json:async()=>scenario==='drive'
+      ?{configured:true,available:true,preset:321,scene:1,block:'drive',label:'Drive 1/channel A',
+        values:{FUZZ_DRIVE:0,FUZZ_TONE:5,FUZZ_MIX:100},controls:[
+          {param:'FUZZ_DRIVE',label:'Drive',minimum:0,maximum:10,step:.1},
+          {param:'FUZZ_TONE',label:'Tone',minimum:0,maximum:10,step:.1},
+          {param:'FUZZ_MIX',label:'Mix (%)',minimum:0,maximum:100,step:.1}]}
+      :scenario==='phaser'
       ?{configured:true,available:true,preset:321,scene:1,block:'phaser',label:'Phaser 1/channel A',
         values:{PHASER_DEPTH:5,PHASER_MIX:50},controls:[
           {param:'PHASER_DEPTH',label:'Depth',minimum:.1,maximum:9.9,step:.1},
@@ -104,6 +110,25 @@ async function armed(){await reviewed();node('ack').checked=true;node('afx3muted
     assert.match(ui.readonlyNote(),/Phaser/);
     node('ack').checked=true;node('afx3muted').checked=true;await ui.arm();
     await ui.send();assert.equal(count('send'),1);
+  }else if(scenario==='drive'){
+    await ui.poll(III);
+    assert.equal(node('afx3control').value,'FUZZ_DRIVE');
+    assert.deepEqual(node('afx3control').children.map(c=>c.value),['FUZZ_DRIVE','FUZZ_TONE','FUZZ_MIX']);
+    assert.equal(node('afx3value').value,0);assert.equal(node('afx3value').min,'0');
+    node('afx3value').value='';node('afx3value').oninput();await ui.prepare();
+    assert.equal(count('prepare'),0,'Blank is not a request for zero');
+    node('afx3value').value='0';await ui.prepare();
+    const action=calls.find(c=>c.path==='prepare').body.actions[0];
+    assert.equal(action.block,'drive');assert.equal(action.param,'FUZZ_DRIVE');assert.equal(action.value,0);
+    await ui.review();ui.renderConfirm();
+    assert.match(node('afx3editheading').textContent,/Drive/);
+    assert.match(node('afx3editdescription').textContent,/stays bypassed/);
+    assert.match(node('cfacts').children[1].children[1].textContent,/Drive/);
+    assert.match(ui.readonlyNote(),/bypassed T808 Mod/);
+    assert.equal(count('send'),0);node('ack').checked=true;node('afx3muted').checked=true;
+    await ui.arm();await ui.send();assert.equal(count('send'),1);
+    node('afx3control').value='FUZZ_MIX';node('afx3control').onchange();
+    assert.equal(node('afx3value').value,100);assert.equal(node('afx3value').max,'100');
   }else throw Error('Unknown scenario');
   console.log(JSON.stringify({passed:true,scenario,requests:calls.map(c=>c.path)}));
 })().catch(error=>{console.error(error);process.exitCode=1;});

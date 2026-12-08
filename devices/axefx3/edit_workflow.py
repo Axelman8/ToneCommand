@@ -1,6 +1,6 @@
 """Unregistered preparation for an app REVIEW/CONFIRM/SEND bridge.
 
-Explicitly injected NameWriter, AmpWriter OR PhaserWriter, one action, one existing
+Explicitly injected Name, Amp, Phaser OR Drive writer, one action, one existing
 connection. Never opens ports, combines writers, enables capabilities,
 registers routes, calls an AI or invokes the generic FM9 executor.
 """
@@ -16,10 +16,20 @@ from .beta5_amp_writer import Beta5AmpWriter
 from .name_edits import NameEdit
 from .name_writer import NameWriter
 from .phaser_writer import PhaserEdit, PhaserWriter
+from .drive_writer import DriveEdit, DriveWriter
 
 
 def _expires(review):
-    return review.expires if type(review.edit) is PhaserEdit else review._expires
+    return review.expires if type(review.edit) in (PhaserEdit, DriveEdit) else review._expires
+
+
+HANDLERS = {
+    NameEdit: ((NameWriter,), 'review_name', 'apply_name'),
+    AmpEdit: ((AmpWriter, Beta5AmpWriter), 'review_amp', 'apply_amp'),
+    PhaserEdit: ((PhaserWriter,), 'review_phaser', 'apply_phaser'),
+    DriveEdit: ((DriveWriter,), 'review_drive', 'apply_drive'),
+}
+WRITERS = tuple(writer for accepted, _, _ in HANDLERS.values() for writer in accepted)
 
 FIELDS = dict(kind=None, block=None, instance=1, param=None, value=None,
               bypassed=None, type_name=None, position=None, ref=None,
@@ -48,11 +58,14 @@ def proposal(actions, preset):
     allowed = {'kind', 'block', 'instance', 'reason', 'type_name'}
     if kind == 'set_param':
         allowed = {'kind', 'block', 'instance', 'reason', 'param', 'value'}
-        if type(action['block']) is not str or action['block'].lower() not in ('amp', 'distort', 'phaser'):
-            raise ValueError('Only measured Amp 1/A or Phaser 1/A is supported')
+        if type(action['block']) is not str or action['block'].lower() not in ('amp', 'distort', 'phaser', 'drive', 'fuzz'):
+            raise ValueError('Only measured Amp 1/A, Phaser 1/A or Drive 1/A is supported')
         if type(action['param']) is not str:
             raise ValueError('Parameter must be an explicit supported identifier')
-        if action['block'].lower() == 'phaser':
+        if action['block'].lower() in ('drive', 'fuzz'):
+            control = {'FUZZ_DRIVE':'drive', 'FUZZ_TONE':'tone', 'FUZZ_MIX':'mix'}.get(action['param'])
+            edit = DriveEdit(preset, control, action['value'])
+        elif action['block'].lower() == 'phaser':
             control = {'PHASER_DEPTH':'depth', 'PHASER_MIX':'mix'}.get(action['param'])
             edit = PhaserEdit(preset, control, action['value'])
         else:
@@ -111,7 +124,7 @@ class EditWorkflow:
 
     def _context(self, writer, preset, scene):
         if (self._gig_locked() is not False or self._selected() is not writer
-                or type(writer) not in (NameWriter, AmpWriter, Beta5AmpWriter, PhaserWriter)
+                or type(writer) not in WRITERS
                 or writer._closed or writer._uncertain or writer.chassis != 'mk2'):
             raise ReadOnly('Selected measured writer, Gig Lock off and a certain open connection required')
         if type(scene) is not int or scene not in range(1, 9):
@@ -138,13 +151,11 @@ class EditWorkflow:
                 raise ValueError('Whole-rig builds are outside this prepared bridge')
             action, edit = proposal(actions, expected_preset)
             writer = self._selected()
-            needed = PhaserWriter if type(edit) is PhaserEdit else AmpWriter if type(edit) is AmpEdit else NameWriter
-            accepted = (AmpWriter, Beta5AmpWriter) if needed is AmpWriter else (needed,)
+            accepted, reviewer, _ = HANDLERS[type(edit)]
             if type(writer) not in accepted:
                 raise ReadOnly('Explicit matching writer injection required; no fallback or second connection')
             self._context(writer, expected_preset, expected_scene)
-            method = writer.review_phaser if needed is PhaserWriter else writer.review_amp if needed is AmpWriter else writer.review_name
-            review = method(edit)  # Reads only. The opaque native review stays server-side.
+            review = getattr(writer, reviewer)(edit)  # Static typed map, no client method names.
             self._context(writer, expected_preset, expected_scene)
             digest = self._fingerprint([action])
             if type(digest) is not str or not digest.isascii() or not 1 <= len(digest) <= 128:
@@ -203,7 +214,8 @@ class EditWorkflow:
             if (target_confirmed is not True or external_audio_muted is not True
                     or self._clock() >= p.armed_until):
                 raise ReadOnly('Fresh confirmed target, mute and unexpired SEND arm required')
-            method = p.writer.apply_phaser if type(p.edit) is PhaserEdit else p.writer.apply_amp if type(p.edit) is AmpEdit else p.writer.apply_name
+            _, _, applier = HANDLERS[type(p.edit)]
+            method = getattr(p.writer, applier)
             # The writer rereads its full baseline and rechecks expiry itself.
             # Unknown outcomes propagate unchanged; no catch, retry or restore.
             out = method(p.review, external_audio_muted=True)
