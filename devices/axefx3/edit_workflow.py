@@ -1,6 +1,6 @@
 """Unregistered preparation for an app REVIEW/CONFIRM/SEND bridge.
 
-Explicitly injected NameWriter OR AmpWriter, one action, one existing
+Explicitly injected NameWriter, AmpWriter OR PhaserWriter, one action, one existing
 connection. Never opens ports, combines writers, enables capabilities,
 registers routes, calls an AI or invokes the generic FM9 executor.
 """
@@ -15,6 +15,11 @@ from .amp_writer import AmpEdit, AmpWriter
 from .beta5_amp_writer import Beta5AmpWriter
 from .name_edits import NameEdit
 from .name_writer import NameWriter
+from .phaser_writer import PhaserEdit, PhaserWriter
+
+
+def _expires(review):
+    return review.expires if type(review.edit) is PhaserEdit else review._expires
 
 FIELDS = dict(kind=None, block=None, instance=1, param=None, value=None,
               bypassed=None, type_name=None, position=None, ref=None,
@@ -43,12 +48,16 @@ def proposal(actions, preset):
     allowed = {'kind', 'block', 'instance', 'reason', 'type_name'}
     if kind == 'set_param':
         allowed = {'kind', 'block', 'instance', 'reason', 'param', 'value'}
-        if type(action['block']) is not str or action['block'].lower() not in ('amp', 'distort'):
-            raise ValueError('Only Amp 1/channel A is supported')
+        if type(action['block']) is not str or action['block'].lower() not in ('amp', 'distort', 'phaser'):
+            raise ValueError('Only measured Amp 1/A or Phaser 1/A is supported')
         if type(action['param']) is not str:
             raise ValueError('Parameter must be an explicit supported identifier')
-        control = {'DISTORT_DRIVE':'gain', 'DISTORT_MID':'mid'}.get(action['param'])
-        edit = AmpEdit(preset, control, action['value'])
+        if action['block'].lower() == 'phaser':
+            control = {'PHASER_DEPTH':'depth', 'PHASER_MIX':'mix'}.get(action['param'])
+            edit = PhaserEdit(preset, control, action['value'])
+        else:
+            control = {'DISTORT_DRIVE':'gain', 'DISTORT_MID':'mid'}.get(action['param'])
+            edit = AmpEdit(preset, control, action['value'])
         action['value'] = float(action['value'])  # Shared Action/JS round-trip shape.
     elif kind in ('rename_preset', 'rename_scene'):
         if action['block'] not in (None, 'PRESET' if kind == 'rename_preset' else 'SCENE'):
@@ -63,7 +72,7 @@ def proposal(actions, preset):
             action['value'] = float(value)
         edit = NameEdit(preset, action['type_name'], scene)
     else:
-        raise ValueError('Only rename, Gain or Mid is supported; no Store or structural actions')
+        raise ValueError('Only measured rename or scalar edits; no Store or structural actions')
     if any(value is not None for key, value in action.items() if key not in allowed):
         raise ValueError('Irrelevant action fields must be absent or null')
     return action, edit
@@ -102,7 +111,7 @@ class EditWorkflow:
 
     def _context(self, writer, preset, scene):
         if (self._gig_locked() is not False or self._selected() is not writer
-                or type(writer) not in (NameWriter, AmpWriter, Beta5AmpWriter)
+                or type(writer) not in (NameWriter, AmpWriter, Beta5AmpWriter, PhaserWriter)
                 or writer._closed or writer._uncertain or writer.chassis != 'mk2'):
             raise ReadOnly('Selected measured writer, Gig Lock off and a certain open connection required')
         if type(scene) is not int or scene not in range(1, 9):
@@ -129,12 +138,12 @@ class EditWorkflow:
                 raise ValueError('Whole-rig builds are outside this prepared bridge')
             action, edit = proposal(actions, expected_preset)
             writer = self._selected()
-            needed = AmpWriter if type(edit) is AmpEdit else NameWriter
-            accepted = (AmpWriter, Beta5AmpWriter) if needed is AmpWriter else (NameWriter,)
+            needed = PhaserWriter if type(edit) is PhaserEdit else AmpWriter if type(edit) is AmpEdit else NameWriter
+            accepted = (AmpWriter, Beta5AmpWriter) if needed is AmpWriter else (needed,)
             if type(writer) not in accepted:
                 raise ReadOnly('Explicit matching writer injection required; no fallback or second connection')
             self._context(writer, expected_preset, expected_scene)
-            method = writer.review_amp if needed is AmpWriter else writer.review_name
+            method = writer.review_phaser if needed is PhaserWriter else writer.review_amp if needed is AmpWriter else writer.review_name
             review = method(edit)  # Reads only. The opaque native review stays server-side.
             self._context(writer, expected_preset, expected_scene)
             digest = self._fingerprint([action])
@@ -142,7 +151,7 @@ class EditWorkflow:
                 raise ValueError('A bounded app plan fingerprint is required')
             pending = _Pending(writer, edit, review, secrets.token_urlsafe(32), digest,
                                self._canonical(action), expected_preset, expected_scene)
-            if self._clock() >= review._expires:
+            if self._clock() >= _expires(review):
                 raise ReadOnly('Native review expired during preparation')
             result = self._view(pending)
             self._pending = pending
@@ -156,13 +165,13 @@ class EditWorkflow:
                 or not secrets.compare_digest(plan_digest, pending.digest)
                 or whole_rig is not False or type(expected_preset) is not int
                 or expected_preset != pending.preset or type(expected_scene) is not int
-                or expected_scene != pending.scene or self._clock() >= pending.review._expires):
+                or expected_scene != pending.scene or self._clock() >= _expires(pending.review)):
             raise ReadOnly('Missing, changed, out-of-order, expired or consumed review')
         action, _ = proposal(actions, expected_preset)
         if self._canonical(action) != pending.action_json:
             raise ReadOnly('Actions changed since review; prepare a new revision')
         self._context(pending.writer, pending.preset, pending.scene)
-        if (self._clock() >= pending.review._expires
+        if (self._clock() >= _expires(pending.review)
                 or pending.writer._review is not pending.review):
             raise ReadOnly('Native review changed or expired during the transition')
         return pending
@@ -182,7 +191,7 @@ class EditWorkflow:
             if target_confirmed is not True or external_audio_muted is not True:
                 raise ReadOnly('Explicit target review and fully muted external monitoring required')
             p.stage = 'confirm'
-            p.armed_until = min(self._clock() + 8, p.review._expires)
+            p.armed_until = min(self._clock() + 8, _expires(p.review))
             result = self._view(p)
             self._pending = p
             return result
@@ -194,7 +203,7 @@ class EditWorkflow:
             if (target_confirmed is not True or external_audio_muted is not True
                     or self._clock() >= p.armed_until):
                 raise ReadOnly('Fresh confirmed target, mute and unexpired SEND arm required')
-            method = p.writer.apply_amp if type(p.edit) is AmpEdit else p.writer.apply_name
+            method = p.writer.apply_phaser if type(p.edit) is PhaserEdit else p.writer.apply_amp if type(p.edit) is AmpEdit else p.writer.apply_name
             # The writer rereads its full baseline and rechecks expiry itself.
             # Unknown outcomes propagate unchanged; no catch, retry or restore.
             out = method(p.review, external_audio_muted=True)

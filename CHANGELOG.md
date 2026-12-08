@@ -4,6 +4,12 @@ Notable changes to ToneCommand. Dates are UTC.
 
 ## Unreleased
 
+### Axe-Fx III reviewed Phaser UI
+- Connect the separately qualified 33.02 Phaser 1/A Depth/Mix writer to the
+  existing manual REVIEW/CONFIRM/SEND stages through an explicit process opt-in.
+  Show the selected effect's controls, ranges and shared-channel impact. Default
+  connections stay read-only; no AI planning, insertion, Store or automatic Undo.
+
 ### Axe-Fx III Phaser qualification component
 - Add an explicitly constructed 33.02 MK2 Phaser 1/A Digital Mono component
   for positive Depth and Mix changes. A fresh single-use review, independent
