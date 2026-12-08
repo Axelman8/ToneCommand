@@ -20,6 +20,7 @@ from .drive_writer import DriveEdit, DriveWriter, DriveReadbackError
 from .chorus_writer import ChorusEdit, ChorusWriter, ChorusReadbackError
 from .delay_writer import DelayEdit, DelayWriter, DelayReadbackError
 from .reverb_writer import ReverbEdit, ReverbWriter, ReverbReadbackError
+from .compressor_writer import CompressorEdit, CompressorWriter, CompressorReadbackError
 
 
 def enabled():
@@ -34,7 +35,8 @@ def _selections():
         ('TONECOMMAND_AXEFX3_REVIEWED_DRIVE_3302', DriveWriter),
         ('TONECOMMAND_AXEFX3_REVIEWED_CHORUS_3302', ChorusWriter),
         ('TONECOMMAND_AXEFX3_REVIEWED_DELAY_3302', DelayWriter),
-        ('TONECOMMAND_AXEFX3_REVIEWED_REVERB_3302', ReverbWriter))
+        ('TONECOMMAND_AXEFX3_REVIEWED_REVERB_3302', ReverbWriter),
+        ('TONECOMMAND_AXEFX3_REVIEWED_COMPRESSOR_3302', CompressorWriter))
         if os.environ.get(flag) == '1']
 
 
@@ -73,6 +75,12 @@ def _reverb_metadata():
     return dict(block='reverb', label='Reverb 1/channel A', controls=[
         dict(param='REVERB_TIME', label='Time (s)', minimum=.1, maximum=10., step=.1),
         dict(param='REVERB_MIX', label='Mix (%)', minimum=0., maximum=50., step=.1)])
+
+
+def _compressor_metadata():
+    return dict(block='compressor', label='Compressor 1/channel A', controls=[
+        dict(param='COMP_THRESH', label='Threshold (dB)', minimum=-60., maximum=0., step=.1),
+        dict(param='COMP_MIX', label='Mix (%)', minimum=0., maximum=100., step=.1)])
 
 
 def connect(chassis):
@@ -133,7 +141,7 @@ def register(app, host):
             return refused('This connection has no explicitly enabled reviewed writer')
         try:
             return getattr(flow, method)(**payload)
-        except (AmpReadbackError, PhaserReadbackError, DriveReadbackError, ChorusReadbackError, DelayReadbackError, ReverbReadbackError) as exc:
+        except (AmpReadbackError, PhaserReadbackError, DriveReadbackError, ChorusReadbackError, DelayReadbackError, ReverbReadbackError, CompressorReadbackError) as exc:
             return refused('A write may have happened. Keep external audio muted; no retry or Undo. '+str(exc), uncertain=True)
         except ReadOnly as exc:
             return refused(exc)
@@ -157,6 +165,32 @@ def register(app, host):
                 preset, scene, blocks = dev.current_preset(), dev.current_scene(), dev.status_dump()
                 if not preset or not scene or blocks is None:
                     raise ReadOnly('Current target is unreadable')
+                if type(dev) is CompressorWriter:
+                    compressors = [b for b in blocks if b.effect_id == 46]
+                    words = dev.bulk_read(46) if len(compressors) == 1 else None
+                    if (len(compressors) != 1 or compressors[0].channel != 0
+                            or compressors[0].channels_supported != 4 or not compressors[0].bypassed
+                            or words is None or len(words) != 148 or words[12] != 0
+                            or words[6] != 0 or words[16] != 0):
+                        raise ReadOnly('Existing bypassed Modern VCA Compressor 1/channel A with automatic modes OFF required')
+                    metadata = _compressor_metadata()
+                    values = {}
+                    for item, control in zip(metadata['controls'], ('threshold','mix')):
+                        edit = CompressorEdit(preset[0], control, item['minimum'])
+                        shown = dev._display(edit)
+                        low, high = (-60,20) if control=='threshold' else (0,100)
+                        if (not 0 <= words[edit.pid] <= 65534 or type(shown) not in (int,float)
+                                or not low <= shown <= high
+                                or abs(edit.from_word(words[edit.pid])-shown) > edit.tolerance):
+                            raise ReadOnly('Independent Compressor display and block disagree')
+                        values[item['param']] = shown
+                    if (dev.current_preset() != preset or dev.current_scene() != scene
+                            or dev.status_dump() != blocks or dev.bulk_read(46) != words):
+                        raise ReadOnly('Compressor availability changed during inspection')
+                    dev._identity()
+                    return dict(configured=True, available=not host._gig_mode['on'],
+                        preset=preset[0], scene=scene, values=values, **metadata,
+                        gig_locked=host._gig_mode['on'], stored=False, leaves_bypassed=True)
                 if type(dev) is ReverbWriter:
                     reverbs = [b for b in blocks if b.effect_id == 66]
                     words = dev.bulk_read(66) if len(reverbs) == 1 else None
@@ -292,7 +326,8 @@ def register(app, host):
                 return dict(configured=True, available=not host._gig_mode['on'],
                     preset=preset[0], scene=scene, values=values, gig_locked=host._gig_mode['on'], stored=False)
             except (ReadOnly, ValueError, OSError) as exc:
-                metadata = (_reverb_metadata() if type(dev) is ReverbWriter else
+                metadata = (_compressor_metadata() if type(dev) is CompressorWriter else
+                    _reverb_metadata() if type(dev) is ReverbWriter else
                     _delay_metadata() if type(dev) is DelayWriter else
                     _chorus_metadata() if type(dev) is ChorusWriter else
                     _drive_metadata() if type(dev) is DriveWriter else
@@ -310,7 +345,7 @@ def register(app, host):
         if isinstance(result, JSONResponse):
             return result
         result['afx3_edit'] = True
-        block = {'phaser':'Phaser', 'drive':'Drive', 'fuzz':'Drive', 'chorus':'Chorus', 'delay':'Delay', 'reverb':'Reverb'}.get(
+        block = {'phaser':'Phaser', 'drive':'Drive', 'fuzz':'Drive', 'chorus':'Chorus', 'delay':'Delay', 'reverb':'Reverb', 'compressor':'Compressor'}.get(
             (result['actions'][0]['block'] or '').lower(), 'Amp')
         result['summary'] = f'One reviewed {block} 1/A edit. Other scenes sharing A may change. No Store or automatic Undo.'
         result['device'] = dict(preset=dict(number=result['expected_preset'], name=''),

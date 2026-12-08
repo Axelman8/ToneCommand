@@ -4,6 +4,12 @@ Notable changes to ToneCommand. Dates are UTC.
 
 ## Unreleased
 
+### Axe-Fx III reviewed Compressor UI
+- Connect the separately qualified 33.02 bypassed Modern VCA Compressor 1/A
+  Threshold/Mix component to the existing manual review stages. Show signed
+  dB and percent separately, retain automatic modes OFF and refuse blank input.
+  No default AI, model, timing, level, bypass, insertion or Store change.
+
 ### Axe-Fx III existing Compressor scalar component
 - Add a separately reviewed existing bypassed Modern VCA Compressor 1/A
   Threshold/Mix component for the measured 33.02 MK2 identity. Retain manual

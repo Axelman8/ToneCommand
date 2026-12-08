@@ -1,6 +1,6 @@
 """Unregistered preparation for an app REVIEW/CONFIRM/SEND bridge.
 
-Explicitly injected Name, Amp, Phaser, Drive, Chorus, Delay OR Reverb writer, one action, one existing
+Explicitly injected Name, Amp, Phaser, Drive, Chorus, Delay, Reverb OR Compressor writer, one action, one existing
 connection. Never opens ports, combines writers, enables capabilities,
 registers routes, calls an AI or invokes the generic FM9 executor.
 """
@@ -20,10 +20,11 @@ from .drive_writer import DriveEdit, DriveWriter
 from .chorus_writer import ChorusEdit, ChorusWriter
 from .delay_writer import DelayEdit, DelayWriter
 from .reverb_writer import ReverbEdit, ReverbWriter
+from .compressor_writer import CompressorEdit, CompressorWriter
 
 
 def _expires(review):
-    return review.expires if type(review.edit) in (PhaserEdit, DriveEdit, ChorusEdit, DelayEdit, ReverbEdit) else review._expires
+    return review.expires if type(review.edit) in (PhaserEdit, DriveEdit, ChorusEdit, DelayEdit, ReverbEdit, CompressorEdit) else review._expires
 
 
 HANDLERS = {
@@ -34,6 +35,7 @@ HANDLERS = {
     ChorusEdit: ((ChorusWriter,), 'review_chorus', 'apply_chorus'),
     DelayEdit: ((DelayWriter,), 'review_delay', 'apply_delay'),
     ReverbEdit: ((ReverbWriter,), 'review_reverb', 'apply_reverb'),
+    CompressorEdit: ((CompressorWriter,), 'review_compressor', 'apply_compressor'),
 }
 WRITERS = tuple(writer for accepted, _, _ in HANDLERS.values() for writer in accepted)
 
@@ -64,11 +66,14 @@ def proposal(actions, preset):
     allowed = {'kind', 'block', 'instance', 'reason', 'type_name'}
     if kind == 'set_param':
         allowed = {'kind', 'block', 'instance', 'reason', 'param', 'value'}
-        if type(action['block']) is not str or action['block'].lower() not in ('amp', 'distort', 'phaser', 'drive', 'fuzz', 'chorus', 'delay', 'reverb'):
-            raise ValueError('Only measured Amp, Phaser, Drive, Chorus, Delay or Reverb 1/A is supported')
+        if type(action['block']) is not str or action['block'].lower() not in ('amp', 'distort', 'phaser', 'drive', 'fuzz', 'chorus', 'delay', 'reverb', 'compressor'):
+            raise ValueError('Only measured Amp, Phaser, Drive, Chorus, Delay, Reverb or Compressor 1/A is supported')
         if type(action['param']) is not str:
             raise ValueError('Parameter must be an explicit supported identifier')
-        if action['block'].lower() == 'reverb':
+        if action['block'].lower() == 'compressor':
+            control = {'COMP_THRESH':'threshold', 'COMP_MIX':'mix'}.get(action['param'])
+            edit = CompressorEdit(preset, control, action['value'])
+        elif action['block'].lower() == 'reverb':
             control = {'REVERB_TIME':'time', 'REVERB_MIX':'mix'}.get(action['param'])
             edit = ReverbEdit(preset, control, action['value'])
         elif action['block'].lower() == 'delay':

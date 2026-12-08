@@ -2,6 +2,12 @@
 
 ## Explicit existing Compressor component
 
+The optional Compressor caller joins the existing typed review handler table
+and authenticated same-origin routes. Eight exclusive flags select one writer,
+never combined authority. Metadata independently checks signed dB and percent
+against their distinct bulk laws and retains automatic modes OFF. No HTTP
+route or `server.py` implementation is added.
+
 `devices/axefx3/compressor_writer.py` is an unregistered exact-identity bounded
 writer for existing bypassed Modern VCA Compressor 1/A Threshold and Mix.
 Threshold uses literal dB and a -60..20 dB bulk law; its true-zero setter is
