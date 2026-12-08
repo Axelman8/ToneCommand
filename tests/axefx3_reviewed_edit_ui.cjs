@@ -4,7 +4,7 @@ const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/st
 const source=fs.readFileSync(process.argv[2],'utf8'),scenario=process.argv[3];
 const nodes={},calls=[],timers=[];
 function element(){return {hidden:false,disabled:false,checked:false,value:'',textContent:'',children:[],
-  classList:{add(){}},append(...items){this.children.push(...items);},replaceChildren(){this.children=[];}};}
+  classList:{add(){}},append(...items){this.children.push(...items);},replaceChildren(...items){this.children=items;}};}
 const node=id=>nodes[id]??(nodes[id]=element());
 node('afx3control').value='DISTORT_DRIVE';node('afx3value').value='3.3';node('afx3editbox').hidden=true;
 let hold=null,sequence=0,sendError=false;
@@ -19,8 +19,12 @@ const context={console,structuredClone,JSON,Promise,Error,Number,String,document
     const path=url.split('/').pop(),body=options.body?JSON.parse(options.body):null;
     calls.push({path,body});
     if(hold?.path===path){const current=hold;hold=null;await current.promise;}
-    if(path==='state')return {ok:true,json:async()=>({configured:true,available:true,preset:321,scene:1,
-      values:{DISTORT_DRIVE:3,DISTORT_MID:5}})};
+    if(path==='state')return {ok:true,json:async()=>scenario==='phaser'
+      ?{configured:true,available:true,preset:321,scene:1,block:'phaser',label:'Phaser 1/channel A',
+        values:{PHASER_DEPTH:5,PHASER_MIX:50},controls:[
+          {param:'PHASER_DEPTH',label:'Depth',minimum:.1,maximum:9.9,step:.1},
+          {param:'PHASER_MIX',label:'Mix (%)',minimum:1,maximum:99,step:.1}]}
+      :{configured:true,available:true,preset:321,scene:1,values:{DISTORT_DRIVE:3,DISTORT_MID:5}}};
     if(path==='discard')return {ok:true,json:async()=>({stage:'request'})};
     if(path==='send')return {ok:!sendError,json:async()=>sendError
       ?{error:'Uncertain: keep external audio muted; no retry'}:{verified:true,sent:true,stored:false}};
@@ -82,6 +86,24 @@ async function armed(){await reviewed();node('ack').checked=true;node('afx3muted
     await ui.poll(III);assert.equal(node('afx3value').value,'3.7');
     node('afx3control').value='DISTORT_MID';node('afx3control').onchange();
     assert.equal(node('afx3value').value,5);
+  }else if(scenario==='phaser'){
+    await ui.poll(III);
+    assert.equal(node('afx3control').value,'PHASER_DEPTH');
+    assert.deepEqual(node('afx3control').children.map(c=>c.value),['PHASER_DEPTH','PHASER_MIX']);
+    assert.equal(node('afx3value').max,'9.9');
+    node('afx3control').value='PHASER_MIX';node('afx3control').onchange();
+    assert.equal(node('afx3value').value,50);assert.equal(node('afx3value').max,'99');
+    node('afx3value').value='35';node('afx3value').oninput();await ui.prepare();
+    const action=calls.find(c=>c.path==='prepare').body.actions[0];
+    assert.equal(action.block,'phaser');assert.equal(action.param,'PHASER_MIX');
+    assert.equal(action.value,35);assert.equal(count('send'),0);
+    await ui.review();ui.renderConfirm();
+    assert.match(node('afx3editheading').textContent,/Phaser/);
+    assert.match(node('cfacts').children[1].children[1].textContent,/Phaser/);
+    assert.doesNotMatch(node('cblast').textContent,/Amp/);
+    assert.match(ui.readonlyNote(),/Phaser/);
+    node('ack').checked=true;node('afx3muted').checked=true;await ui.arm();
+    await ui.send();assert.equal(count('send'),1);
   }else throw Error('Unknown scenario');
   console.log(JSON.stringify({passed:true,scenario,requests:calls.map(c=>c.path)}));
 })().catch(error=>{console.error(error);process.exitCode=1;});

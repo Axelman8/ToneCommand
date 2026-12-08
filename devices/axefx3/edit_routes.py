@@ -1,6 +1,6 @@
 """Opt-in one-edit host wiring, separate from the generic FM9 executor.
 
-Default connections stay read-only. Only an explicitly selected AmpWriter
+Default connections stay read-only. Only an explicitly selected measured writer
 on the existing III connection can enter the reviewed bridge. No AI, model,
 grid, Store, retry, rollback or automatic SEND.
 """
@@ -15,30 +15,41 @@ from fm9.paths import resource_path
 from .amp_writer import AmpWriter, AmpReadbackError
 from .beta5_amp_writer import Beta5AmpWriter
 from .edit_workflow import EditWorkflow
+from .phaser_writer import PhaserEdit, PhaserWriter, PhaserReadbackError
 
 
 def enabled():
     return configured_writer() is not None
 
 
+def _selections():
+    return [writer for flag, writer in (
+        ('TONECOMMAND_AXEFX3_REVIEWED_AMP', AmpWriter),
+        ('TONECOMMAND_AXEFX3_REVIEWED_AMP_BETA5', Beta5AmpWriter),
+        ('TONECOMMAND_AXEFX3_REVIEWED_PHASER_3302', PhaserWriter))
+        if os.environ.get(flag) == '1']
+
+
 def configured_writer():
-    legacy = os.environ.get('TONECOMMAND_AXEFX3_REVIEWED_AMP') == '1'
-    beta5 = os.environ.get('TONECOMMAND_AXEFX3_REVIEWED_AMP_BETA5') == '1'
-    if legacy == beta5:  # Neither, or conflicting explicit selections: no writer.
-        return None
-    return Beta5AmpWriter if beta5 else AmpWriter
+    selected = _selections()
+    return selected[0] if len(selected) == 1 else None
+
+
+def _phaser_metadata():
+    return dict(block='phaser', label='Phaser 1/channel A', controls=[
+        dict(param='PHASER_DEPTH', label='Depth', minimum=.1, maximum=9.9, step=.1),
+        dict(param='PHASER_MIX', label='Mix (%)', minimum=1., maximum=99., step=.1)])
 
 
 def connect(chassis):
     """One constructor, no fallback or second MIDI connection."""
-    if (os.environ.get('TONECOMMAND_AXEFX3_REVIEWED_AMP') == '1'
-            and os.environ.get('TONECOMMAND_AXEFX3_REVIEWED_AMP_BETA5') == '1'):
-        raise ReadOnly('Select only one explicitly measured Amp experiment')
+    if len(_selections()) > 1:
+        raise ReadOnly('Select only one explicitly measured reviewed-edit experiment')
     if not enabled():
         from .adapter import AxeFxIII
         return AxeFxIII(chassis=chassis)
     if chassis != 'mk2':
-        raise ReadOnly('The reviewed Amp experiment requires declared MK2 hardware')
+        raise ReadOnly('The reviewed experiment requires declared MK2 hardware')
     if os.environ.get('TONECOMMAND_SIM') == '1':
         raise ReadOnly('The opt-in writer cannot open physical MIDI in simulator mode')
     return configured_writer()(chassis=chassis)
@@ -85,10 +96,10 @@ def register(app, host):
             return refused('Cross-origin reviewed-edit requests are not allowed', 403)
         if selected() is None:
             flow.discard()
-            return refused('This connection has no explicitly enabled reviewed Amp writer')
+            return refused('This connection has no explicitly enabled reviewed writer')
         try:
             return getattr(flow, method)(**payload)
-        except AmpReadbackError as exc:
+        except (AmpReadbackError, PhaserReadbackError) as exc:
             return refused('A write may have happened. Keep external audio muted; no retry or Undo. '+str(exc), uncertain=True)
         except ReadOnly as exc:
             return refused(exc)
@@ -112,6 +123,30 @@ def register(app, host):
                 preset, scene, blocks = dev.current_preset(), dev.current_scene(), dev.status_dump()
                 if not preset or not scene or blocks is None:
                     raise ReadOnly('Current target is unreadable')
+                if type(dev) is PhaserWriter:
+                    phasers = [b for b in blocks if b.effect_id == 90]
+                    words = dev.bulk_read(90) if len(phasers) == 1 else None
+                    if (len(phasers) != 1 or phasers[0].channel != 0
+                            or phasers[0].channels_supported != 4 or words is None
+                            or len(words) != 144 or words[0] != 0):
+                        raise ReadOnly('Existing Digital Mono Phaser 1/channel A required')
+                    metadata = _phaser_metadata()
+                    controls = metadata['controls']
+                    values = {}
+                    for item, control in zip(controls, ('depth', 'mix')):
+                        edit = PhaserEdit(preset[0], control, item['minimum'])
+                        shown = dev._display(edit)
+                        if (type(shown) not in (int, float) or not 0 <= shown <= edit.scale
+                                or abs(words[edit.pid]/65534*edit.scale-shown) > .051):
+                            raise ReadOnly('Independent Phaser display and block disagree')
+                        values[item['param']] = shown
+                    if (dev.current_preset() != preset or dev.current_scene() != scene
+                            or dev.status_dump() != blocks or dev.bulk_read(90) != words):
+                        raise ReadOnly('Phaser availability changed during inspection')
+                    dev._identity()
+                    return dict(configured=True, available=not host._gig_mode['on'],
+                        preset=preset[0], scene=scene, values=values, **metadata,
+                        gig_locked=host._gig_mode['on'], stored=False)
                 amps = [b for b in blocks if b.effect_id == 58]
                 if len(amps) != 1 or amps[0].channel != 0 or amps[0].channels_supported != 4:
                     raise ReadOnly('An existing four-channel Amp 1 on channel A is required')
@@ -125,7 +160,8 @@ def register(app, host):
                 return dict(configured=True, available=not host._gig_mode['on'],
                     preset=preset[0], scene=scene, values=values, gig_locked=host._gig_mode['on'], stored=False)
             except (ReadOnly, ValueError, OSError) as exc:
-                return dict(configured=True, available=False, reason=str(exc))
+                metadata = _phaser_metadata() if type(dev) is PhaserWriter else {}
+                return dict(configured=True, available=False, reason=str(exc), **metadata)
 
     @app.post('/api/axefx3/edit/prepare')
     def prepare(body: Preparation, request: Request):
@@ -138,7 +174,8 @@ def register(app, host):
         if isinstance(result, JSONResponse):
             return result
         result['afx3_edit'] = True
-        result['summary'] = 'One reviewed Amp 1/A edit. Other scenes sharing A may change. No Store or automatic Undo.'
+        block = 'Phaser' if (result['actions'][0]['block'] or '').lower() == 'phaser' else 'Amp'
+        result['summary'] = f'One reviewed {block} 1/A edit. Other scenes sharing A may change. No Store or automatic Undo.'
         result['device'] = dict(preset=dict(number=result['expected_preset'], name=''),
                                 scene=dict(number=result['expected_scene']))
         result['values'] = {result['actions'][0]['param']:result['change']['before']}
