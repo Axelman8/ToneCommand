@@ -4,6 +4,12 @@ Notable changes to ToneCommand. Dates are UTC.
 
 ## Unreleased
 
+### Axe-Fx III existing Reverb scalar component
+- Add a separately reviewed existing bypassed Room: Small Room Reverb 1/A
+  Time/Mix component for the measured 33.02 MK2 identity. Require independent
+  display and full observed-state preservation, explicit Mix zero and one-use
+  review. No model, level, bypass, insertion, general AI/GUI or Store change.
+
 ### Reviewed edit completion status
 - Keep the reviewed-edit sidebar consistent with pending, verified, already
   matching and unverified SEND results. Do not retain a misleading pre-send

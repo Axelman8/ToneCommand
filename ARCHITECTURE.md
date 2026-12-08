@@ -1,5 +1,15 @@
 # Architecture
 
+## Explicit existing Reverb component
+
+`devices/axefx3/reverb_writer.py` is an unregistered exact-identity bounded
+writer for existing bypassed Room: Small Room Reverb 1/A Time and Mix. Time
+uses literal seconds with a distinct 0.1-100 second bulk law; Mix uses percent
+and a separate true-zero setter. Only measured scalar display GETs reach the
+transport; model identity comes from complete bulk observation. Whole observed
+state preservation and expiring one-use review remain mandatory. No route or
+generic executor is added. `server.py` remains unchanged at 9,404 source lines.
+
 What this program is shaped like, why, and what is wrong with it. Written
 2026-09-01 against 871 tests passing.
 
