@@ -1,5 +1,16 @@
 # Architecture
 
+## Explicit existing Compressor component
+
+`devices/axefx3/compressor_writer.py` is an unregistered exact-identity bounded
+writer for existing bypassed Modern VCA Compressor 1/A Threshold and Mix.
+Threshold uses literal dB and a -60..20 dB bulk law; its true-zero setter is
+normalized 0.75, distinct from Mix zero. Numeric display parameter0 is Threshold,
+not the model selector at parameter12. Auto Makeup and Auto Attack/Release
+must already be OFF and unowned by modifiers. Complete observed preservation
+and expiring one-use review remain mandatory. No route or generic executor is
+added. `server.py` remains unchanged at 9,404 source lines.
+
 ## Explicit existing Reverb component
 
 The optional Reverb caller uses the existing typed review handler table and

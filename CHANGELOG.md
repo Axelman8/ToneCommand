@@ -4,6 +4,12 @@ Notable changes to ToneCommand. Dates are UTC.
 
 ## Unreleased
 
+### Axe-Fx III existing Compressor scalar component
+- Add a separately reviewed existing bypassed Modern VCA Compressor 1/A
+  Threshold/Mix component for the measured 33.02 MK2 identity. Retain manual
+  automatic-mode OFF settings, distinguish signed Threshold zero from Mix zero
+  and preserve complete unrequested state. No general AI/GUI or Store change.
+
 ### Axe-Fx III reviewed Reverb UI
 - Connect the separately qualified 33.02 bypassed Room: Small Room Reverb 1/A
   Time/Mix component to the existing manual review stages. Show seconds and
