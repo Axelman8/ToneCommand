@@ -52,3 +52,30 @@ The native component results do not prove this UI caller. A separate actual
 browser/native SEND checkpoint must record the clean runtime source, full
 consent/button sequence, independent editor comparisons and original-state
 restoration. It must not be inferred from injected HTTP tests.
+
+## Independent native UI acceptance
+
+8 December: actual Chrome, authenticated local HTTP, the shared TC page and
+native Fractal on clean runtime source
+`0d07beb502eac478c7f2e742d61d44971676654e`. No HTTP responses were mocked and
+no provider/account calls were made. Blank input produced no preparation POST
+and no zero request. Two complete UI workflows set Depth42% and Mix27%; two
+further workflows explicitly restored35/20%. Each used REVIEW, target/mute
+confirmations, arming and the SEND button. No Store control or script error
+appeared.
+
+All four SETs passed independent display and whole observed-state checks.
+A separate fresh full GET changed only Chorus A words4/10, then matched the
+entire original saved329 observation after restoration:
+`ab0ff16c6c6cb70282d321c7e9a75cd4c89ccd7a16ae9727b81af7dbf4210e6e`.
+Ordinary Axe-Edit III1.15.04 semantic UIA independently matched changed and
+restored Depth/Mix, retained model, bypass, Rate, Tempo, Level and Balance.
+No physical desktop screenshot is claimed. Editors and test servers closed
+normally between exclusive MIDI handoffs. Nothing was stored and326/328 were
+not used.
+
+The final local full suite passed5,104 tests, with18 skipped and the known
+inherited Windows symlink-privilege fixture explicitly excluded. CI is
+unchanged and remote exact-head results remain separate. The mandatory and
+affected pre-runtime suite passed489 tests. Native evidence does not qualify
+other models, identities, channels, instances, physical MK1 or a full AI build.
