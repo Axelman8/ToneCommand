@@ -4,6 +4,12 @@ Notable changes to ToneCommand. Dates are UTC.
 
 ## Unreleased
 
+### Axe-Fx III Phaser qualification component
+- Add an explicitly constructed 33.02 MK2 Phaser 1/A Digital Mono component
+  for positive Depth and Mix changes. A fresh single-use review, independent
+  display and full observed-state preservation are required. No block insertion,
+  model/level/feedback/tempo/modifier writes, planner/GUI registration or Store.
+
 ### Site
 - The /admin/metrics traffic page is current again. Its nightly numbers
   now land on a separate `metrics` branch (main requires the tests check,
