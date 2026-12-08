@@ -5,6 +5,10 @@ Notable changes to ToneCommand. Dates are UTC.
 ## Unreleased
 
 ### Axe-Fx III acceptance components
+- Add a separately reviewed current-scene bypass component for five measured
+  existing channel-A effect fixtures on the exact 33.02 MK2 identity. Verify
+  all eight original scene maps, preserve opaque parameters and refuse
+  modifier-owned targets. No general application capability or Store change.
 - Qualify an explicit scene-only survey for the measured 33.02 MK2 identity.
   It reads all eight original channel/bypass maps, preserves every observed
   parameter and returns to the original scene. It does not expose inherited

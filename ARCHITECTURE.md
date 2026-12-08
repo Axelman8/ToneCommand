@@ -267,3 +267,9 @@ identity for the existing bounded scene survey. Its connection refuses the
 base class's scalar permit and editing surface; scene recalls remain typed,
 one-use mutations with full preservation and uncertainty latching. It is not
 application-registered and adds no HTTP route. `server.py` remains 9,404 lines.
+
+`devices/axefx3/bypass_writer.py` composes that survey with one typed, one-use,
+thread-bound official bypass frame. Preparation itself recalls scenes and
+therefore requires target/mute consent. Native before/after verification
+requires all seven unrelated scene maps and every unrequested observed word
+to remain unchanged. The ordinary adapter and `server.py` remain unchanged.
