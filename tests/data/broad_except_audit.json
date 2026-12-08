@@ -2,6 +2,12 @@
  "_comment": "Every 'except Exception' block in server.py by AST identity (enclosing function qualified name plus the ordinal of the block within that function). tests/test_capability_gates.py enforces exact correspondence and that each block either re-raises CapabilityDeclined first or states why a decline cannot reach it (#111).",
  "component_blocks": [
   {
+   "file": "devices/axefx3/reverb_writer.py",
+   "function": "ReverbWriter.apply_reverb",
+   "ordinal": 1,
+   "disposition": "After an attempted scalar SET, wrap transport and verification failures as uncertain ReverbReadbackError, latch the connection, and never retry or restore. This explicit component does not route app capabilities."
+  },
+  {
    "file": "devices/axefx3/delay_writer.py",
    "function": "DelayWriter.apply_delay",
    "ordinal": 1,
