@@ -8,14 +8,15 @@ window.AFX3ReviewedEdit = (() => {
   let controlSchema='';
   const ampControls=[{param:'DISTORT_DRIVE',label:'Gain',minimum:.1,maximum:8,step:.1},
     {param:'DISTORT_MID',label:'Mid',minimum:.1,maximum:8,step:.1}];
-  const blockLabel=()=>currentPlan?.change?.block==='Drive 1'||metadata?.block==='drive'
-    ?'Drive 1/channel A':currentPlan?.change?.block==='Phaser 1'||metadata?.block==='phaser'
+  const blockLabel=()=>currentPlan?.change?.block==='Chorus 1'||metadata?.block==='chorus'
+    ?'Chorus 1/channel A':currentPlan?.change?.block==='Drive 1'||metadata?.block==='drive'
+      ?'Drive 1/channel A':currentPlan?.change?.block==='Phaser 1'||metadata?.block==='phaser'
       ?'Phaser 1/channel A':'Amp 1/channel A';
   function valueBounds(){
     const item=(metadata?.controls??ampControls).find(c=>c.param===node('afx3control').value);
     if(!item)return;
     for(const [key,value] of [['min',item.minimum],['max',item.maximum],['step',item.step]])node('afx3value')[key]=String(value);
-    node('afx3valuelabel').textContent=['phaser','drive'].includes(metadata?.block)
+    node('afx3valuelabel').textContent=['phaser','drive','chorus'].includes(metadata?.block)
       ?tcText("Value ({{minimum}}-{{maximum}})",{minimum:item.minimum,maximum:item.maximum})
       :tcText("Value (0.1-8.0; at most one unit from the current value)");
   }
@@ -26,14 +27,18 @@ window.AFX3ReviewedEdit = (() => {
       node('afx3control').replaceChildren(...items.map(item=>{
         const option=document.createElement('option');option.value=item.param;
         option.textContent=item.param==='PHASER_DEPTH'?tcText("Depth")
-          :['PHASER_MIX','FUZZ_MIX'].includes(item.param)?tcText("Mix (%)")
+          :item.param==='CHORUS_DEPTH'?tcText("Depth (%)")
+          :['PHASER_MIX','FUZZ_MIX','CHORUS_MIX'].includes(item.param)?tcText("Mix (%)")
           :item.param==='FUZZ_DRIVE'?tcText("Drive")
           :item.param==='FUZZ_TONE'?tcText("Tone"):tcText(item.label);return option;
       }));
       node('afx3control').value=items.some(item=>item.param===current)?current:items[0].param;
       controlSchema=key;dirty=false;
     }
-    if(metadata?.block==='drive'){
+    if(metadata?.block==='chorus'){
+      node('afx3editheading').textContent=tcText("Experimental reviewed Chorus edit");
+      node('afx3editdescription').textContent=tcText("One existing bypassed Analog Stereo Chorus 1/channel A Depth or Mix setting. The effect stays bypassed. Shared scenes may change. No Store or automatic Undo.");
+    }else if(metadata?.block==='drive'){
       node('afx3editheading').textContent=tcText("Experimental reviewed Drive edit");
       node('afx3editdescription').textContent=tcText("One existing bypassed T808 Mod Drive 1/channel A Drive, Tone or Mix setting. The effect stays bypassed. Shared scenes may change. No Store or automatic Undo.");
     }else if(metadata?.block==='phaser'){
@@ -226,8 +231,10 @@ window.AFX3ReviewedEdit = (() => {
     node('preflightbody').textContent=railText(stage==='confirm');
     node('reversebody').textContent=tcText("Edit buffer only; nothing is permanently stored. No automatic Undo.");
   }
-  const readonlyNote=()=>metadata?.block==='drive'
-    ?tcText("General controls remain read-only. This opt-in proposal edits only bypassed T808 Mod Drive 1/channel A Drive, Tone or Mix through REVIEW, CONFIRM and SEND. No Store or automatic Undo.")
+  const readonlyNote=()=>metadata?.block==='chorus'
+    ?tcText("General controls remain read-only. This opt-in proposal edits only bypassed Analog Stereo Chorus 1/channel A Depth or Mix through REVIEW, CONFIRM and SEND. No Store or automatic Undo.")
+    :metadata?.block==='drive'
+      ?tcText("General controls remain read-only. This opt-in proposal edits only bypassed T808 Mod Drive 1/channel A Drive, Tone or Mix through REVIEW, CONFIRM and SEND. No Store or automatic Undo.")
     :metadata?.block==='phaser'
       ?tcText("General controls remain read-only. This opt-in proposal edits only Phaser 1/channel A Depth or Mix through REVIEW, CONFIRM and SEND. No Store or automatic Undo.")
       :tcText("General controls remain read-only. This opt-in proposal edits only Amp 1/channel A Gain or Mid through REVIEW, CONFIRM and SEND. No Store or automatic Undo.");

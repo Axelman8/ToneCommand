@@ -269,3 +269,9 @@ an FM9 parameter map. Explicit zero and positive setters have separate literal
 forms; complete opaque preservation and independent display agreement are
 required. No HTTP route or generic executor is added. `server.py` remains
 unchanged at 9,404 source lines.
+
+The optional Chorus caller joins the same explicit typed handler table and
+authenticated same-origin reviewed-edit routes as the existing experiments.
+Only one process opt-in can select a writer; the five flags do not combine
+capabilities. Its metadata and shared JavaScript expose percent Depth/Mix
+without changing the normal planner, generic executor or `server.py`.

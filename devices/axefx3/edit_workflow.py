@@ -1,6 +1,6 @@
 """Unregistered preparation for an app REVIEW/CONFIRM/SEND bridge.
 
-Explicitly injected Name, Amp, Phaser OR Drive writer, one action, one existing
+Explicitly injected Name, Amp, Phaser, Drive OR Chorus writer, one action, one existing
 connection. Never opens ports, combines writers, enables capabilities,
 registers routes, calls an AI or invokes the generic FM9 executor.
 """
@@ -17,10 +17,11 @@ from .name_edits import NameEdit
 from .name_writer import NameWriter
 from .phaser_writer import PhaserEdit, PhaserWriter
 from .drive_writer import DriveEdit, DriveWriter
+from .chorus_writer import ChorusEdit, ChorusWriter
 
 
 def _expires(review):
-    return review.expires if type(review.edit) in (PhaserEdit, DriveEdit) else review._expires
+    return review.expires if type(review.edit) in (PhaserEdit, DriveEdit, ChorusEdit) else review._expires
 
 
 HANDLERS = {
@@ -28,6 +29,7 @@ HANDLERS = {
     AmpEdit: ((AmpWriter, Beta5AmpWriter), 'review_amp', 'apply_amp'),
     PhaserEdit: ((PhaserWriter,), 'review_phaser', 'apply_phaser'),
     DriveEdit: ((DriveWriter,), 'review_drive', 'apply_drive'),
+    ChorusEdit: ((ChorusWriter,), 'review_chorus', 'apply_chorus'),
 }
 WRITERS = tuple(writer for accepted, _, _ in HANDLERS.values() for writer in accepted)
 
@@ -58,11 +60,14 @@ def proposal(actions, preset):
     allowed = {'kind', 'block', 'instance', 'reason', 'type_name'}
     if kind == 'set_param':
         allowed = {'kind', 'block', 'instance', 'reason', 'param', 'value'}
-        if type(action['block']) is not str or action['block'].lower() not in ('amp', 'distort', 'phaser', 'drive', 'fuzz'):
-            raise ValueError('Only measured Amp 1/A, Phaser 1/A or Drive 1/A is supported')
+        if type(action['block']) is not str or action['block'].lower() not in ('amp', 'distort', 'phaser', 'drive', 'fuzz', 'chorus'):
+            raise ValueError('Only measured Amp, Phaser, Drive or Chorus 1/A is supported')
         if type(action['param']) is not str:
             raise ValueError('Parameter must be an explicit supported identifier')
-        if action['block'].lower() in ('drive', 'fuzz'):
+        if action['block'].lower() == 'chorus':
+            control = {'CHORUS_DEPTH':'depth', 'CHORUS_MIX':'mix'}.get(action['param'])
+            edit = ChorusEdit(preset, control, action['value'])
+        elif action['block'].lower() in ('drive', 'fuzz'):
             control = {'FUZZ_DRIVE':'drive', 'FUZZ_TONE':'tone', 'FUZZ_MIX':'mix'}.get(action['param'])
             edit = DriveEdit(preset, control, action['value'])
         elif action['block'].lower() == 'phaser':

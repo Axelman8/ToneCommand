@@ -4,6 +4,12 @@ Notable changes to ToneCommand. Dates are UTC.
 
 ## Unreleased
 
+### Axe-Fx III reviewed Chorus UI
+- Connect the separately qualified 33.02 bypassed Analog Stereo Chorus 1/A
+  Depth/Mix component to the existing manual REVIEW/CONFIRM/SEND stages.
+  Show percent controls with zero-aware ranges and refuse blank input. Keep
+  timing, level, bypass, model, insertion, general AI and Store unchanged.
+
 ### Axe-Fx III existing Chorus scalar component
 - Add an explicit measured-identity Analog Stereo Chorus 1/A Depth and Mix
   writer, with percent units, real zero setters, retained bypass and complete
