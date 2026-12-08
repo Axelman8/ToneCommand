@@ -2,6 +2,12 @@
 
 ## Explicit existing Reverb component
 
+The optional Reverb caller uses the existing typed review handler table and
+authenticated same-origin routes. Seven exclusive experiment flags select
+one writer, never combined authority. Metadata independently checks literal
+seconds and percent against distinct bulk laws; the UI retains the component's
+bounded scope. No HTTP route or `server.py` implementation is added.
+
 `devices/axefx3/reverb_writer.py` is an unregistered exact-identity bounded
 writer for existing bypassed Room: Small Room Reverb 1/A Time and Mix. Time
 uses literal seconds with a distinct 0.1-100 second bulk law; Mix uses percent

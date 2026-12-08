@@ -19,7 +19,12 @@ const context={console,structuredClone,JSON,Promise,Error,Number,String,document
     const path=url.split('/').pop(),body=options.body?JSON.parse(options.body):null;
     calls.push({path,body});
     if(hold?.path===path){const current=hold;hold=null;await current.promise;}
-    if(path==='state')return {ok:true,json:async()=>scenario==='delay'
+    if(path==='state')return {ok:true,json:async()=>scenario==='reverb'
+      ?{configured:true,available:true,preset:321,scene:1,block:'reverb',label:'Reverb 1/channel A',
+        values:{REVERB_TIME:1.8,REVERB_MIX:15},controls:[
+          {param:'REVERB_TIME',label:'Time (s)',minimum:.1,maximum:10,step:.1},
+          {param:'REVERB_MIX',label:'Mix (%)',minimum:0,maximum:50,step:.1}]}
+      :scenario==='delay'
       ?{configured:true,available:true,preset:321,scene:1,block:'delay',label:'Delay 1/channel A',
         values:{DELAY_TIME:320,DELAY_FEED:0,DELAY_MIX:15},controls:[
           {param:'DELAY_TIME',label:'Time (ms)',minimum:1,maximum:2000,step:1},
@@ -139,6 +144,31 @@ async function armed(){await reviewed();node('ack').checked=true;node('afx3muted
     assert.match(ui.readonlyNote(),/Phaser/);
     node('ack').checked=true;node('afx3muted').checked=true;await ui.arm();
     await ui.send();assert.equal(count('send'),1);
+  }else if(scenario==='reverb'){
+    await ui.poll(III);
+    assert.equal(node('afx3control').value,'REVERB_TIME');
+    assert.deepEqual(node('afx3control').children.map(c=>c.value),['REVERB_TIME','REVERB_MIX']);
+    assert.equal(node('afx3control').children[0].textContent,'Time (s)');
+    assert.equal(node('afx3value').value,1.8);assert.equal(node('afx3value').min,'0.1');
+    assert.equal(node('afx3value').max,'10');assert.equal(node('afx3value').step,'0.1');
+    node('afx3value').value='';node('afx3value').oninput();await ui.prepare();
+    assert.equal(count('prepare'),0,'Blank is not a request for zero');
+    node('afx3value').value='2.4';await ui.prepare();
+    const action=calls.find(c=>c.path==='prepare').body.actions[0];
+    assert.equal(action.block,'reverb');assert.equal(action.param,'REVERB_TIME');assert.equal(action.value,2.4);
+    await ui.review();ui.renderConfirm();
+    assert.match(node('afx3editheading').textContent,/Reverb/);
+    assert.match(node('afx3editdescription').textContent,/stays bypassed/);
+    assert.match(node('cfacts').children[1].children[1].textContent,/Reverb/);
+    assert.match(ui.readonlyNote(),/bypassed Room: Small Room/);
+    node('ack').checked=true;node('afx3muted').checked=true;
+    await ui.arm();await ui.send();assert.equal(count('send'),1);
+    assert.match(node('preflightbody').textContent,/was verified/);
+    node('afx3control').value='REVERB_MIX';node('afx3control').onchange();
+    assert.equal(node('afx3value').value,15);assert.equal(node('afx3value').max,'50');
+    node('afx3value').value='0';await ui.prepare();
+    const zero=calls.filter(c=>c.path==='prepare').at(-1).body.actions[0];
+    assert.equal(zero.param,'REVERB_MIX');assert.equal(zero.value,0);
   }else if(scenario==='delay'){
     await ui.poll(III);
     assert.equal(node('afx3control').value,'DELAY_TIME');

@@ -19,6 +19,7 @@ from .phaser_writer import PhaserEdit, PhaserWriter, PhaserReadbackError
 from .drive_writer import DriveEdit, DriveWriter, DriveReadbackError
 from .chorus_writer import ChorusEdit, ChorusWriter, ChorusReadbackError
 from .delay_writer import DelayEdit, DelayWriter, DelayReadbackError
+from .reverb_writer import ReverbEdit, ReverbWriter, ReverbReadbackError
 
 
 def enabled():
@@ -32,7 +33,8 @@ def _selections():
         ('TONECOMMAND_AXEFX3_REVIEWED_PHASER_3302', PhaserWriter),
         ('TONECOMMAND_AXEFX3_REVIEWED_DRIVE_3302', DriveWriter),
         ('TONECOMMAND_AXEFX3_REVIEWED_CHORUS_3302', ChorusWriter),
-        ('TONECOMMAND_AXEFX3_REVIEWED_DELAY_3302', DelayWriter))
+        ('TONECOMMAND_AXEFX3_REVIEWED_DELAY_3302', DelayWriter),
+        ('TONECOMMAND_AXEFX3_REVIEWED_REVERB_3302', ReverbWriter))
         if os.environ.get(flag) == '1']
 
 
@@ -65,6 +67,12 @@ def _delay_metadata():
         dict(param='DELAY_TIME', label='Time (ms)', minimum=1., maximum=2000., step=1.),
         dict(param='DELAY_FEED', label='Feedback (%)', minimum=0., maximum=35., step=.1),
         dict(param='DELAY_MIX', label='Mix (%)', minimum=0., maximum=50., step=.1)])
+
+
+def _reverb_metadata():
+    return dict(block='reverb', label='Reverb 1/channel A', controls=[
+        dict(param='REVERB_TIME', label='Time (s)', minimum=.1, maximum=10., step=.1),
+        dict(param='REVERB_MIX', label='Mix (%)', minimum=0., maximum=50., step=.1)])
 
 
 def connect(chassis):
@@ -125,7 +133,7 @@ def register(app, host):
             return refused('This connection has no explicitly enabled reviewed writer')
         try:
             return getattr(flow, method)(**payload)
-        except (AmpReadbackError, PhaserReadbackError, DriveReadbackError, ChorusReadbackError, DelayReadbackError) as exc:
+        except (AmpReadbackError, PhaserReadbackError, DriveReadbackError, ChorusReadbackError, DelayReadbackError, ReverbReadbackError) as exc:
             return refused('A write may have happened. Keep external audio muted; no retry or Undo. '+str(exc), uncertain=True)
         except ReadOnly as exc:
             return refused(exc)
@@ -149,6 +157,31 @@ def register(app, host):
                 preset, scene, blocks = dev.current_preset(), dev.current_scene(), dev.status_dump()
                 if not preset or not scene or blocks is None:
                     raise ReadOnly('Current target is unreadable')
+                if type(dev) is ReverbWriter:
+                    reverbs = [b for b in blocks if b.effect_id == 66]
+                    words = dev.bulk_read(66) if len(reverbs) == 1 else None
+                    if (len(reverbs) != 1 or reverbs[0].channel != 0
+                            or reverbs[0].channels_supported != 4 or not reverbs[0].bypassed
+                            or words is None or len(words) != 284 or words[0] != 0):
+                        raise ReadOnly('Existing bypassed Room: Small Room Reverb 1/channel A required')
+                    metadata = _reverb_metadata()
+                    values = {}
+                    for item, control in zip(metadata['controls'], ('time','mix')):
+                        edit = ReverbEdit(preset[0], control, item['minimum'])
+                        shown = dev._display(edit)
+                        low, high = (.1,100) if control=='time' else (0,100)
+                        if (not 0 <= words[edit.pid] <= 65534 or type(shown) not in (int,float)
+                                or not low <= shown <= high
+                                or abs(edit.from_word(words[edit.pid])-shown) > edit.tolerance):
+                            raise ReadOnly('Independent Reverb display and block disagree')
+                        values[item['param']] = shown
+                    if (dev.current_preset() != preset or dev.current_scene() != scene
+                            or dev.status_dump() != blocks or dev.bulk_read(66) != words):
+                        raise ReadOnly('Reverb availability changed during inspection')
+                    dev._identity()
+                    return dict(configured=True, available=not host._gig_mode['on'],
+                        preset=preset[0], scene=scene, values=values, **metadata,
+                        gig_locked=host._gig_mode['on'], stored=False, leaves_bypassed=True)
                 if type(dev) is DelayWriter:
                     delays = [b for b in blocks if b.effect_id == 70]
                     words = dev.bulk_read(70) if len(delays) == 1 else None
@@ -259,7 +292,8 @@ def register(app, host):
                 return dict(configured=True, available=not host._gig_mode['on'],
                     preset=preset[0], scene=scene, values=values, gig_locked=host._gig_mode['on'], stored=False)
             except (ReadOnly, ValueError, OSError) as exc:
-                metadata = (_delay_metadata() if type(dev) is DelayWriter else
+                metadata = (_reverb_metadata() if type(dev) is ReverbWriter else
+                    _delay_metadata() if type(dev) is DelayWriter else
                     _chorus_metadata() if type(dev) is ChorusWriter else
                     _drive_metadata() if type(dev) is DriveWriter else
                     _phaser_metadata() if type(dev) is PhaserWriter else {})
@@ -276,7 +310,7 @@ def register(app, host):
         if isinstance(result, JSONResponse):
             return result
         result['afx3_edit'] = True
-        block = {'phaser':'Phaser', 'drive':'Drive', 'fuzz':'Drive', 'chorus':'Chorus', 'delay':'Delay'}.get(
+        block = {'phaser':'Phaser', 'drive':'Drive', 'fuzz':'Drive', 'chorus':'Chorus', 'delay':'Delay', 'reverb':'Reverb'}.get(
             (result['actions'][0]['block'] or '').lower(), 'Amp')
         result['summary'] = f'One reviewed {block} 1/A edit. Other scenes sharing A may change. No Store or automatic Undo.'
         result['device'] = dict(preset=dict(number=result['expected_preset'], name=''),
