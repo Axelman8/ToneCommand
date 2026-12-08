@@ -1,5 +1,16 @@
 # Architecture
 
+## Explicit existing ten-band Graphic EQ component
+
+`devices/axefx3/geq_writer.py` is an unregistered exact-identity bounded writer
+for existing bypassed 10 Band Variable Q Graphic EQ 1/A gains. Numeric
+parameters0..9 use signed dB, a -12..12 dB bulk law and true-zero normalized0.5
+setters. Independent native scalar displays are unitless two-decimal numbers;
+the fixed measured model supplies the dB domain. Model display parameter15
+is refused. Complete observed preservation and expiring one-use review remain
+mandatory. No route or generic executor is added. `server.py` remains unchanged
+at 9,404 source lines.
+
 ## Explicit existing Compressor component
 
 The optional Compressor caller joins the existing typed review handler table
