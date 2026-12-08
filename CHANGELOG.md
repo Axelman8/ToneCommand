@@ -5,6 +5,8 @@ Notable changes to ToneCommand. Dates are UTC.
 ## Unreleased
 
 ### Added
+- Add a separate, provenance-pinned 33.02 Drive/Compressor/GEQ name catalog,
+  preserving historical beta labels. This adds metadata, not selector writes.
 - Add provenance-labelled model names for Drive, Compressor and Graphic EQ.
   This read-only component does not enable selectors, parameters, a planner,
   firmware compatibility or any hardware capabilities.
