@@ -9,9 +9,9 @@ integration fork is not identical to upstream main. A local implementation,
 available metadata, an isolated measured writer, an AI/GUI feature and a merged
 upstream feature are five different states. None implies the others.
 
-## First autonomous work block
+## Initial delivery batch
 
-The owner provided six hours, a muted MK2 and test preset 329. Preserve reference
+Hardware acceptance uses a muted MK2 and test preset 329. Preserve reference
 presets 326/328. No NAM, IR-memory, global settings or firmware operations.
 
 1. Publish this source-backed work order and acceptance criteria.
@@ -23,8 +23,8 @@ presets 326/328. No NAM, IR-memory, global settings or firmware operations.
    restore the test preset and release MIDI. If a hardware prerequisite is not
    established, report it and keep working on independent offline items.
 
-The six-hour block is a starting batch, not a claim that every Fractal parameter
-can be implemented and independently qualified in six hours.
+This is a starting batch, not a claim that every Fractal parameter has been
+implemented and independently qualified.
 
 The [dated delivery snapshot](AFX3-NON-NAM-PROGRESS-20261208.md) records the
 subsequent focused effect, scene and manual-UI contributions. Component proof,

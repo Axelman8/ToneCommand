@@ -30,6 +30,12 @@ with explicit restoration. Scene recalls and diagnostic reads are separate
 operations, not included in this count. The latest caller's full local suite
 passed5,412 tests with18 skipped; exact per-contribution counts are in each PR.
 
+A subsequent [completion-strip follow-up23](https://github.com/Axelman8/ToneCommand/pull/23)
+adds two separately counted native browser SETs and a verified no-write request.
+It replaces the stale proposal-ready footer after SEND, without new write
+authority. Including this UX acceptance brings the recorded SET count to222;
+the24-control scalar surface itself is unchanged.
+
 These are24 scalar controls, not every Fractal parameter. Every admitted
 component SET had settled independent scalar display plus complete observed
 state preservation. Explicit zero setters are distinct: signed Delay Feedback
@@ -96,6 +102,12 @@ PR. CI was not weakened. Remote macOS jobs repeatedly cancelled before any
 step; successful Windows/Linux jobs are not equivalent to a green aggregate.
 Exact-head remote CI and maintainer acceptance remain separate completion
 conditions. No physical MK1 qualification is implied by these MK2 results.
+
+One Windows shard on the original PR22 run also hit a15-second Node subprocess
+timeout in the unchanged device-selector rendering test, rather than a failed
+rendering assertion. The failed log is retained and a bounded failed-jobs rerun
+was requested. This is not a reason to skip tests, relax device guards or claim
+that the aggregate passed; its exact rerun result must be checked separately.
 
 ## Next delivery order
 
