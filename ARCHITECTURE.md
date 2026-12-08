@@ -259,3 +259,13 @@ Break these and the program is a different, worse program.
 by the app. It validates a host-qualified scalar surface and all eight original
 scene maps without importing a device or executor. Its review-only result does
 not contain generic actions or grant firmware, model or write permissions.
+
+## Explicit existing Chorus component
+
+`devices/axefx3/chorus_writer.py` is an unregistered exact-identity acceptance
+component for existing bypassed Analog Stereo Chorus 1/A Depth and Mix. It
+reuses the established observed-state transport/settling infrastructure, not
+an FM9 parameter map. Explicit zero and positive setters have separate literal
+forms; complete opaque preservation and independent display agreement are
+required. No HTTP route or generic executor is added. `server.py` remains
+unchanged at 9,404 source lines.

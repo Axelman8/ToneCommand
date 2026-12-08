@@ -4,6 +4,12 @@ Notable changes to ToneCommand. Dates are UTC.
 
 ## Unreleased
 
+### Axe-Fx III existing Chorus scalar component
+- Add an explicit measured-identity Analog Stereo Chorus 1/A Depth and Mix
+  writer, with percent units, real zero setters, retained bypass and complete
+  observed-state preservation. No Rate, Tempo, Level, model, route, controller,
+  general AI/GUI capability or Store change.
+
 ### Axe-Fx III reviewed Drive UI
 - Connect the separately qualified 33.02 bypassed T808 Mod Drive 1/A controls
   to the existing manual REVIEW/CONFIRM/SEND stages through an explicit opt-in.
