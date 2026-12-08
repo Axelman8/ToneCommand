@@ -4,6 +4,13 @@ Notable changes to ToneCommand. Dates are UTC.
 
 ## Unreleased
 
+### Axe-Fx III reviewed Delay UI
+- Connect the separately qualified 33.02 bypassed Digital Mono Delay 1/A
+  Time, Feedback and Mix component to the existing manual review stages.
+  Show integer milliseconds and separate bounded percent ranges. Keep
+  verified Tempo NONE, true signed-zero handling and retained bypass explicit.
+  No default AI, model, tempo, level, insertion, controller or Store change.
+
 ### Axe-Fx III existing Delay scalar component
 - Add a separately reviewed Digital Mono Delay 1/A component for Time,
   Feedback and Mix on the measured 33.02 MK2 identity. Require existing

@@ -285,3 +285,10 @@ preservation. Model display GET is deliberately absent from the final output
 boundary after a native preservation failure. No implicit Tempo NONE setter,
 new HTTP route or generic executor is introduced. `server.py` remains unchanged
 at 9,404 source lines.
+
+The optional Delay caller uses the same typed reviewed-edit table and existing
+authenticated routes. Its six-way exclusive writer selection never combines
+capabilities. Metadata independently checks the three scalar displays against
+their distinct bulk laws and requires existing Tempo NONE. The shared UI shows
+integer milliseconds and separate percent ranges, not Amp or generic knob
+units. No HTTP route or `server.py` implementation is added.

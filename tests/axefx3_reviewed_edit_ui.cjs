@@ -19,7 +19,13 @@ const context={console,structuredClone,JSON,Promise,Error,Number,String,document
     const path=url.split('/').pop(),body=options.body?JSON.parse(options.body):null;
     calls.push({path,body});
     if(hold?.path===path){const current=hold;hold=null;await current.promise;}
-    if(path==='state')return {ok:true,json:async()=>scenario==='chorus'
+    if(path==='state')return {ok:true,json:async()=>scenario==='delay'
+      ?{configured:true,available:true,preset:321,scene:1,block:'delay',label:'Delay 1/channel A',
+        values:{DELAY_TIME:320,DELAY_FEED:0,DELAY_MIX:15},controls:[
+          {param:'DELAY_TIME',label:'Time (ms)',minimum:1,maximum:2000,step:1},
+          {param:'DELAY_FEED',label:'Feedback (%)',minimum:0,maximum:35,step:.1},
+          {param:'DELAY_MIX',label:'Mix (%)',minimum:0,maximum:50,step:.1}]}
+      :scenario==='chorus'
       ?{configured:true,available:true,preset:321,scene:1,block:'chorus',label:'Chorus 1/channel A',
         values:{CHORUS_DEPTH:35,CHORUS_MIX:20},controls:[
           {param:'CHORUS_DEPTH',label:'Depth (%)',minimum:0,maximum:100,step:.1},
@@ -115,6 +121,31 @@ async function armed(){await reviewed();node('ack').checked=true;node('afx3muted
     assert.match(ui.readonlyNote(),/Phaser/);
     node('ack').checked=true;node('afx3muted').checked=true;await ui.arm();
     await ui.send();assert.equal(count('send'),1);
+  }else if(scenario==='delay'){
+    await ui.poll(III);
+    assert.equal(node('afx3control').value,'DELAY_TIME');
+    assert.deepEqual(node('afx3control').children.map(c=>c.value),['DELAY_TIME','DELAY_FEED','DELAY_MIX']);
+    assert.equal(node('afx3value').value,320);assert.equal(node('afx3value').min,'1');
+    assert.equal(node('afx3value').max,'2000');assert.equal(node('afx3value').step,'1');
+    node('afx3value').value='';node('afx3value').oninput();await ui.prepare();
+    assert.equal(count('prepare'),0,'Blank is not a request for zero');
+    node('afx3value').value='450';await ui.prepare();
+    const action=calls.find(c=>c.path==='prepare').body.actions[0];
+    assert.equal(action.block,'delay');assert.equal(action.param,'DELAY_TIME');assert.equal(action.value,450);
+    await ui.review();ui.renderConfirm();
+    assert.match(node('afx3editheading').textContent,/Delay/);
+    assert.match(node('afx3editdescription').textContent,/stays bypassed/);
+    assert.match(node('cfacts').children[1].children[1].textContent,/Delay/);
+    assert.match(ui.readonlyNote(),/bypassed Digital Mono/);
+    node('ack').checked=true;node('afx3muted').checked=true;
+    await ui.arm();await ui.send();assert.equal(count('send'),1);
+    node('afx3control').value='DELAY_FEED';node('afx3control').onchange();
+    assert.equal(node('afx3value').value,0);assert.equal(node('afx3value').max,'35');
+    node('afx3value').value='0';await ui.prepare();
+    const zero=calls.filter(c=>c.path==='prepare').at(-1).body.actions[0];
+    assert.equal(zero.param,'DELAY_FEED');assert.equal(zero.value,0);
+    node('afx3control').value='DELAY_MIX';node('afx3control').onchange();
+    assert.equal(node('afx3value').value,15);assert.equal(node('afx3value').max,'50');
   }else if(scenario==='chorus'){
     await ui.poll(III);
     assert.equal(node('afx3control').value,'CHORUS_DEPTH');

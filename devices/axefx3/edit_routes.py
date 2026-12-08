@@ -18,6 +18,7 @@ from .edit_workflow import EditWorkflow
 from .phaser_writer import PhaserEdit, PhaserWriter, PhaserReadbackError
 from .drive_writer import DriveEdit, DriveWriter, DriveReadbackError
 from .chorus_writer import ChorusEdit, ChorusWriter, ChorusReadbackError
+from .delay_writer import DelayEdit, DelayWriter, DelayReadbackError
 
 
 def enabled():
@@ -30,7 +31,8 @@ def _selections():
         ('TONECOMMAND_AXEFX3_REVIEWED_AMP_BETA5', Beta5AmpWriter),
         ('TONECOMMAND_AXEFX3_REVIEWED_PHASER_3302', PhaserWriter),
         ('TONECOMMAND_AXEFX3_REVIEWED_DRIVE_3302', DriveWriter),
-        ('TONECOMMAND_AXEFX3_REVIEWED_CHORUS_3302', ChorusWriter))
+        ('TONECOMMAND_AXEFX3_REVIEWED_CHORUS_3302', ChorusWriter),
+        ('TONECOMMAND_AXEFX3_REVIEWED_DELAY_3302', DelayWriter))
         if os.environ.get(flag) == '1']
 
 
@@ -56,6 +58,13 @@ def _chorus_metadata():
     return dict(block='chorus', label='Chorus 1/channel A', controls=[
         dict(param='CHORUS_DEPTH', label='Depth (%)', minimum=0., maximum=100., step=.1),
         dict(param='CHORUS_MIX', label='Mix (%)', minimum=0., maximum=50., step=.1)])
+
+
+def _delay_metadata():
+    return dict(block='delay', label='Delay 1/channel A', controls=[
+        dict(param='DELAY_TIME', label='Time (ms)', minimum=1., maximum=2000., step=1.),
+        dict(param='DELAY_FEED', label='Feedback (%)', minimum=0., maximum=35., step=.1),
+        dict(param='DELAY_MIX', label='Mix (%)', minimum=0., maximum=50., step=.1)])
 
 
 def connect(chassis):
@@ -116,7 +125,7 @@ def register(app, host):
             return refused('This connection has no explicitly enabled reviewed writer')
         try:
             return getattr(flow, method)(**payload)
-        except (AmpReadbackError, PhaserReadbackError, DriveReadbackError, ChorusReadbackError) as exc:
+        except (AmpReadbackError, PhaserReadbackError, DriveReadbackError, ChorusReadbackError, DelayReadbackError) as exc:
             return refused('A write may have happened. Keep external audio muted; no retry or Undo. '+str(exc), uncertain=True)
         except ReadOnly as exc:
             return refused(exc)
@@ -140,6 +149,33 @@ def register(app, host):
                 preset, scene, blocks = dev.current_preset(), dev.current_scene(), dev.status_dump()
                 if not preset or not scene or blocks is None:
                     raise ReadOnly('Current target is unreadable')
+                if type(dev) is DelayWriter:
+                    delays = [b for b in blocks if b.effect_id == 70]
+                    words = dev.bulk_read(70) if len(delays) == 1 else None
+                    if (len(delays) != 1 or delays[0].channel != 0
+                            or delays[0].channels_supported != 4 or not delays[0].bypassed
+                            or words is None or len(words) != 356 or words[0:2] != [0,0]):
+                        raise ReadOnly('Existing bypassed Digital Mono Delay 1/channel A required')
+                    if words[9] != 0 or dev._text(9) != 'NONE':
+                        raise ReadOnly('Existing independently verified Tempo NONE required')
+                    metadata = _delay_metadata()
+                    values = {}
+                    for item, control in zip(metadata['controls'], ('time','feedback','mix')):
+                        edit = DelayEdit(preset[0], control, item['minimum'])
+                        shown = dev._display(edit)
+                        low, high = (1,16000) if control=='time' else (-100,100) if control=='feedback' else (0,100)
+                        if (not 0 <= words[edit.pid] <= 65534 or type(shown) not in (int,float)
+                                or not low <= shown <= high
+                                or abs(edit.from_word(words[edit.pid])-shown) > edit.tolerance):
+                            raise ReadOnly('Independent Delay display and block disagree')
+                        values[item['param']] = shown
+                    if (dev.current_preset() != preset or dev.current_scene() != scene
+                            or dev.status_dump() != blocks or dev.bulk_read(70) != words):
+                        raise ReadOnly('Delay availability changed during inspection')
+                    dev._identity()
+                    return dict(configured=True, available=not host._gig_mode['on'],
+                        preset=preset[0], scene=scene, values=values, **metadata,
+                        gig_locked=host._gig_mode['on'], stored=False, leaves_bypassed=True)
                 if type(dev) is ChorusWriter:
                     choruses = [b for b in blocks if b.effect_id == 78]
                     words = dev.bulk_read(78) if len(choruses) == 1 else None
@@ -223,7 +259,8 @@ def register(app, host):
                 return dict(configured=True, available=not host._gig_mode['on'],
                     preset=preset[0], scene=scene, values=values, gig_locked=host._gig_mode['on'], stored=False)
             except (ReadOnly, ValueError, OSError) as exc:
-                metadata = (_chorus_metadata() if type(dev) is ChorusWriter else
+                metadata = (_delay_metadata() if type(dev) is DelayWriter else
+                    _chorus_metadata() if type(dev) is ChorusWriter else
                     _drive_metadata() if type(dev) is DriveWriter else
                     _phaser_metadata() if type(dev) is PhaserWriter else {})
                 return dict(configured=True, available=False, reason=str(exc), **metadata)
@@ -239,7 +276,7 @@ def register(app, host):
         if isinstance(result, JSONResponse):
             return result
         result['afx3_edit'] = True
-        block = {'phaser':'Phaser', 'drive':'Drive', 'fuzz':'Drive', 'chorus':'Chorus'}.get(
+        block = {'phaser':'Phaser', 'drive':'Drive', 'fuzz':'Drive', 'chorus':'Chorus', 'delay':'Delay'}.get(
             (result['actions'][0]['block'] or '').lower(), 'Amp')
         result['summary'] = f'One reviewed {block} 1/A edit. Other scenes sharing A may change. No Store or automatic Undo.'
         result['device'] = dict(preset=dict(number=result['expected_preset'], name=''),
