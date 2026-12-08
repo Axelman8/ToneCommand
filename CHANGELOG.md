@@ -4,6 +4,11 @@ Notable changes to ToneCommand. Dates are UTC.
 
 ## Unreleased
 
+### Axe-Fx III delivery planning
+- Document the ordered non-NAM delivery backlog, evidence levels and small-PR
+  acceptance criteria. Separate existing metadata, measured components, AI/GUI
+  availability and upstream integration. No device capabilities change.
+
 ### Site
 - The /admin/metrics traffic page is current again. Its nightly numbers
   now land on a separate `metrics` branch (main requires the tests check,
