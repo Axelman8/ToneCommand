@@ -4,6 +4,12 @@ Notable changes to ToneCommand. Dates are UTC.
 
 ## Unreleased
 
+### Axe-Fx III acceptance components
+- Qualify an explicit scene-only survey for the measured 33.02 MK2 identity.
+  It reads all eight original channel/bypass maps, preserves every observed
+  parameter and returns to the original scene. It does not expose inherited
+  Amp editing, assignment writes, Store or ordinary application capabilities.
+
 ### Site
 - The /admin/metrics traffic page is current again. Its nightly numbers
   now land on a separate `metrics` branch (main requires the tests check,

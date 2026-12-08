@@ -259,3 +259,11 @@ Break these and the program is a different, worse program.
 by the app. It validates a host-qualified scalar surface and all eight original
 scene maps without importing a device or executor. Its review-only result does
 not contain generic actions or grant firmware, model or write permissions.
+
+## Explicit 33.02 original-scene observation
+
+`devices/axefx3/release3302_scene_survey.py` qualifies one exact observed MK2
+identity for the existing bounded scene survey. Its connection refuses the
+base class's scalar permit and editing surface; scene recalls remain typed,
+one-use mutations with full preservation and uncertainty latching. It is not
+application-registered and adds no HTTP route. `server.py` remains 9,404 lines.
