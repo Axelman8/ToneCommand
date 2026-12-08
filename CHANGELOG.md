@@ -4,6 +4,12 @@ Notable changes to ToneCommand. Dates are UTC.
 
 ## Unreleased
 
+### Axe-Fx III existing ten-band Graphic EQ scalar component
+- Add a separately reviewed existing bypassed 10 Band Variable Q Graphic EQ
+  1/A component for the measured 33.02 MK2 identity. Edit ten signed band gains
+  with distinct true-zero setters and full unrequested-state preservation.
+  No model, Q, Level, bypass, insertion, general AI/GUI or Store change.
+
 ### Axe-Fx III reviewed Compressor UI
 - Connect the separately qualified 33.02 bypassed Modern VCA Compressor 1/A
   Threshold/Mix component to the existing manual review stages. Show signed
