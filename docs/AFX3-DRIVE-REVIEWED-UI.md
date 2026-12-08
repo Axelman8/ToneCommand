@@ -53,6 +53,25 @@ actual-browser/native SEND checkpoint records the caller's exact source,
 consent/button sequence, independent editor comparisons and original-state
 restoration. Do not infer it from mocks or the component alone.
 
+## Independent native UI acceptance
+
+8 December: actual Chrome, authenticated local HTTP, shared TC page and native
+Fractal on clean runtime source `94e1eaf75ab3b49aa721427bac9b4517aab4dad4`.
+No HTTP mocks or provider calls were used. A deliberately empty numeric field
+produced no preparation POST and no zero request. Three full UI workflows set
+Drive 3.3, Tone 6.3 and Mix 75%; three further full workflows explicitly restored
+0/5/100%. Every workflow required REVIEW, target/mute confirmations, arming and
+the SEND button. No Store option or browser-script error appeared.
+
+All six SETs passed native independent display and whole observed-state checks.
+A separate complete GET comparison changed only Drive A words 1/2/4, then
+matched the entire original saved329 observation exactly after restoration:
+`ab0ff16c6c6cb70282d321c7e9a75cd4c89ccd7a16ae9727b81af7dbf4210e6e`.
+Ordinary Axe-Edit 1.15.04 semantic UIA independently matched changed/restored
+Drive/Tone/Mix, retained model, bypass, Level and Balance. No foreground desktop
+screenshot is claimed. Editors and test servers closed normally between MIDI
+ownership transfers. Nothing was stored and 326/328 were not used.
+
 Server.py remains unchanged at 9,404 source lines. No model selection, Level,
 scene/channel/bypass map, routing, NAM/IR memory, global setting or Store operation
 is enabled. Physical MK1 and other identities/models/instances/channels remain
