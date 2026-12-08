@@ -4,6 +4,12 @@ Notable changes to ToneCommand. Dates are UTC.
 
 ## Unreleased
 
+### Axe-Fx III existing Drive scalar component
+- Add an explicitly constructed 33.02 MK2 bypassed T808 Mod Drive 1/A component
+  for Drive, Tone and Mix, including independently checked zero setters. Fresh
+  one-use review and whole observed-state preservation are required. No model,
+  level, bypass, insertion, general AI/GUI capability or Store is enabled.
+
 ### Axe-Fx III reviewed Phaser UI
 - Connect the separately qualified 33.02 Phaser 1/A Depth/Mix writer to the
   existing manual REVIEW/CONFIRM/SEND stages through an explicit process opt-in.
