@@ -1,6 +1,6 @@
 """Unregistered preparation for an app REVIEW/CONFIRM/SEND bridge.
 
-Explicitly injected Name, Amp, Phaser, Drive, Chorus, Delay, Reverb OR Compressor writer, one action, one existing
+Explicitly injected Name, Amp, Phaser, Drive, Chorus, Delay, Reverb, Compressor OR GEQ writer, one action, one existing
 connection. Never opens ports, combines writers, enables capabilities,
 registers routes, calls an AI or invokes the generic FM9 executor.
 """
@@ -21,10 +21,11 @@ from .chorus_writer import ChorusEdit, ChorusWriter
 from .delay_writer import DelayEdit, DelayWriter
 from .reverb_writer import ReverbEdit, ReverbWriter
 from .compressor_writer import CompressorEdit, CompressorWriter
+from .geq_writer import GEQEdit, GEQWriter
 
 
 def _expires(review):
-    return review.expires if type(review.edit) in (PhaserEdit, DriveEdit, ChorusEdit, DelayEdit, ReverbEdit, CompressorEdit) else review._expires
+    return review.expires if type(review.edit) in (PhaserEdit, DriveEdit, ChorusEdit, DelayEdit, ReverbEdit, CompressorEdit, GEQEdit) else review._expires
 
 
 HANDLERS = {
@@ -36,6 +37,7 @@ HANDLERS = {
     DelayEdit: ((DelayWriter,), 'review_delay', 'apply_delay'),
     ReverbEdit: ((ReverbWriter,), 'review_reverb', 'apply_reverb'),
     CompressorEdit: ((CompressorWriter,), 'review_compressor', 'apply_compressor'),
+    GEQEdit: ((GEQWriter,), 'review_geq', 'apply_geq'),
 }
 WRITERS = tuple(writer for accepted, _, _ in HANDLERS.values() for writer in accepted)
 
@@ -66,11 +68,14 @@ def proposal(actions, preset):
     allowed = {'kind', 'block', 'instance', 'reason', 'type_name'}
     if kind == 'set_param':
         allowed = {'kind', 'block', 'instance', 'reason', 'param', 'value'}
-        if type(action['block']) is not str or action['block'].lower() not in ('amp', 'distort', 'phaser', 'drive', 'fuzz', 'chorus', 'delay', 'reverb', 'compressor'):
-            raise ValueError('Only measured Amp, Phaser, Drive, Chorus, Delay, Reverb or Compressor 1/A is supported')
+        if type(action['block']) is not str or action['block'].lower() not in ('amp', 'distort', 'phaser', 'drive', 'fuzz', 'chorus', 'delay', 'reverb', 'compressor', 'geq'):
+            raise ValueError('Only measured Amp, Phaser, Drive, Chorus, Delay, Reverb, Compressor or GEQ 1/A is supported')
         if type(action['param']) is not str:
             raise ValueError('Parameter must be an explicit supported identifier')
-        if action['block'].lower() == 'compressor':
+        if action['block'].lower() == 'geq':
+            control = {f'GEQ_GAIN{i+1}':f'band{i+1}' for i in range(10)}.get(action['param'])
+            edit = GEQEdit(preset, control, action['value'])
+        elif action['block'].lower() == 'compressor':
             control = {'COMP_THRESH':'threshold', 'COMP_MIX':'mix'}.get(action['param'])
             edit = CompressorEdit(preset, control, action['value'])
         elif action['block'].lower() == 'reverb':

@@ -8,7 +8,8 @@ window.AFX3ReviewedEdit = (() => {
   let controlSchema='';
   const ampControls=[{param:'DISTORT_DRIVE',label:'Gain',minimum:.1,maximum:8,step:.1},
     {param:'DISTORT_MID',label:'Mid',minimum:.1,maximum:8,step:.1}];
-  const blockLabel=()=>currentPlan?.change?.block==='Compressor 1'||metadata?.block==='compressor'
+  const blockLabel=()=>currentPlan?.change?.block==='Graphic EQ 1'||metadata?.block==='geq'
+    ?'Graphic EQ 1/channel A':currentPlan?.change?.block==='Compressor 1'||metadata?.block==='compressor'
     ?'Compressor 1/channel A':currentPlan?.change?.block==='Reverb 1'||metadata?.block==='reverb'
     ?'Reverb 1/channel A':currentPlan?.change?.block==='Delay 1'||metadata?.block==='delay'
     ?'Delay 1/channel A':currentPlan?.change?.block==='Chorus 1'||metadata?.block==='chorus'
@@ -19,17 +20,22 @@ window.AFX3ReviewedEdit = (() => {
     const item=(metadata?.controls??ampControls).find(c=>c.param===node('afx3control').value);
     if(!item)return;
     for(const [key,value] of [['min',item.minimum],['max',item.maximum],['step',item.step]])node('afx3value')[key]=String(value);
-    node('afx3valuelabel').textContent=['phaser','drive','chorus','delay','reverb','compressor'].includes(metadata?.block)
+    node('afx3valuelabel').textContent=['phaser','drive','chorus','delay','reverb','compressor','geq'].includes(metadata?.block)
       ?tcText("Value ({{minimum}}-{{maximum}})",{minimum:item.minimum,maximum:item.maximum})
       :tcText("Value (0.1-8.0; at most one unit from the current value)");
   }
   function installControls(){
+    const geqLabels={GEQ_GAIN1:tcText("31 Hz gain (dB)"),GEQ_GAIN2:tcText("63 Hz gain (dB)"),
+      GEQ_GAIN3:tcText("125 Hz gain (dB)"),GEQ_GAIN4:tcText("250 Hz gain (dB)"),
+      GEQ_GAIN5:tcText("500 Hz gain (dB)"),GEQ_GAIN6:tcText("1 kHz gain (dB)"),
+      GEQ_GAIN7:tcText("2 kHz gain (dB)"),GEQ_GAIN8:tcText("4 kHz gain (dB)"),
+      GEQ_GAIN9:tcText("8 kHz gain (dB)"),GEQ_GAIN10:tcText("16 kHz gain (dB)")};
     const items=metadata?.controls??ampControls,key=JSON.stringify(items);
     if(key!==controlSchema){
       const current=node('afx3control').value;
       node('afx3control').replaceChildren(...items.map(item=>{
         const option=document.createElement('option');option.value=item.param;
-        option.textContent=item.param==='PHASER_DEPTH'?tcText("Depth")
+        option.textContent=geqLabels[item.param]??(item.param==='PHASER_DEPTH'?tcText("Depth")
           :item.param==='CHORUS_DEPTH'?tcText("Depth (%)")
           :item.param==='DELAY_TIME'?tcText("Time (ms)")
           :item.param==='REVERB_TIME'?tcText("Time (s)")
@@ -37,12 +43,15 @@ window.AFX3ReviewedEdit = (() => {
           :item.param==='DELAY_FEED'?tcText("Feedback (%)")
           :['PHASER_MIX','FUZZ_MIX','CHORUS_MIX','DELAY_MIX','REVERB_MIX','COMP_MIX'].includes(item.param)?tcText("Mix (%)")
           :item.param==='FUZZ_DRIVE'?tcText("Drive")
-          :item.param==='FUZZ_TONE'?tcText("Tone"):tcText(item.label);return option;
+          :item.param==='FUZZ_TONE'?tcText("Tone"):tcText(item.label));return option;
       }));
       node('afx3control').value=items.some(item=>item.param===current)?current:items[0].param;
       controlSchema=key;dirty=false;
     }
-    if(metadata?.block==='compressor'){
+    if(metadata?.block==='geq'){
+      node('afx3editheading').textContent=tcText("Experimental reviewed Graphic EQ edit");
+      node('afx3editdescription').textContent=tcText("One existing bypassed 10 Band Variable Q Graphic EQ 1/channel A band gain. The effect stays bypassed. Shared scenes may change. No Store or automatic Undo.");
+    }else if(metadata?.block==='compressor'){
       node('afx3editheading').textContent=tcText("Experimental reviewed Compressor edit");
       node('afx3editdescription').textContent=tcText("One existing bypassed Modern VCA Compressor 1/channel A Threshold or Mix setting with automatic modes OFF. The effect stays bypassed. Shared scenes may change. No Store or automatic Undo.");
     }else if(metadata?.block==='reverb'){
@@ -257,7 +266,9 @@ window.AFX3ReviewedEdit = (() => {
         :tcText("Transmission was not verified. Keep external audio muted and inspect the device before continuing.");
     node('reversebody').textContent=tcText("Edit buffer only; nothing is permanently stored. No automatic Undo.");
   }
-  const readonlyNote=()=>metadata?.block==='compressor'
+  const readonlyNote=()=>metadata?.block==='geq'
+    ?tcText("General controls remain read-only. This opt-in proposal edits only bypassed 10 Band Variable Q Graphic EQ 1/channel A band gains through REVIEW, CONFIRM and SEND. No Store or automatic Undo.")
+    :metadata?.block==='compressor'
     ?tcText("General controls remain read-only. This opt-in proposal edits only bypassed Modern VCA Compressor 1/channel A Threshold or Mix through REVIEW, CONFIRM and SEND. No Store or automatic Undo.")
     :metadata?.block==='reverb'
     ?tcText("General controls remain read-only. This opt-in proposal edits only bypassed Room: Small Room Reverb 1/channel A Time or Mix through REVIEW, CONFIRM and SEND. No Store or automatic Undo.")

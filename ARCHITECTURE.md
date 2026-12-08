@@ -2,6 +2,13 @@
 
 ## Explicit existing ten-band Graphic EQ component
 
+The optional Graphic EQ caller joins the existing typed review handler table
+and authenticated same-origin routes. Nine exclusive experiment flags select
+one writer, never combined authority. Metadata independently checks ten
+unitless numeric displays against the fixed measured signed-dB bulk domain.
+The shared UI supplies frequency labels and bounded tenths. No HTTP route or
+`server.py` implementation is added.
+
 `devices/axefx3/geq_writer.py` is an unregistered exact-identity bounded writer
 for existing bypassed 10 Band Variable Q Graphic EQ 1/A gains. Numeric
 parameters0..9 use signed dB, a -12..12 dB bulk law and true-zero normalized0.5
