@@ -275,3 +275,13 @@ authenticated same-origin reviewed-edit routes as the existing experiments.
 Only one process opt-in can select a writer; the five flags do not combine
 capabilities. Its metadata and shared JavaScript expose percent Depth/Mix
 without changing the normal planner, generic executor or `server.py`.
+
+## Explicit existing Delay component
+
+`devices/axefx3/delay_writer.py` admits only measured Time/Feedback/Mix scalars
+on one exact identity and existing bypassed Digital Mono Delay 1/A fixture.
+It requires coherent literal scalar/tempo display GETs and complete opaque
+preservation. Model display GET is deliberately absent from the final output
+boundary after a native preservation failure. No implicit Tempo NONE setter,
+new HTTP route or generic executor is introduced. `server.py` remains unchanged
+at 9,404 source lines.
