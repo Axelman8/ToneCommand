@@ -44,7 +44,7 @@ const context={console,structuredClone,JSON,Promise,Error,Number,String,document
       :{configured:true,available:true,preset:321,scene:1,values:{DISTORT_DRIVE:3,DISTORT_MID:5}}};
     if(path==='discard')return {ok:true,json:async()=>({stage:'request'})};
     if(path==='send')return {ok:!sendError,json:async()=>sendError
-      ?{error:'Uncertain: keep external audio muted; no retry'}:{verified:true,sent:true,stored:false}};
+      ?{error:'Uncertain: keep external audio muted; no retry'}:{verified:true,sent:scenario!=='noop',stored:false}};
     const value={...body,stage:{prepare:'plan',review:'review',confirm:'confirm'}[path]};
     if(path==='prepare')Object.assign(value,{token:'token'+(++sequence),plan_digest:'digest',
       device:{preset:{number:321},scene:{number:1}}});
@@ -65,6 +65,22 @@ async function armed(){await reviewed();node('ack').checked=true;node('afx3muted
     await armed();assert.equal(count('send'),0);assert.equal(node('apply').hidden,false);
     await ui.send();assert.equal(count('send'),1);assert.equal(context.currentPlan.afx3_ticket,null);
     assert.equal(node('storeafter').hidden,true);await ui.send();assert.equal(count('send'),1);
+    assert.match(node('preflightbody').textContent,/was verified/);
+    assert.doesNotMatch(node('preflightbody').textContent,/Nothing has been sent/);
+  }else if(scenario==='noop'){
+    await armed();await ui.send();
+    assert.equal(context.planSent,0);assert.equal(context.stageDone.send,true);
+    assert.match(node('preflightbody').textContent,/No parameter write was needed/);
+    assert.match(node('blastbody').textContent,/already matched/);
+    assert.doesNotMatch(node('preflightbody').textContent,/Nothing has been sent/);
+  }else if(scenario==='sending'){
+    await armed();context.stageDone.send=true;
+    const release=suspend('send'),pending=ui.send();await wait();
+    assert.equal(context.stageDone.send,false);
+    assert.match(node('preflightbody').textContent,/checking its readback/);
+    assert.doesNotMatch(node('preflightbody').textContent,/was verified/);
+    release();await pending;
+    assert.match(node('preflightbody').textContent,/was verified/);
   }else if(scenario==='consent'){
     await reviewed();node('ack').checked=true;await ui.arm();assert.equal(count('confirm'),0);
     node('ack').checked=true;node('afx3muted').checked=true;await ui.arm();assert.equal(count('confirm'),1);
@@ -98,6 +114,8 @@ async function armed(){await reviewed();node('ack').checked=true;node('afx3muted
     await armed();sendError=true;await ui.send();await ui.send();
     assert.equal(count('send'),1);assert.equal(context.currentPlan.afx3_ticket,null);
     assert.equal(node('apply').hidden,true);assert.equal(node('storeafter').hidden,true);
+    assert.match(node('preflightbody').textContent,/Transmission was not verified/);
+    assert.doesNotMatch(node('preflightbody').textContent,/Nothing has been sent/);
   }else if(scenario==='dirty-input'){
     await ui.poll(III);node('afx3value').value='3.7';node('afx3value').oninput();
     await ui.poll(III);assert.equal(node('afx3value').value,'3.7');

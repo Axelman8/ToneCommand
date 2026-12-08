@@ -278,6 +278,11 @@ without changing the normal planner, generic executor or `server.py`.
 
 ## Explicit existing Delay component
 
+The shared reviewed-edit sidebar derives transmission messages from the same
+pending, verified and uncertain stage state as the result card. A verified
+matching-value result is distinct from a parameter write. This presentation
+change adds no route or authority; `server.py` remains 9,404 source lines.
+
 `devices/axefx3/delay_writer.py` admits only measured Time/Feedback/Mix scalars
 on one exact identity and existing bypassed Digital Mono Delay 1/A fixture.
 It requires coherent literal scalar/tempo display GETs and complete opaque
