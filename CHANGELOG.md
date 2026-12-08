@@ -4,6 +4,11 @@ Notable changes to ToneCommand. Dates are UTC.
 
 ## Unreleased
 
+### Reviewed edit completion status
+- Keep the reviewed-edit sidebar consistent with pending, verified, already
+  matching and unverified SEND results. Do not retain a misleading pre-send
+  message after a verified edit. No write permission or transport change.
+
 ### Axe-Fx III reviewed Delay UI
 - Connect the separately qualified 33.02 bypassed Digital Mono Delay 1/A
   Time, Feedback and Mix component to the existing manual review stages.

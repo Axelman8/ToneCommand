@@ -167,7 +167,8 @@ window.AFX3ReviewedEdit = (() => {
       const body=payload(true);
       if(!body.target_confirmed||!body.external_audio_muted||ticket()?.stage!=='confirm')throw new Error(tcText("Confirm the target and external audio mute first."));
       currentPlan.afx3_ticket=null;disarmSend();node('apply').disabled=true;
-      planSending=true;setStage('send',true);sendPhase(tcText("Sending one reviewed Axe-Fx III edit"));
+      stageDone.send=false;planSending=true;setStage('send',true);renderRail();
+      sendPhase(tcText("Sending one reviewed Axe-Fx III edit"));
       try{
         const out=await transition('send',body);
         if(!out.verified)throw new Error(tcText("The edit was not verified. Keep audio muted."));
@@ -181,7 +182,7 @@ window.AFX3ReviewedEdit = (() => {
       }finally{
         planSending=false;node('sendfoot').hidden=false;node('storeafter').hidden=true;
         node('auditionbtn').textContent=tcText("Back to live context");
-        node('apply').disabled=true;clearConsent();
+        node('apply').disabled=true;clearConsent();renderRail();
       }
     });
   }
@@ -233,8 +234,17 @@ window.AFX3ReviewedEdit = (() => {
     const show=!!currentPlan&&stage!=='request';
     for(const id of ['blastcard','preflightcard','reversecard'])node(id).hidden=!show;
     node('targetbody').textContent=`Axe-Fx III / Preset ${currentPlan?.device?.preset?.number} / Scene ${currentPlan?.device?.scene?.number}`;
-    node('blastbody').textContent=tcText("Other scenes sharing this effect channel may change.");
-    node('preflightbody').textContent=railText(stage==='confirm');
+    const finished=stage==='send'&&stageDone.send===true;
+    node('blastbody').textContent=finished
+      ?planSent>0?tcText("This effect channel was edited. Other scenes sharing it use the changed setting.")
+        :tcText("The setting already matched; no parameter write was needed.")
+      :tcText("Other scenes sharing this effect channel may change.");
+    node('preflightbody').textContent=stage!=='send'?railText(stage==='confirm')
+      :finished?planSent>0
+        ?tcText("The edit was verified in the edit buffer. Nothing was permanently stored.")
+        :tcText("The value already matched. No parameter write was needed; nothing was stored.")
+      :planSending?tcText("Sending this one edit and checking its readback. Keep external audio muted.")
+        :tcText("Transmission was not verified. Keep external audio muted and inspect the device before continuing.");
     node('reversebody').textContent=tcText("Edit buffer only; nothing is permanently stored. No automatic Undo.");
   }
   const readonlyNote=()=>metadata?.block==='delay'
