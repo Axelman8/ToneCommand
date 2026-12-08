@@ -8,7 +8,8 @@ window.AFX3ReviewedEdit = (() => {
   let controlSchema='';
   const ampControls=[{param:'DISTORT_DRIVE',label:'Gain',minimum:.1,maximum:8,step:.1},
     {param:'DISTORT_MID',label:'Mid',minimum:.1,maximum:8,step:.1}];
-  const blockLabel=()=>currentPlan?.change?.block==='Reverb 1'||metadata?.block==='reverb'
+  const blockLabel=()=>currentPlan?.change?.block==='Compressor 1'||metadata?.block==='compressor'
+    ?'Compressor 1/channel A':currentPlan?.change?.block==='Reverb 1'||metadata?.block==='reverb'
     ?'Reverb 1/channel A':currentPlan?.change?.block==='Delay 1'||metadata?.block==='delay'
     ?'Delay 1/channel A':currentPlan?.change?.block==='Chorus 1'||metadata?.block==='chorus'
       ?'Chorus 1/channel A':currentPlan?.change?.block==='Drive 1'||metadata?.block==='drive'
@@ -18,7 +19,7 @@ window.AFX3ReviewedEdit = (() => {
     const item=(metadata?.controls??ampControls).find(c=>c.param===node('afx3control').value);
     if(!item)return;
     for(const [key,value] of [['min',item.minimum],['max',item.maximum],['step',item.step]])node('afx3value')[key]=String(value);
-    node('afx3valuelabel').textContent=['phaser','drive','chorus','delay','reverb'].includes(metadata?.block)
+    node('afx3valuelabel').textContent=['phaser','drive','chorus','delay','reverb','compressor'].includes(metadata?.block)
       ?tcText("Value ({{minimum}}-{{maximum}})",{minimum:item.minimum,maximum:item.maximum})
       :tcText("Value (0.1-8.0; at most one unit from the current value)");
   }
@@ -32,15 +33,19 @@ window.AFX3ReviewedEdit = (() => {
           :item.param==='CHORUS_DEPTH'?tcText("Depth (%)")
           :item.param==='DELAY_TIME'?tcText("Time (ms)")
           :item.param==='REVERB_TIME'?tcText("Time (s)")
+          :item.param==='COMP_THRESH'?tcText("Threshold (dB)")
           :item.param==='DELAY_FEED'?tcText("Feedback (%)")
-          :['PHASER_MIX','FUZZ_MIX','CHORUS_MIX','DELAY_MIX','REVERB_MIX'].includes(item.param)?tcText("Mix (%)")
+          :['PHASER_MIX','FUZZ_MIX','CHORUS_MIX','DELAY_MIX','REVERB_MIX','COMP_MIX'].includes(item.param)?tcText("Mix (%)")
           :item.param==='FUZZ_DRIVE'?tcText("Drive")
           :item.param==='FUZZ_TONE'?tcText("Tone"):tcText(item.label);return option;
       }));
       node('afx3control').value=items.some(item=>item.param===current)?current:items[0].param;
       controlSchema=key;dirty=false;
     }
-    if(metadata?.block==='reverb'){
+    if(metadata?.block==='compressor'){
+      node('afx3editheading').textContent=tcText("Experimental reviewed Compressor edit");
+      node('afx3editdescription').textContent=tcText("One existing bypassed Modern VCA Compressor 1/channel A Threshold or Mix setting with automatic modes OFF. The effect stays bypassed. Shared scenes may change. No Store or automatic Undo.");
+    }else if(metadata?.block==='reverb'){
       node('afx3editheading').textContent=tcText("Experimental reviewed Reverb edit");
       node('afx3editdescription').textContent=tcText("One existing bypassed Room: Small Room Reverb 1/channel A Time or Mix setting. The effect stays bypassed. Shared scenes may change. No Store or automatic Undo.");
     }else if(metadata?.block==='delay'){
@@ -252,7 +257,9 @@ window.AFX3ReviewedEdit = (() => {
         :tcText("Transmission was not verified. Keep external audio muted and inspect the device before continuing.");
     node('reversebody').textContent=tcText("Edit buffer only; nothing is permanently stored. No automatic Undo.");
   }
-  const readonlyNote=()=>metadata?.block==='reverb'
+  const readonlyNote=()=>metadata?.block==='compressor'
+    ?tcText("General controls remain read-only. This opt-in proposal edits only bypassed Modern VCA Compressor 1/channel A Threshold or Mix through REVIEW, CONFIRM and SEND. No Store or automatic Undo.")
+    :metadata?.block==='reverb'
     ?tcText("General controls remain read-only. This opt-in proposal edits only bypassed Room: Small Room Reverb 1/channel A Time or Mix through REVIEW, CONFIRM and SEND. No Store or automatic Undo.")
     :metadata?.block==='delay'
       ?tcText("General controls remain read-only. This opt-in proposal edits only bypassed Digital Mono Delay 1/channel A Time, Feedback or Mix through REVIEW, CONFIRM and SEND. No Store or automatic Undo.")

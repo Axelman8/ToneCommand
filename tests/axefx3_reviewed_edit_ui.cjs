@@ -19,7 +19,12 @@ const context={console,structuredClone,JSON,Promise,Error,Number,String,document
     const path=url.split('/').pop(),body=options.body?JSON.parse(options.body):null;
     calls.push({path,body});
     if(hold?.path===path){const current=hold;hold=null;await current.promise;}
-    if(path==='state')return {ok:true,json:async()=>scenario==='reverb'
+    if(path==='state')return {ok:true,json:async()=>scenario==='compressor'
+      ?{configured:true,available:true,preset:321,scene:1,block:'compressor',label:'Compressor 1/channel A',
+        values:{COMP_THRESH:-36,COMP_MIX:100},controls:[
+          {param:'COMP_THRESH',label:'Threshold (dB)',minimum:-60,maximum:0,step:.1},
+          {param:'COMP_MIX',label:'Mix (%)',minimum:0,maximum:100,step:.1}]}
+      :scenario==='reverb'
       ?{configured:true,available:true,preset:321,scene:1,block:'reverb',label:'Reverb 1/channel A',
         values:{REVERB_TIME:1.8,REVERB_MIX:15},controls:[
           {param:'REVERB_TIME',label:'Time (s)',minimum:.1,maximum:10,step:.1},
@@ -144,6 +149,31 @@ async function armed(){await reviewed();node('ack').checked=true;node('afx3muted
     assert.match(ui.readonlyNote(),/Phaser/);
     node('ack').checked=true;node('afx3muted').checked=true;await ui.arm();
     await ui.send();assert.equal(count('send'),1);
+  }else if(scenario==='compressor'){
+    await ui.poll(III);
+    assert.equal(node('afx3control').value,'COMP_THRESH');
+    assert.deepEqual(node('afx3control').children.map(c=>c.value),['COMP_THRESH','COMP_MIX']);
+    assert.equal(node('afx3control').children[0].textContent,'Threshold (dB)');
+    assert.equal(node('afx3value').value,-36);assert.equal(node('afx3value').min,'-60');
+    assert.equal(node('afx3value').max,'0');assert.equal(node('afx3value').step,'0.1');
+    node('afx3value').value='';node('afx3value').oninput();await ui.prepare();
+    assert.equal(count('prepare'),0,'Blank is not a request for zero');
+    node('afx3value').value='-32';await ui.prepare();
+    const action=calls.find(c=>c.path==='prepare').body.actions[0];
+    assert.equal(action.block,'compressor');assert.equal(action.param,'COMP_THRESH');assert.equal(action.value,-32);
+    await ui.review();ui.renderConfirm();
+    assert.match(node('afx3editheading').textContent,/Compressor/);
+    assert.match(node('afx3editdescription').textContent,/automatic modes OFF/);
+    assert.match(node('cfacts').children[1].children[1].textContent,/Compressor/);
+    assert.match(ui.readonlyNote(),/bypassed Modern VCA/);
+    node('ack').checked=true;node('afx3muted').checked=true;
+    await ui.arm();await ui.send();assert.equal(count('send'),1);
+    assert.match(node('preflightbody').textContent,/was verified/);
+    node('afx3control').value='COMP_MIX';node('afx3control').onchange();
+    assert.equal(node('afx3value').value,100);assert.equal(node('afx3value').max,'100');
+    node('afx3value').value='0';await ui.prepare();
+    const zero=calls.filter(c=>c.path==='prepare').at(-1).body.actions[0];
+    assert.equal(zero.param,'COMP_MIX');assert.equal(zero.value,0);
   }else if(scenario==='reverb'){
     await ui.poll(III);
     assert.equal(node('afx3control').value,'REVERB_TIME');
