@@ -21,6 +21,7 @@ from .chorus_writer import ChorusEdit, ChorusWriter, ChorusReadbackError
 from .delay_writer import DelayEdit, DelayWriter, DelayReadbackError
 from .reverb_writer import ReverbEdit, ReverbWriter, ReverbReadbackError
 from .compressor_writer import CompressorEdit, CompressorWriter, CompressorReadbackError
+from .geq_writer import GEQEdit, GEQWriter, GEQReadbackError
 
 
 def enabled():
@@ -36,7 +37,8 @@ def _selections():
         ('TONECOMMAND_AXEFX3_REVIEWED_CHORUS_3302', ChorusWriter),
         ('TONECOMMAND_AXEFX3_REVIEWED_DELAY_3302', DelayWriter),
         ('TONECOMMAND_AXEFX3_REVIEWED_REVERB_3302', ReverbWriter),
-        ('TONECOMMAND_AXEFX3_REVIEWED_COMPRESSOR_3302', CompressorWriter))
+        ('TONECOMMAND_AXEFX3_REVIEWED_COMPRESSOR_3302', CompressorWriter),
+        ('TONECOMMAND_AXEFX3_REVIEWED_GEQ_3302', GEQWriter))
         if os.environ.get(flag) == '1']
 
 
@@ -81,6 +83,13 @@ def _compressor_metadata():
     return dict(block='compressor', label='Compressor 1/channel A', controls=[
         dict(param='COMP_THRESH', label='Threshold (dB)', minimum=-60., maximum=0., step=.1),
         dict(param='COMP_MIX', label='Mix (%)', minimum=0., maximum=100., step=.1)])
+
+
+def _geq_metadata():
+    labels=('31 Hz','63 Hz','125 Hz','250 Hz','500 Hz','1 kHz','2 kHz','4 kHz','8 kHz','16 kHz')
+    return dict(block='geq', label='Graphic EQ 1/channel A', controls=[
+        dict(param=f'GEQ_GAIN{i+1}', label=f'{label} gain (dB)', minimum=-12., maximum=12., step=.1)
+        for i,label in enumerate(labels)])
 
 
 def connect(chassis):
@@ -141,7 +150,7 @@ def register(app, host):
             return refused('This connection has no explicitly enabled reviewed writer')
         try:
             return getattr(flow, method)(**payload)
-        except (AmpReadbackError, PhaserReadbackError, DriveReadbackError, ChorusReadbackError, DelayReadbackError, ReverbReadbackError, CompressorReadbackError) as exc:
+        except (AmpReadbackError, PhaserReadbackError, DriveReadbackError, ChorusReadbackError, DelayReadbackError, ReverbReadbackError, CompressorReadbackError, GEQReadbackError) as exc:
             return refused('A write may have happened. Keep external audio muted; no retry or Undo. '+str(exc), uncertain=True)
         except ReadOnly as exc:
             return refused(exc)
@@ -165,6 +174,30 @@ def register(app, host):
                 preset, scene, blocks = dev.current_preset(), dev.current_scene(), dev.status_dump()
                 if not preset or not scene or blocks is None:
                     raise ReadOnly('Current target is unreadable')
+                if type(dev) is GEQWriter:
+                    geqs = [b for b in blocks if b.effect_id == 50]
+                    words = dev.bulk_read(50) if len(geqs) == 1 else None
+                    if (len(geqs) != 1 or geqs[0].channel != 0
+                            or geqs[0].channels_supported != 4 or not geqs[0].bypassed
+                            or words is None or len(words) != 80 or words[15] != 4):
+                        raise ReadOnly('Existing bypassed 10 Band Variable Q Graphic EQ 1/channel A required')
+                    metadata = _geq_metadata()
+                    values = {}
+                    for i,item in enumerate(metadata['controls']):
+                        edit = GEQEdit(preset[0], f'band{i+1}', item['minimum'])
+                        shown = dev._display(edit)
+                        if (not 0 <= words[edit.pid] <= 65534 or type(shown) not in (int,float)
+                                or not -12 <= shown <= 12
+                                or abs(edit.from_word(words[edit.pid])-shown) > edit.tolerance):
+                            raise ReadOnly('Independent Graphic EQ display and block disagree')
+                        values[item['param']] = shown
+                    if (dev.current_preset() != preset or dev.current_scene() != scene
+                            or dev.status_dump() != blocks or dev.bulk_read(50) != words):
+                        raise ReadOnly('Graphic EQ availability changed during inspection')
+                    dev._identity()
+                    return dict(configured=True, available=not host._gig_mode['on'],
+                        preset=preset[0], scene=scene, values=values, **metadata,
+                        gig_locked=host._gig_mode['on'], stored=False, leaves_bypassed=True)
                 if type(dev) is CompressorWriter:
                     compressors = [b for b in blocks if b.effect_id == 46]
                     words = dev.bulk_read(46) if len(compressors) == 1 else None
@@ -326,7 +359,8 @@ def register(app, host):
                 return dict(configured=True, available=not host._gig_mode['on'],
                     preset=preset[0], scene=scene, values=values, gig_locked=host._gig_mode['on'], stored=False)
             except (ReadOnly, ValueError, OSError) as exc:
-                metadata = (_compressor_metadata() if type(dev) is CompressorWriter else
+                metadata = (_geq_metadata() if type(dev) is GEQWriter else
+                    _compressor_metadata() if type(dev) is CompressorWriter else
                     _reverb_metadata() if type(dev) is ReverbWriter else
                     _delay_metadata() if type(dev) is DelayWriter else
                     _chorus_metadata() if type(dev) is ChorusWriter else
@@ -345,7 +379,7 @@ def register(app, host):
         if isinstance(result, JSONResponse):
             return result
         result['afx3_edit'] = True
-        block = {'phaser':'Phaser', 'drive':'Drive', 'fuzz':'Drive', 'chorus':'Chorus', 'delay':'Delay', 'reverb':'Reverb', 'compressor':'Compressor'}.get(
+        block = {'phaser':'Phaser', 'drive':'Drive', 'fuzz':'Drive', 'chorus':'Chorus', 'delay':'Delay', 'reverb':'Reverb', 'compressor':'Compressor', 'geq':'Graphic EQ'}.get(
             (result['actions'][0]['block'] or '').lower(), 'Amp')
         result['summary'] = f'One reviewed {block} 1/A edit. Other scenes sharing A may change. No Store or automatic Undo.'
         result['device'] = dict(preset=dict(number=result['expected_preset'], name=''),

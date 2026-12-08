@@ -4,6 +4,12 @@ Notable changes to ToneCommand. Dates are UTC.
 
 ## Unreleased
 
+### Axe-Fx III reviewed ten-band Graphic EQ UI
+- Connect the separately qualified 33.02 bypassed 10 Band Variable Q Graphic
+  EQ 1/A component to the existing manual review stages. Show ten frequency
+  labels with signed dB ranges, reject blank input and preserve bypass.
+  No default AI, model, Q, Level, insertion, modifier or Store change.
+
 ### Axe-Fx III existing ten-band Graphic EQ scalar component
 - Add a separately reviewed existing bypassed 10 Band Variable Q Graphic EQ
   1/A component for the measured 33.02 MK2 identity. Edit ten signed band gains

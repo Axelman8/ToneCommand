@@ -19,7 +19,11 @@ const context={console,structuredClone,JSON,Promise,Error,Number,String,document
     const path=url.split('/').pop(),body=options.body?JSON.parse(options.body):null;
     calls.push({path,body});
     if(hold?.path===path){const current=hold;hold=null;await current.promise;}
-    if(path==='state')return {ok:true,json:async()=>scenario==='compressor'
+    if(path==='state')return {ok:true,json:async()=>scenario==='geq'
+      ?{configured:true,available:true,preset:321,scene:1,block:'geq',label:'Graphic EQ 1/channel A',
+        values:Object.fromEntries(Array.from({length:10},(_,i)=>['GEQ_GAIN'+(i+1),0])),
+        controls:Array.from({length:10},(_,i)=>({param:'GEQ_GAIN'+(i+1),label:'Gain (dB)',minimum:-12,maximum:12,step:.1}))}
+      :scenario==='compressor'
       ?{configured:true,available:true,preset:321,scene:1,block:'compressor',label:'Compressor 1/channel A',
         values:{COMP_THRESH:-36,COMP_MIX:100},controls:[
           {param:'COMP_THRESH',label:'Threshold (dB)',minimum:-60,maximum:0,step:.1},
@@ -149,6 +153,31 @@ async function armed(){await reviewed();node('ack').checked=true;node('afx3muted
     assert.match(ui.readonlyNote(),/Phaser/);
     node('ack').checked=true;node('afx3muted').checked=true;await ui.arm();
     await ui.send();assert.equal(count('send'),1);
+  }else if(scenario==='geq'){
+    await ui.poll(III);
+    assert.equal(node('afx3control').value,'GEQ_GAIN1');
+    assert.equal(node('afx3control').children.length,10);
+    assert.equal(node('afx3control').children[0].textContent,'31 Hz gain (dB)');
+    assert.equal(node('afx3control').children[9].textContent,'16 kHz gain (dB)');
+    assert.equal(node('afx3value').value,0);assert.equal(node('afx3value').min,'-12');
+    assert.equal(node('afx3value').max,'12');assert.equal(node('afx3value').step,'0.1');
+    node('afx3value').value='';node('afx3value').oninput();await ui.prepare();
+    assert.equal(count('prepare'),0,'Blank is not a request for zero');
+    node('afx3value').value='-3.2';await ui.prepare();
+    const action=calls.find(c=>c.path==='prepare').body.actions[0];
+    assert.equal(action.block,'geq');assert.equal(action.param,'GEQ_GAIN1');assert.equal(action.value,-3.2);
+    await ui.review();ui.renderConfirm();
+    assert.match(node('afx3editheading').textContent,/Graphic EQ/);
+    assert.match(node('afx3editdescription').textContent,/stays bypassed/);
+    assert.match(node('cfacts').children[1].children[1].textContent,/Graphic EQ/);
+    assert.match(ui.readonlyNote(),/bypassed 10 Band Variable Q/);
+    node('ack').checked=true;node('afx3muted').checked=true;
+    await ui.arm();await ui.send();assert.equal(count('send'),1);
+    assert.match(node('preflightbody').textContent,/was verified/);
+    node('afx3control').value='GEQ_GAIN10';node('afx3control').onchange();
+    assert.equal(node('afx3value').value,0);node('afx3value').value='0';await ui.prepare();
+    const zero=calls.filter(c=>c.path==='prepare').at(-1).body.actions[0];
+    assert.equal(zero.param,'GEQ_GAIN10');assert.equal(zero.value,0);
   }else if(scenario==='compressor'){
     await ui.poll(III);
     assert.equal(node('afx3control').value,'COMP_THRESH');
