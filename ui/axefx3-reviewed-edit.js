@@ -7,6 +7,12 @@ window.AFX3ReviewedEdit = (() => {
   let invalidating=Promise.resolve();
   const active=()=>!!currentPlan?.afx3_edit;
   const ticket=()=>currentPlan?.afx3_ticket;
+  const detail=()=>ticket()?.change||currentPlan?.change;
+  const impactText=()=>detail()?.transition==='scene'
+    ?tcText("Only the active scene changes; scene assignments are preserved.")
+    :detail()?.transition==='bypass'
+      ?tcText("Only this scene's bypass changes; other scenes are preserved.")
+      :tcText("Channel A; shared scenes may change");
   const status=text=>{node('afx3editstatus').textContent=text;};
   function controls(){node('afx3prepare').disabled=busy||!metadata?.available;}
   async function api(path,body){
@@ -39,7 +45,7 @@ window.AFX3ReviewedEdit = (() => {
   }
   function lockCards(){
     document.querySelectorAll('#plancards input,#plancards select,#plancards button').forEach(n=>n.disabled=true);
-    document.querySelectorAll('#plancards .reviewimpact').forEach(n=>n.textContent=tcText("Channel A; shared scenes may change"));
+    document.querySelectorAll('#plancards .reviewimpact').forEach(n=>n.textContent=impactText());
   }
   function display(v){
     const plan={...v,afx3_edit:true,afx3_ticket:structuredClone(v),actions:structuredClone(v.actions)};
@@ -76,11 +82,16 @@ window.AFX3ReviewedEdit = (() => {
   }
   function renderConfirm(){
     node('cintro').textContent=tcText("One reviewed edit on the Axe-Fx III.");
-    node('acklabel').textContent=tcText("I reviewed the target and the shared-channel warning.");
+    node('acklabel').textContent=detail()?.transition
+      ?tcText("I reviewed the target and the verification scene recalls.")
+      :tcText("I reviewed the target and the shared-channel warning.");
     node('afx3mutewrap').hidden=false;
     node('apply').textContent=tcText("SEND TO AXE-FX III");
+    const scope=detail()?.transition==='scene'
+      ?tcText("Scene {{before}} to {{after}}",{before:detail().before,after:detail().after})
+      :ticket()?.change?.family ? `${ticket().change.family} 1/A: ${ticket().change.control}` : tcText("One Amp 1/channel A change");
     const rows=[[tcText("TARGET"),`Axe-Fx III / Preset ${ticket()?.expected_preset} / Scene ${ticket()?.expected_scene}`],
-      [tcText("SCOPE"),ticket()?.change?.family ? `${ticket().change.family} 1/A: ${ticket().change.control}` : tcText("One Amp 1/channel A change")],[tcText("DESTINATION"),tcText("Edit buffer only; not stored")],
+      [tcText("SCOPE"),scope],[tcText("DESTINATION"),tcText("Edit buffer only; not stored")],
       [tcText("RECOVERY"),tcText("No automatic Undo")]];
     node('cfacts').replaceChildren();
     for(const [label,value] of rows){
@@ -184,12 +195,13 @@ window.AFX3ReviewedEdit = (() => {
   function renderRail(){
     const show=!!currentPlan&&stage!=='request';
     for(const id of ['blastcard','preflightcard','reversecard'])node(id).hidden=!show;
-    node('targetbody').textContent=`Axe-Fx III / Preset ${currentPlan?.device?.preset?.number} / Scene ${currentPlan?.device?.scene?.number}`;
     const finished=stage==='send'&&stageDone.send===true;
+    const displayedScene=finished&&detail()?.transition==='scene'?detail().after:currentPlan?.device?.scene?.number;
+    node('targetbody').textContent=`Axe-Fx III / Preset ${currentPlan?.device?.preset?.number} / Scene ${displayedScene}`;
     node('blastbody').textContent=finished
-      ?planSent>0?tcText("This effect channel was edited. Other scenes sharing it use the changed setting.")
+      ?planSent>0?detail()?.transition?impactText():tcText("This effect channel was edited. Other scenes sharing it use the changed setting.")
         :tcText("The setting already matched; no parameter write was needed.")
-      :ticket()?.change?.family ? tcText("Channel A; shared scenes may change") : tcText("Other scenes sharing Amp channel A may change.");
+      :detail()?.transition?impactText():ticket()?.change?.family ? tcText("Channel A; shared scenes may change") : tcText("Other scenes sharing Amp channel A may change.");
     node('preflightbody').textContent=stage!=='send'
       ?ticket()?.change?.family ? ticket().warning : railText(stage==='confirm')
       :finished?planSent>0

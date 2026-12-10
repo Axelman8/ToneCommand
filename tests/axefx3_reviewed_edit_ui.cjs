@@ -49,6 +49,22 @@ async function armed(){await reviewed();node('ack').checked=true;node('afx3muted
     assert.doesNotMatch(ui.readonlyNote(),/only Amp 1/);
     context.currentPlan={afx3_edit:true,afx3_ticket:null};context.stage='send';context.stageDone.send=true;
     assert.match(ui.readonlyNote(),/request field.*measured current-sound/);
+  }else if(scenario==='scene-impact'||scenario==='bypass-impact'){
+    await reviewed();
+    const change=scenario==='scene-impact'
+      ?{transition:'scene',family:'PRESET',control:'Scene',before:1,after:2}
+      :{transition:'bypass',family:'CHORUS',control:'Bypass',before:true,after:false};
+    context.currentPlan.change=change;context.currentPlan.afx3_ticket.change=change;
+    context.currentPlan.afx3_ticket.warning='SEND includes muted verification scene recalls.';
+    ui.renderConfirm();
+    assert.match(node('acklabel').textContent,/verification scene recalls/);
+    const scope=node('cfacts').children.find(n=>n.children[0].textContent==='SCOPE').children[1].textContent;
+    if(scenario==='scene-impact')assert.equal(scope,'Scene 1 to 2');
+    else assert.match(scope,/CHORUS 1\/A: Bypass/);
+    node('ack').checked=true;node('afx3muted').checked=true;await ui.arm();await ui.send();
+    assert.match(node('blastbody').textContent,/preserved/);
+    assert.doesNotMatch(node('blastbody').textContent,/sharing/);
+    if(scenario==='scene-impact')assert.match(node('targetbody').textContent,/Scene 2$/);
   }else if(scenario==='lifecycle'){
     await armed();assert.equal(count('send'),0);assert.equal(node('apply').hidden,false);
     await ui.send();assert.equal(count('send'),1);assert.equal(context.currentPlan.afx3_ticket,null);

@@ -5,6 +5,9 @@ Notable changes to ToneCommand. Dates are UTC.
 ## Unreleased
 
 ### Added
+- Connect a separate Axe-Fx III transition opt-in to ordinary AI requests and
+  Review/Confirm/SEND. One qualified setting, bypass or existing scene recall;
+  preparation stays read-only. No full rig, model/channel choice or Store.
 - Prepare a shared current-sound owner for measured effect bypass and scene
   recall. Review stays read-only; confirmed muted SEND verifies preservation
   of all eight scene maps. Not registered or native-qualified by this slice.
