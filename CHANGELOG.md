@@ -4,6 +4,11 @@ Notable changes to ToneCommand. Dates are UTC.
 
 ## Unreleased
 
+### Tests
+- Synchronize queued Gig Lock tests at actual lock entry instead of assuming
+  a request reaches the device lock within 0.3 seconds. Refusal assertions and
+  production locking remain unchanged.
+
 ### Site
 - The /admin/metrics traffic page is current again. Its nightly numbers
   now land on a separate `metrics` branch (main requires the tests check,
