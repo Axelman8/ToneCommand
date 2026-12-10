@@ -5,6 +5,9 @@ Notable changes to ToneCommand. Dates are UTC.
 ## Unreleased
 
 ### Added
+- Prepare a shared current-sound owner for measured effect bypass and scene
+  recall. Review stays read-only; confirmed muted SEND verifies preservation
+  of all eight scene maps. Not registered or native-qualified by this slice.
 - Wire an opt-in Axe-Fx III typed request to one measured current-sound
   adjustment through the existing Review/Confirm/Send stages. No full build,
   transitions, Store or NAM. Muted MK2 native/browser acceptance is recorded;
