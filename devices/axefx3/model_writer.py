@@ -137,14 +137,19 @@ class ModelCurrentWriter(CurrentSoundWriter):
         return self._request(1,list(LEVEL_QUERY[6:-2]),parse)
 
     def _model_observe(self,edit):
+        return self._model_context(edit,sources=dict(MODELS),require_bypassed=True)
+
+    def _model_context(self,edit,*,sources,require_bypassed):
+        """Shared fresh read only; subclasses do not gain any output permit."""
         self._identity()
         state=self.capture().data()
         blocks=[b for b in state['status'] if b['effect_id']==58]
         words=state['bulk'].get('58')
         if (state['preset'][0]!=edit.preset or state['scene']!=edit.scene
                 or len(blocks)!=1 or blocks[0]['channel']!=0
-                or blocks[0]['channels_supported']!=4 or blocks[0]['bypassed'] is not True
-                or words is None or len(words)!=568 or words[0] not in dict(MODELS)
+                or blocks[0]['channels_supported']!=4
+                or (require_bypassed and blocks[0]['bypassed'] is not True)
+                or words is None or len(words)!=568 or words[0] not in sources
                 or any(m[8]==58 for m in state['modifiers'])):
             raise ReadOnly('Existing quiet bypassed Amp1/A, measured source model and no Amp modifier required')
         level=self._model_level()
