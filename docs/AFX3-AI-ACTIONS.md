@@ -40,3 +40,13 @@ This is not a physical limiter or unmuted-audition policy. Software, native
 boundary, real-provider browser and audible acceptance must each be recorded
 against their actual sources before deployment. No normal installation or
 provider/account/model configuration is changed by publishing a draft.
+
+## Dated acceptance
+
+The combined boundary and all four real-provider browser trials have passed
+on the MK2/33.02 testpreset329, with independent Axe-Edit comparison, complete
+observed-state preservation and saved-original/eight-map restoration. Sources,
+mutation counts, actual timings, retained private-harness failures, software
+results and remaining release decisions are in the
+[dated hardware record](AFX3-AI-ACTIONS-HARDWARE-20261210.md). No audible,
+physical MK1 or all-saved-slot memory-hash claim. Normal installation unchanged.
