@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "catalog_version": "1.5.16-lang.2",
-  "catalog_sha256": "860ce02a00a306ad5dde8dfa9cd956d22a00b28d56dde9f3c1dc923519de5540",
+  "catalog_sha256": "9cdf251e540dd7eb195e9ddc2fbf177528ed338d3bb75aa356e62021eeff9ae1",
   "locale": "en",
   "name": "English",
   "translations": {
@@ -534,6 +534,7 @@
     "Sending with verification. Keep external audio muted.": "Sending with verification. Keep external audio muted.",
     "Set up a MIDI device": "Set up a MIDI device",
     "Settings": "Settings",
+    "Shared Amp A voicing is replaced; this scene's active amp is bypassed first.": "Shared Amp A voicing is replaced; this scene's active amp is bypassed first.",
     "Shared as instructions, not preset files. PROPOSE validates every step against your device, then enters the normal Plan-Review-Confirm-Send flow.": "Shared as instructions, not preset files. PROPOSE validates every step against your device, then enters the normal Plan-Review-Confirm-Send flow.",
     "Show the signal chain": "Show the signal chain",
     "Sign in to your own TONE3000 account so a recipe's\n          capture is fetched under your entitlement. Nothing paid or private\n          is fetched through ToneCommand; it shows the link instead. Needs\n          TONE3000_PUBLISHABLE_KEY in .env (generate it in your TONE3000\n          settings).": "Sign in to your own TONE3000 account so a recipe's\n          capture is fetched under your entitlement. Nothing paid or private\n          is fetched through ToneCommand; it shows the link instead. Needs\n          TONE3000_PUBLISHABLE_KEY in .env (generate it in your TONE3000\n          settings).",
@@ -596,6 +597,7 @@
     "The existing Auto Engage mode is preserved. A new binding uses the device default; check its behavior.": "The existing Auto Engage mode is preserved. A new binding uses the device default; check its behavior.",
     "The installation preview names a different NAM slot. Do not install anything.": "The installation preview names a different NAM slot. Do not install anything.",
     "The last stop before hardware. Nothing has\n          been sent yet.": "The last stop before hardware. Nothing has\n          been sent yet.",
+    "The model already matches; the current amp state is unchanged.": "The model already matches; the current amp state is unchanged.",
     "The modifier was checked on the Fractal. Test the physical pedal; readback does not prove an audible result.": "The modifier was checked on the Fractal. Test the physical pedal; readback does not prove an audible result.",
     "The normal interface is included as a preview. Its Dutch labels have not been globally translated. Disabled writing, planning and NAM actions are expected in this evaluation. Use this English page for the test.": "The normal interface is included as a preview. Its Dutch labels have not been globally translated. Disabled writing, planning and NAM actions are expected in this evaluation. Use this English page for the test.",
     "The one folder your offline tones live in (purchased\n          packs, downloads). \"find the luke tone\" searches here first. Only\n          this folder is read.": "The one folder your offline tones live in (purchased\n          packs, downloads). \"find the luke tone\" searches here first. Only\n          this folder is read.",

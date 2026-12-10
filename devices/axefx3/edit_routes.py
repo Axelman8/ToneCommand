@@ -18,6 +18,7 @@ from .beta5_amp_writer import Beta5AmpWriter
 from .settings_writer import SettingsWriter, SettingsReadbackError
 from .current_writer import CurrentSoundWriter
 from .model_writer import ModelCurrentWriter
+from .staged_model_writer import StagedModelWriter
 from .edit_workflow import EditWorkflow
 
 OTHER_WRITER_FLAGS = ('TONECOMMAND_AXEFX3_REVIEWED_AMP',
@@ -37,10 +38,11 @@ def configured_writer():
     ai = os.environ.get('TONECOMMAND_AXEFX3_AI_3302') == '1'
     transitions = os.environ.get('TONECOMMAND_AXEFX3_AI_TRANSITIONS_3302') == '1'
     models = os.environ.get('TONECOMMAND_AXEFX3_AI_MODELS_3302') == '1'
-    if ai or transitions or models:
-        if sum((ai,transitions,models))!=1 or any(os.environ.get(k)=='1' for k in OTHER_WRITER_FLAGS):
+    staged = os.environ.get('TONECOMMAND_AXEFX3_AI_STAGED_MODELS_3302') == '1'
+    if ai or transitions or models or staged:
+        if sum((ai,transitions,models,staged))!=1 or any(os.environ.get(k)=='1' for k in OTHER_WRITER_FLAGS):
             return None
-        return ModelCurrentWriter if models else CurrentSoundWriter if transitions else SettingsWriter
+        return StagedModelWriter if staged else ModelCurrentWriter if models else CurrentSoundWriter if transitions else SettingsWriter
     if legacy == beta5:  # Neither, or conflicting explicit selections: no writer.
         return None
     return Beta5AmpWriter if beta5 else AmpWriter
@@ -54,7 +56,8 @@ def connect(chassis):
     ai=os.environ.get('TONECOMMAND_AXEFX3_AI_3302')=='1'
     transitions=os.environ.get('TONECOMMAND_AXEFX3_AI_TRANSITIONS_3302')=='1'
     models=os.environ.get('TONECOMMAND_AXEFX3_AI_MODELS_3302')=='1'
-    if (ai or transitions or models) and (sum((ai,transitions,models))!=1 or any(os.environ.get(k)=='1' for k in OTHER_WRITER_FLAGS)):
+    staged=os.environ.get('TONECOMMAND_AXEFX3_AI_STAGED_MODELS_3302')=='1'
+    if (ai or transitions or models or staged) and (sum((ai,transitions,models,staged))!=1 or any(os.environ.get(k)=='1' for k in OTHER_WRITER_FLAGS)):
         raise ReadOnly('The shared AI writer cannot overlap another writer')
     if not enabled():
         from .adapter import AxeFxIII
@@ -130,10 +133,10 @@ def register(app, host):
             dev = selected()
             if dev is None:
                 return dict(configured=False, available=False)
-            if type(dev) in (SettingsWriter,CurrentSoundWriter,ModelCurrentWriter):
+            if type(dev) in (SettingsWriter,CurrentSoundWriter,ModelCurrentWriter,StagedModelWriter):
                 return dict(configured=True, available=False, ai_planning=True,
                     reason='Use the request field for one measured setting, effect bypass or existing scene recall.'
-                        if type(dev) in (CurrentSoundWriter,ModelCurrentWriter) else 'Use the request field for one measured current-sound adjustment.')
+                        if type(dev) in (CurrentSoundWriter,ModelCurrentWriter,StagedModelWriter) else 'Use the request field for one measured current-sound adjustment.')
             try:
                 dev._identity()  # Exact measured identity, never just a version label.
                 preset, scene, blocks = dev.current_preset(), dev.current_scene(), dev.status_dump()

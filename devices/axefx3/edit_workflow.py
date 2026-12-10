@@ -18,6 +18,7 @@ from .name_writer import NameWriter
 from .settings_writer import SettingEdit, SettingsWriter
 from .current_writer import TransitionEdit, CurrentSoundWriter
 from .model_writer import ModelEdit,ModelCurrentWriter
+from .staged_model_writer import StagedModelWriter
 
 
 def _expires(review):
@@ -109,7 +110,7 @@ class EditWorkflow:
 
     def _context(self, writer, preset, scene):
         if (self._gig_locked() is not False or self._selected() is not writer
-                or type(writer) not in (NameWriter, AmpWriter, Beta5AmpWriter, SettingsWriter, CurrentSoundWriter, ModelCurrentWriter)
+                or type(writer) not in (NameWriter, AmpWriter, Beta5AmpWriter, SettingsWriter, CurrentSoundWriter, ModelCurrentWriter, StagedModelWriter)
                 or writer._closed or writer._uncertain or writer.chassis != 'mk2'):
             raise ReadOnly('Selected measured writer, Gig Lock off and a certain open connection required')
         if type(scene) is not int or scene not in range(1, 9):
@@ -139,20 +140,20 @@ class EditWorkflow:
             writer = self._selected()
             if expected_writer is not None and writer is not expected_writer:
                 raise ReadOnly('The selected connection changed during planning')
-            if type(writer) in (SettingsWriter,CurrentSoundWriter,ModelCurrentWriter):
+            if type(writer) in (SettingsWriter,CurrentSoundWriter,ModelCurrentWriter,StagedModelWriter):
                 from .settings_planning import proposal as measured_proposal
                 action, edit = measured_proposal(actions, expected_preset, expected_scene)
             else:
                 action, edit = proposal(actions, expected_preset)
             needed = ModelCurrentWriter if type(edit) is ModelEdit else CurrentSoundWriter if type(edit) is TransitionEdit else SettingsWriter if type(edit) is SettingEdit else AmpWriter if type(edit) is AmpEdit else NameWriter
-            accepted = (SettingsWriter,CurrentSoundWriter,ModelCurrentWriter) if needed is SettingsWriter else (CurrentSoundWriter,ModelCurrentWriter) if needed is CurrentSoundWriter else (AmpWriter, Beta5AmpWriter) if needed is AmpWriter else (needed,)
+            accepted = (SettingsWriter,CurrentSoundWriter,ModelCurrentWriter,StagedModelWriter) if needed is SettingsWriter else (CurrentSoundWriter,ModelCurrentWriter,StagedModelWriter) if needed is CurrentSoundWriter else (ModelCurrentWriter,StagedModelWriter) if needed is ModelCurrentWriter else (AmpWriter, Beta5AmpWriter) if needed is AmpWriter else (needed,)
             if type(writer) not in accepted:
                 raise ReadOnly('Explicit matching writer injection required; no fallback or second connection')
             self._context(writer, expected_preset, expected_scene)
             method = writer.review_model if type(edit) is ModelEdit else writer.review_transition if type(edit) is TransitionEdit else writer.review_setting if type(edit) is SettingEdit else writer.review_amp if needed is AmpWriter else writer.review_name
             review = method(edit)  # Reads only. The opaque native review stays server-side.
             if expected_observation is not None:
-                if type(writer) not in (SettingsWriter,CurrentSoundWriter,ModelCurrentWriter) or json.loads(review.baseline)['state'] != expected_observation:
+                if type(writer) not in (SettingsWriter,CurrentSoundWriter,ModelCurrentWriter,StagedModelWriter) or json.loads(review.baseline)['state'] != expected_observation:
                     raise ReadOnly('The current sound changed since the AI observation')
             self._context(writer, expected_preset, expected_scene)
             digest = self._fingerprint([action])
@@ -176,7 +177,7 @@ class EditWorkflow:
                 or expected_preset != pending.preset or type(expected_scene) is not int
                 or expected_scene != pending.scene or self._clock() >= _expires(pending.review)):
             raise ReadOnly('Missing, changed, out-of-order, expired or consumed review')
-        if type(pending.writer) in (SettingsWriter,CurrentSoundWriter,ModelCurrentWriter):
+        if type(pending.writer) in (SettingsWriter,CurrentSoundWriter,ModelCurrentWriter,StagedModelWriter):
             from .settings_planning import proposal as measured_proposal
             action, _ = measured_proposal(actions, expected_preset, expected_scene)
         else:

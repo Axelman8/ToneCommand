@@ -8,7 +8,11 @@ window.AFX3ReviewedEdit = (() => {
   const active=()=>!!currentPlan?.afx3_edit;
   const ticket=()=>currentPlan?.afx3_ticket;
   const detail=()=>ticket()?.change||currentPlan?.change;
-  const impactText=()=>detail()?.model_reset
+  const impactText=()=>detail()?.amp_bypass_staging
+    ?tcText("Shared Amp A voicing is replaced; this scene's active amp is bypassed first.")
+    :detail()?.model_reset&&detail()?.before===detail()?.after&&detail()?.leaves_bypassed===false
+      ?tcText("The model already matches; the current amp state is unchanged.")
+      :detail()?.model_reset
     ?tcText("Amp A voicing is replaced in every scene sharing A; the amp stays bypassed.")
     :detail()?.transition==='scene'
     ?tcText("Only the active scene changes; scene assignments are preserved.")

@@ -17,6 +17,10 @@ the two measured Amp A resets. The existing target checkbox explicitly names
 the shared-voicing reset; both Confirm and SEND require its strict consent.
 No additional manual screen or generic write capability is introduced.
 
+A separate active-model opt-in includes the explicitly reviewed Amp bypass
+preparation in SEND only. Existing model/scalar/transition opt-ins retain their
+original scope. No model selection or bypass happens during AI planning.
+
 A local FastAPI server owns the only connection to the FM9 and exposes it over
 HTTP; a single-page browser UI drives it; an LLM turns sentences into proposed
 parameter changes that a human confirms before anything is transmitted.

@@ -15,8 +15,9 @@ from . import settings_map as measured
 from .settings_writer import SettingEdit, SettingsWriter
 from .current_writer import CurrentSoundWriter, TransitionEdit, BYPASS_FAMILIES
 from .model_writer import ModelCurrentWriter,ModelEdit,MODELS
+from .staged_model_writer import StagedModelWriter,SOURCES
 
-WRITER_TYPES = (SettingsWriter,CurrentSoundWriter,ModelCurrentWriter)
+WRITER_TYPES = (SettingsWriter,CurrentSoundWriter,ModelCurrentWriter,StagedModelWriter)
 
 
 SYSTEM = ('Translate the player\'s tone request into a measured current-sound '
@@ -126,6 +127,8 @@ class Context:
     bypasses: tuple = ()
     transitions: bool = False
     models: tuple = ()
+    staged_models: bool = False
+    model_state: tuple = ()
 
     @property
     def state(self):
@@ -162,7 +165,7 @@ def inspect(dev):
                 lo,hi = max(lo,shown-row.max_delta),min(hi,shown+row.max_delta)
             entries.append((family,pid,reg.spec(family,pid,1).name,row.label,shown,lo,hi,row.step))
         bypasses=[]
-        transitions=type(dev) in (CurrentSoundWriter,ModelCurrentWriter)
+        transitions=type(dev) in (CurrentSoundWriter,ModelCurrentWriter,StagedModelWriter)
         if transitions:
             for family in BYPASS_FAMILIES:
                 fixture=measured.FIXTURES[family]
@@ -178,7 +181,8 @@ def inspect(dev):
                     raise ReadOnly('The current sound changed during transition inspection')
                 bypasses.append((family,blocks[0]['bypassed']))
         models=()
-        if type(dev) is ModelCurrentWriter:
+        model_state=()
+        if type(dev) in (ModelCurrentWriter,StagedModelWriter):
             try:
                 observed=dev._model_observe(ModelEdit(initial['preset'][0],initial['scene'],MODELS[0][1]))
             except ReadOnly:
@@ -187,16 +191,20 @@ def inspect(dev):
                 if observed['state']!=initial:
                     raise ReadOnly('The current sound changed during model inspection')
                 models=tuple(name for _,name in MODELS)
+                names=dict(SOURCES if type(dev) is StagedModelWriter else MODELS)
+                model_state=(names[initial['bulk']['58'][0]],
+                    next(b['bypassed'] for b in initial['status'] if b['effect_id']==58),observed['level'])
         if not entries and not transitions:
             raise ReadOnly('No measured settings match this sound; models, channels or dependencies differ')
         if dev.capture().data()!=initial:
             raise ReadOnly('Current sound changed during planning inspection')
-        return Context(json.dumps(initial,sort_keys=True),tuple(entries),tuple(bypasses),transitions,models)
+        return Context(json.dumps(initial,sort_keys=True),tuple(entries),tuple(bypasses),transitions,models,type(dev) is StagedModelWriter,model_state)
 
 
 def system_for(context):
     if context.models:
-        return TRANSITION_SYSTEM+' One qualified Amp A model reset is also available. It replaces shared A voicing and leaves the amp bypassed. Never claim a ready voiced/engaged new tone.'
+        return TRANSITION_SYSTEM+' One qualified Amp A model reset is also available. It replaces shared A voicing and leaves the amp bypassed. Never claim a ready voiced/engaged new tone.'+(
+            ' For a changed model SEND first bypasses an active amp in the current scene; an already matching model leaves its active/bypassed state unchanged. Bypass is not audio mute.' if context.staged_models else '')
     return TRANSITION_SYSTEM if context.transitions else SYSTEM
 
 
@@ -227,9 +235,14 @@ def plan_note(context):
         lines[1]='One measured set_param, set_bypass, set_scene or Amp set_type per proposal.'
         lines[2]=lines[2].replace('model/cab selection','cab selection')
         lines.append('set_type: block amp, instance1, exact type_name below; value/param/bypassed null.')
-        lines.append('This replaces all Amp A voicing shared by other scenes, not a preserving knob edit. Existing bypass and Level remain; amp stays bypassed, no automatic engage or voicing.')
+        lines.append('This replaces all Amp A voicing shared by other scenes, not a preserving knob edit. '+(
+            'For a changed model SEND first bypasses an active amp only in the current scene. Level remains; other scene assignments stay unchanged. A matching model is a no-op preserving bypass. No level writes or automatic engage.' if context.staged_models else
+            'Existing bypass and Level remain; amp stays bypassed, no automatic engage or voicing.'))
         lines.append('SEND requires explicit shared-channel reset acknowledgement and muted verification recalls. Only these measured choices, not all catalog models:')
         lines.extend(context.models)
+        if context.model_state:
+            name,bypassed,level=context.model_state
+            lines.append(f'Current verified Amp1/A: {name}; bypassed={bypassed}; Level={level:g} dB. Do not invent a different starting amp/state.')
     return '\n'.join(lines)
 
 
