@@ -13,6 +13,8 @@ Notable changes to ToneCommand. Dates are UTC.
 - Qualify preserving Gain/Mid adjustments on the observed active Double Verb
   Amp 1/A fixture at -12 dB, reusing the shared table/writer and AI flow.
   No new model-reset, bypass, Level, controller, Store or NAM permission.
+  Record native/independent-editor preservation and real typed-request SEND,
+  including the retained post-SEND helper wording mismatch and full restoration.
 - Connect explicit active-Amp preparation to the ordinary AI/Review/SEND flow
   behind a separate non-overlapping opt-in, with visible staging impact.
   Record exact-source native, real-browser SEND, independent editor and saved
