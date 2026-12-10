@@ -4,9 +4,16 @@ Notable changes to ToneCommand. Dates are UTC.
 
 ## Unreleased
 
+### Tests
+- Synchronize queued Gig Lock tests at actual lock entry instead of assuming
+  a request reaches the device lock within 0.3 seconds. Refusal assertions and
+  production locking remain unchanged. The portable shared fix is PR33.
+
 ### Added
 - Connect explicit active-Amp preparation to the ordinary AI/Review/SEND flow
   behind a separate non-overlapping opt-in, with visible staging impact.
+  Record exact-source native, real-browser SEND, independent editor and saved
+  restoration acceptance in docs/AFX3-AI-ACTIVE-HARDWARE-20261210.md.
 - Prepare active Amp A model changes on the shared owner through an explicit
   bypass-only stage, without level writes, automatic engage, Store or NAM.
 - Connect the two qualified Amp A model-reset choices to the shared AI and

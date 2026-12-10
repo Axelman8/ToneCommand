@@ -21,6 +21,7 @@ bypass it in the current scene before changing its shared voicing. Keep its
 Level and all other channels/effects/routing/scene assignments. Leave the amp
 bypassed; do not save.
 
-Native and real-model/browser acceptance is recorded against actual sources,
-not inferred from simulation or older firmware. Physical MK1 and listening
-remain separate. Existing scalar qualifications do not expand after a reset.
+Native and real-model/browser acceptance is recorded against actual sources
+in [the 10 December report](AFX3-AI-ACTIVE-HARDWARE-20261210.md), not inferred
+from simulation or older firmware. Physical MK1 and listening remain separate.
+Existing scalar qualifications do not expand after a reset.
