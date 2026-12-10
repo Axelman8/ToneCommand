@@ -8,7 +8,9 @@ window.AFX3ReviewedEdit = (() => {
   const active=()=>!!currentPlan?.afx3_edit;
   const ticket=()=>currentPlan?.afx3_ticket;
   const detail=()=>ticket()?.change||currentPlan?.change;
-  const impactText=()=>detail()?.transition==='scene'
+  const impactText=()=>detail()?.model_reset
+    ?tcText("Amp A voicing is replaced in every scene sharing A; the amp stays bypassed.")
+    :detail()?.transition==='scene'
     ?tcText("Only the active scene changes; scene assignments are preserved.")
     :detail()?.transition==='bypass'
       ?tcText("Only this scene's bypass changes; other scenes are preserved.")
@@ -31,7 +33,8 @@ window.AFX3ReviewedEdit = (() => {
   function payload(consent=false){
     const v=ticket();if(!v)throw new Error(tcText("Prepare a new reviewed edit first."));
     const p={};for(const k of ['token','actions','plan_digest','expected_preset','expected_scene'])p[k]=structuredClone(v[k]);
-    if(consent){p.target_confirmed=node('ack').checked;p.external_audio_muted=node('afx3muted').checked;}
+    if(consent){p.target_confirmed=node('ack').checked;p.external_audio_muted=node('afx3muted').checked;
+      if(detail()?.model_reset)p.acknowledge_channel_reset=node('ack').checked;}
     return p;
   }
   function clearConsent(){
@@ -82,7 +85,9 @@ window.AFX3ReviewedEdit = (() => {
   }
   function renderConfirm(){
     node('cintro').textContent=tcText("One reviewed edit on the Axe-Fx III.");
-    node('acklabel').textContent=detail()?.transition
+    node('acklabel').textContent=detail()?.model_reset
+      ?tcText("I reviewed the target and acknowledge replacing the shared Amp A voicing.")
+      :detail()?.transition
       ?tcText("I reviewed the target and the verification scene recalls.")
       :tcText("I reviewed the target and the shared-channel warning.");
     node('afx3mutewrap').hidden=false;
@@ -199,9 +204,9 @@ window.AFX3ReviewedEdit = (() => {
     const displayedScene=finished&&detail()?.transition==='scene'?detail().after:currentPlan?.device?.scene?.number;
     node('targetbody').textContent=`Axe-Fx III / Preset ${currentPlan?.device?.preset?.number} / Scene ${displayedScene}`;
     node('blastbody').textContent=finished
-      ?planSent>0?detail()?.transition?impactText():tcText("This effect channel was edited. Other scenes sharing it use the changed setting.")
+      ?planSent>0?(detail()?.transition||detail()?.model_reset)?impactText():tcText("This effect channel was edited. Other scenes sharing it use the changed setting.")
         :tcText("The setting already matched; no parameter write was needed.")
-      :detail()?.transition?impactText():ticket()?.change?.family ? tcText("Channel A; shared scenes may change") : tcText("Other scenes sharing Amp channel A may change.");
+      :(detail()?.transition||detail()?.model_reset)?impactText():ticket()?.change?.family ? tcText("Channel A; shared scenes may change") : tcText("Other scenes sharing Amp channel A may change.");
     node('preflightbody').textContent=stage!=='send'
       ?ticket()?.change?.family ? ticket().warning : railText(stage==='confirm')
       :finished?planSent>0

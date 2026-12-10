@@ -1,8 +1,9 @@
 """Opt-in one-edit host wiring, separate from the generic FM9 executor.
 
 Default connections stay read-only. Only an explicitly selected measured
-writer on the existing III connection can enter the reviewed bridge. No
-model, grid, Store, retry, rollback or automatic SEND.
+writer on the existing III connection can enter the reviewed bridge. The
+separate model opt-in admits only measured resets. No grid, Store, retry,
+rollback or automatic SEND.
 """
 import os
 
@@ -16,6 +17,7 @@ from .amp_writer import AmpWriter, AmpReadbackError
 from .beta5_amp_writer import Beta5AmpWriter
 from .settings_writer import SettingsWriter, SettingsReadbackError
 from .current_writer import CurrentSoundWriter
+from .model_writer import ModelCurrentWriter
 from .edit_workflow import EditWorkflow
 
 OTHER_WRITER_FLAGS = ('TONECOMMAND_AXEFX3_REVIEWED_AMP',
@@ -34,10 +36,11 @@ def configured_writer():
     beta5 = os.environ.get('TONECOMMAND_AXEFX3_REVIEWED_AMP_BETA5') == '1'
     ai = os.environ.get('TONECOMMAND_AXEFX3_AI_3302') == '1'
     transitions = os.environ.get('TONECOMMAND_AXEFX3_AI_TRANSITIONS_3302') == '1'
-    if ai or transitions:
-        if (ai and transitions) or any(os.environ.get(k)=='1' for k in OTHER_WRITER_FLAGS):
+    models = os.environ.get('TONECOMMAND_AXEFX3_AI_MODELS_3302') == '1'
+    if ai or transitions or models:
+        if sum((ai,transitions,models))!=1 or any(os.environ.get(k)=='1' for k in OTHER_WRITER_FLAGS):
             return None
-        return CurrentSoundWriter if transitions else SettingsWriter
+        return ModelCurrentWriter if models else CurrentSoundWriter if transitions else SettingsWriter
     if legacy == beta5:  # Neither, or conflicting explicit selections: no writer.
         return None
     return Beta5AmpWriter if beta5 else AmpWriter
@@ -50,7 +53,8 @@ def connect(chassis):
         raise ReadOnly('Select only one explicitly measured Amp experiment')
     ai=os.environ.get('TONECOMMAND_AXEFX3_AI_3302')=='1'
     transitions=os.environ.get('TONECOMMAND_AXEFX3_AI_TRANSITIONS_3302')=='1'
-    if (ai or transitions) and ((ai and transitions) or any(os.environ.get(k)=='1' for k in OTHER_WRITER_FLAGS)):
+    models=os.environ.get('TONECOMMAND_AXEFX3_AI_MODELS_3302')=='1'
+    if (ai or transitions or models) and (sum((ai,transitions,models))!=1 or any(os.environ.get(k)=='1' for k in OTHER_WRITER_FLAGS)):
         raise ReadOnly('The shared AI writer cannot overlap another writer')
     if not enabled():
         from .adapter import AxeFxIII
@@ -78,6 +82,7 @@ class Transition(Preparation):
 class Confirmation(Transition):
     target_confirmed: StrictBool
     external_audio_muted: StrictBool
+    acknowledge_channel_reset: StrictBool = False
 
 
 def register(app, host):
@@ -125,10 +130,10 @@ def register(app, host):
             dev = selected()
             if dev is None:
                 return dict(configured=False, available=False)
-            if type(dev) in (SettingsWriter,CurrentSoundWriter):
+            if type(dev) in (SettingsWriter,CurrentSoundWriter,ModelCurrentWriter):
                 return dict(configured=True, available=False, ai_planning=True,
                     reason='Use the request field for one measured setting, effect bypass or existing scene recall.'
-                        if type(dev) is CurrentSoundWriter else 'Use the request field for one measured current-sound adjustment.')
+                        if type(dev) in (CurrentSoundWriter,ModelCurrentWriter) else 'Use the request field for one measured current-sound adjustment.')
             try:
                 dev._identity()  # Exact measured identity, never just a version label.
                 preset, scene, blocks = dev.current_preset(), dev.current_scene(), dev.status_dump()
@@ -163,7 +168,8 @@ def register(app, host):
         result['summary'] = 'One reviewed Amp 1/A edit. Other scenes sharing A may change. No Store or automatic Undo.'
         result['device'] = dict(preset=dict(number=result['expected_preset'], name=''),
                                 scene=dict(number=result['expected_scene']))
-        result['values'] = {result['actions'][0]['param']:result['change']['before']}
+        param=result['actions'][0]['param']
+        result['values'] = {param:result['change']['before']} if param else {}
         return result
 
     @app.post('/api/axefx3/edit/review')

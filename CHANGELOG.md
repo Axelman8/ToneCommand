@@ -5,6 +5,11 @@ Notable changes to ToneCommand. Dates are UTC.
 ## Unreleased
 
 ### Added
+- Connect the two qualified Amp A model-reset choices to the shared AI and
+  Review/Confirm/SEND flow behind a separate non-overlapping opt-in. The
+  target confirmation explicitly acknowledges replacement of shared voicing.
+  Review shows the independently observed old/new model names, not an
+  unread or inferred FM9 type value.
 - Prepare an Amp A model-reset component on the shared current-sound owner,
   retaining explicit reset consent and whole-state/eight-scene preservation.
   Two measured models only; no app activation, Store or NAM.

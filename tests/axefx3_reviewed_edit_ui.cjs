@@ -49,6 +49,23 @@ async function armed(){await reviewed();node('ack').checked=true;node('afx3muted
     assert.doesNotMatch(ui.readonlyNote(),/only Amp 1/);
     context.currentPlan={afx3_edit:true,afx3_ticket:null};context.stage='send';context.stageDone.send=true;
     assert.match(ui.readonlyNote(),/request field.*measured current-sound/);
+  }else if(scenario==='model-impact'){
+    await reviewed();
+    const change={family:'DISTORT',channel:'A',control:'Model',model_reset:true,
+      before:'59 Bassguy Bright',after:'Brit 800 2204 High'};
+    context.currentPlan.change=change;context.currentPlan.afx3_ticket.change=change;
+    context.currentPlan.afx3_ticket.warning='This replaces shared Amp A voicing. The amp stays bypassed.';
+    ui.renderConfirm();
+    assert.match(node('acklabel').textContent,/acknowledge replacing the shared Amp A voicing/);
+    assert.match(node('cblast').textContent,/replaces shared/);
+    assert.equal(node('ack').checked,false);
+    node('ack').checked=true;node('afx3muted').checked=true;await ui.arm();
+    assert.equal(calls.find(c=>c.path==='confirm').body.acknowledge_channel_reset,true);
+    await ui.send();
+    assert.equal(calls.find(c=>c.path==='send').body.acknowledge_channel_reset,true);
+    assert.match(node('blastbody').textContent,/voicing is replaced.*stays bypassed/);
+    assert.equal(node('storeafter').hidden,true);
+    assert.equal(node('ack').checked,false);
   }else if(scenario==='scene-impact'||scenario==='bypass-impact'){
     await reviewed();
     const change=scenario==='scene-impact'
