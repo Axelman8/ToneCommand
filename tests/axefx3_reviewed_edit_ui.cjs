@@ -25,7 +25,7 @@ const context={console,structuredClone,JSON,Promise,Error,Number,String,document
       values:{DISTORT_DRIVE:3,DISTORT_MID:5}})};
     if(path==='discard')return {ok:true,json:async()=>({stage:'request'})};
     if(path==='send')return {ok:!sendError,json:async()=>sendError
-      ?{error:'Uncertain: keep external audio muted; no retry'}:{verified:true,sent:scenario!=='noop',stored:false}};
+      ?{error:'Uncertain: keep external audio muted; no retry'}:{verified:true,sent:!['noop','model-active-noop'].includes(scenario),stored:false}};
     const value={...body,stage:{prepare:'plan',review:'review',confirm:'confirm'}[path]};
     if(path==='prepare')Object.assign(value,{token:'token'+(++sequence),plan_digest:'digest',
       device:{preset:{number:321},scene:{number:1}}});
@@ -49,10 +49,19 @@ async function armed(){await reviewed();node('ack').checked=true;node('afx3muted
     assert.doesNotMatch(ui.readonlyNote(),/only Amp 1/);
     context.currentPlan={afx3_edit:true,afx3_ticket:null};context.stage='send';context.stageDone.send=true;
     assert.match(ui.readonlyNote(),/request field.*measured current-sound/);
-  }else if(scenario==='model-impact'){
+  }else if(scenario==='model-active-noop'){
     await reviewed();
     const change={family:'DISTORT',channel:'A',control:'Model',model_reset:true,
-      before:'59 Bassguy Bright',after:'Brit 800 2204 High'};
+      before:'59 Bassguy Bright',after:'59 Bassguy Bright',leaves_bypassed:false};
+    context.currentPlan.change=change;context.currentPlan.afx3_ticket.change=change;
+    ui.renderRail();assert.match(node('blastbody').textContent,/already matches.*unchanged/);
+    ui.renderConfirm();node('ack').checked=true;node('afx3muted').checked=true;
+    await ui.arm();await ui.send();assert.equal(context.planSent,0);
+    assert.match(node('blastbody').textContent,/already matched/);
+  }else if(scenario==='model-impact'||scenario==='staged-impact'){
+    await reviewed();
+    const change={family:'DISTORT',channel:'A',control:'Model',model_reset:true,
+      before:'59 Bassguy Bright',after:'Brit 800 2204 High',amp_bypass_staging:scenario==='staged-impact'};
     context.currentPlan.change=change;context.currentPlan.afx3_ticket.change=change;
     context.currentPlan.afx3_ticket.warning='This replaces shared Amp A voicing. The amp stays bypassed.';
     ui.renderConfirm();
@@ -63,7 +72,7 @@ async function armed(){await reviewed();node('ack').checked=true;node('afx3muted
     assert.equal(calls.find(c=>c.path==='confirm').body.acknowledge_channel_reset,true);
     await ui.send();
     assert.equal(calls.find(c=>c.path==='send').body.acknowledge_channel_reset,true);
-    assert.match(node('blastbody').textContent,/voicing is replaced.*stays bypassed/);
+    assert.match(node('blastbody').textContent,scenario==='staged-impact'?/bypassed first/:/voicing is replaced.*stays bypassed/);
     assert.equal(node('storeafter').hidden,true);
     assert.equal(node('ack').checked,false);
   }else if(scenario==='scene-impact'||scenario==='bypass-impact'){

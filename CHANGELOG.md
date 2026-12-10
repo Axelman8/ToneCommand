@@ -5,6 +5,8 @@ Notable changes to ToneCommand. Dates are UTC.
 ## Unreleased
 
 ### Added
+- Connect explicit active-Amp preparation to the ordinary AI/Review/SEND flow
+  behind a separate non-overlapping opt-in, with visible staging impact.
 - Prepare active Amp A model changes on the shared owner through an explicit
   bypass-only stage, without level writes, automatic engage, Store or NAM.
 - Connect the two qualified Amp A model-reset choices to the shared AI and
