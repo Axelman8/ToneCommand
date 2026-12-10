@@ -5,7 +5,7 @@ exact fixture used for the 33.02 component measurements. In particular a
 display scale is NOT the normalized bulk scale or the signed-zero setter.
 See docs/AFX3-SETTINGS-MAP.md for the component evidence and its limits.
 """
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 import math
 from types import MappingProxyType
 
@@ -78,6 +78,22 @@ FIXTURES = MappingProxyType({
         _FORK+'19', protected_modifiers=(6, 16)),
     'GEQ': Fixture(50, 80, '10 Band Variable Q', ((15, 4),), _FORK+'21'),
 })
+
+# Scalar-only qualification. Do not change the default fixture used by model
+# resets or bypass transitions. This observed Double Verb fixture is active,
+# channel A, at exactly the retained -12 dB Level word; other contexts refuse.
+DOUBLE_VERB = replace(FIXTURES['DISTORT'], model='Double Verb Vibrato',
+    required_words=((0, 4), (21, 44563)), bypassed=False,
+    protected_modifiers=(0, 21), evidence='https://github.com/Axelman8/ToneCommand/'
+    'blob/pr/axefx3-doubleverb-settings-20261210/docs/AFX3-DOUBLEVERB-SETTINGS.md')
+
+
+def scalar_fixture(family, words):
+    """Select qualified scalar metadata, never model or bypass permission."""
+    if (family == 'DISTORT' and type(words) is list and len(words) == 568
+            and words[0] == 4):
+        return DOUBLE_VERB
+    return FIXTURES[family]
 
 # Keys are FM9 parameter IDs. Values are measured FX3 words, not inferred IDs.
 PARAMS = MappingProxyType({

@@ -116,9 +116,11 @@ class SettingsReview:
 
     def preview(self):
         before = json.loads(self.baseline)
+        fixture = measured.scalar_fixture(self.edit.family,
+            before['state']['bulk'][str(self.edit.fixture.effect_id)])
         return dict(preset=self.edit.preset, scene=before['state']['scene'],
             family=self.edit.family, channel='A', instance=1,
-            model=self.edit.fixture.model, control=self.edit.row.label,
+            model=fixture.model, control=self.edit.row.label,
             before=before['shown'], after=self.edit.value,
             shared_channel=True, stored=False,
             warning='Other scenes sharing channel A share this setting. Routing, levels and bypass stay unchanged.')
@@ -185,6 +187,7 @@ class SettingsWriter(LiveReader):
         eid = fixture.effect_id
         blocks = [b for b in state['status'] if b['effect_id'] == eid]
         words = state['bulk'].get(str(eid))
+        fixture = measured.scalar_fixture(edit.family, words)
         if (state['preset'][0] != edit.preset or len(blocks) != 1
                 or blocks[0]['channel'] != fixture.channel or blocks[0]['channels_supported'] != 4
                 or (fixture.bypassed is not None and blocks[0]['bypassed'] is not fixture.bypassed)

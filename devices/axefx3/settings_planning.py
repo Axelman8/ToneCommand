@@ -148,6 +148,7 @@ def inspect(dev):
             fixture = measured.FIXTURES[family]
             blocks = [b for b in initial['status'] if b['effect_id']==fixture.effect_id]
             words = initial['bulk'].get(str(fixture.effect_id))
+            fixture = measured.scalar_fixture(family, words)
             if (len(blocks)!=1 or blocks[0]['channel']!=0 or blocks[0]['channels_supported']!=4
                     or (fixture.bypassed is not None and blocks[0]['bypassed'] is not fixture.bypassed)
                     or words is None or len(words)!=fixture.words
