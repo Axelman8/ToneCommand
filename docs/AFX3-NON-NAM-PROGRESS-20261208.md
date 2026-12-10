@@ -1,5 +1,10 @@
 # Non-NAM delivery snapshot, 8 December 2026
 
+Historical evidence snapshot. The current delivery order is the AI-first
+10 December update in AFX3-NON-NAM-DELIVERY-PLAN.md. The family/UI sequence
+below is retained as proof history, not a request to merge every manual UI.
+New table draft24 and generic writer draft25 consume the measurements.
+
 This is an evidence index, not a feature registry, release or deployment.
 Baseline upstream remains1.6.9/c031373. The canonical broader integration
 installation is unchanged. Every linked item below is a separate draft on

@@ -1,5 +1,41 @@
 # Axe-Fx III non-NAM delivery plan
 
+## Current direction, 10 December 2026
+
+This update supersedes the family-by-family-first order below, following
+monzta1's feedback in issue2 comment7540126459. AI planning moves to the next
+delivery step, not the end of the coverage programme.
+
+1. Reviewed upstream foundations344-348: current-head CI is green. The owner
+   connector could not mark344 ready; maintainer help is requested in issue2
+   comment7576936855. NAM execution remains deferred regardless of contract merge.
+2. One shared-key measured settings table: draft24, 26 controls, eight families.
+   Firmware/model/channel/dependency and original bypass conditions are explicit.
+3. One generic preserving scalar writer: draft25, consuming24. No copied family
+   writers or separate manual screens are required for the new path.
+4. Wire the table to planner limits, pre-Review validation and ordinary
+   Review/Confirm/Send. The initial caller is one current-sound scalar proposal;
+   it does not claim bypass/scene execution, multi-action builds or new presets.
+5. Qualify the refactor and consuming caller on the MK2, independently compare
+   changed/restored state in Axe-Edit and retain separate audible acceptance.
+   Existing component proof does not automatically qualify a new adapter.
+6. Integrate the measured bypass/scene operations and expand beyond the first
+   scalar caller, then model choice. Continue small focused contributions.
+   Preserve the old component evidence; mark replaced drafts with links rather
+   than deleting history. NAM stays last.
+
+Manual family UI drafts7/9/13/15/18/20/22 and status follow-ups16/23 are not
+proposed as separate screens to land. Reuse relevant behavior in the shared
+workflow. Do not merge the whole fork or claim all hardware functions are done.
+
+Qualification currently requires muted external monitoring. That is a test
+precaution, not a physical limiter. Player auditioning policy must distinguish
+bounded scalar edits from model/scene/bypass transitions and modifier-owned
+levels. Do not silently remove or perpetuate a guard without explaining its
+risk and collecting suitable evidence.
+
+## Historical starting plan
+
 8 December 2026. Target: small independently reviewable contributions toward
 complete Axe-Fx III support. NAM is the final workstream, not a prerequisite for
 ordinary Amp/Cab/effect rigs. This document enables no device operation.
