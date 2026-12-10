@@ -5,9 +5,14 @@ Notable changes to ToneCommand. Dates are UTC.
 ## Unreleased
 
 ### Added
+- Wire an opt-in Axe-Fx III typed request to one measured current-sound
+  adjustment through the existing Review/Confirm/Send stages. No full build,
+  transitions, Store or NAM. Muted MK2 native/browser acceptance is recorded;
+  physical MK1, audible acceptance and normal-install activation remain separate.
 - Add a table-driven preserving Axe-Fx III scalar component with one-use,
   expiring writes and independent full observed-state verification. Not enabled
-  in the application; native acceptance of the refactor remains required.
+  by default; all26 rows changed/restored on a real MK2 with independent
+  Axe-Edit comparison on 10 December.
 - Record the measured Axe-Fx III settings vocabulary and fixture conditions
   for shared planning and preservation. This data-only table enables no writes.
 

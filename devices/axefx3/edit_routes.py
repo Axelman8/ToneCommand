@@ -14,8 +14,15 @@ from fm9.device import ReadOnly
 from fm9.paths import resource_path
 from .amp_writer import AmpWriter, AmpReadbackError
 from .beta5_amp_writer import Beta5AmpWriter
+from .settings_writer import SettingsWriter, SettingsReadbackError
 from .edit_workflow import EditWorkflow
 
+OTHER_WRITER_FLAGS = ('TONECOMMAND_AXEFX3_REVIEWED_AMP',
+    'TONECOMMAND_AXEFX3_REVIEWED_AMP_BETA5', 'TONECOMMAND_AXEFX3_REVIEWED_AMP_3302',
+    'TONECOMMAND_AXEFX3_REVIEWED_PHASER_3302', 'TONECOMMAND_AXEFX3_REVIEWED_DRIVE_3302',
+    'TONECOMMAND_AXEFX3_REVIEWED_CHORUS_3302', 'TONECOMMAND_AXEFX3_REVIEWED_DELAY_3302',
+    'TONECOMMAND_AXEFX3_REVIEWED_REVERB_3302', 'TONECOMMAND_AXEFX3_REVIEWED_COMPRESSOR_3302',
+    'TONECOMMAND_AXEFX3_REVIEWED_GEQ_3302')
 
 def enabled():
     return configured_writer() is not None
@@ -24,6 +31,9 @@ def enabled():
 def configured_writer():
     legacy = os.environ.get('TONECOMMAND_AXEFX3_REVIEWED_AMP') == '1'
     beta5 = os.environ.get('TONECOMMAND_AXEFX3_REVIEWED_AMP_BETA5') == '1'
+    ai = os.environ.get('TONECOMMAND_AXEFX3_AI_3302') == '1'
+    if ai:
+        return None if any(os.environ.get(k)=='1' for k in OTHER_WRITER_FLAGS) else SettingsWriter
     if legacy == beta5:  # Neither, or conflicting explicit selections: no writer.
         return None
     return Beta5AmpWriter if beta5 else AmpWriter
@@ -34,6 +44,9 @@ def connect(chassis):
     if (os.environ.get('TONECOMMAND_AXEFX3_REVIEWED_AMP') == '1'
             and os.environ.get('TONECOMMAND_AXEFX3_REVIEWED_AMP_BETA5') == '1'):
         raise ReadOnly('Select only one explicitly measured Amp experiment')
+    if (os.environ.get('TONECOMMAND_AXEFX3_AI_3302') == '1'
+            and any(os.environ.get(k)=='1' for k in OTHER_WRITER_FLAGS)):
+        raise ReadOnly('The shared AI writer cannot overlap another writer')
     if not enabled():
         from .adapter import AxeFxIII
         return AxeFxIII(chassis=chassis)
@@ -88,7 +101,7 @@ def register(app, host):
             return refused('This connection has no explicitly enabled reviewed Amp writer')
         try:
             return getattr(flow, method)(**payload)
-        except AmpReadbackError as exc:
+        except (AmpReadbackError, SettingsReadbackError) as exc:
             return refused('A write may have happened. Keep external audio muted; no retry or Undo. '+str(exc), uncertain=True)
         except ReadOnly as exc:
             return refused(exc)
@@ -107,6 +120,9 @@ def register(app, host):
             dev = selected()
             if dev is None:
                 return dict(configured=False, available=False)
+            if type(dev) is SettingsWriter:
+                return dict(configured=True, available=False, ai_planning=True,
+                    reason='Use the request field for one measured current-sound adjustment.')
             try:
                 dev._identity()  # Exact measured identity, never just a version label.
                 preset, scene, blocks = dev.current_preset(), dev.current_scene(), dev.status_dump()
