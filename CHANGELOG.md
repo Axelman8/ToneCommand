@@ -5,6 +5,9 @@ Notable changes to ToneCommand. Dates are UTC.
 ## Unreleased
 
 ### Added
+- Prepare an Amp A model-reset component on the shared current-sound owner,
+  retaining explicit reset consent and whole-state/eight-scene preservation.
+  Two measured models only; no app activation, Store or NAM.
 - Connect a separate Axe-Fx III transition opt-in to ordinary AI requests and
   Review/Confirm/SEND. One qualified setting, bypass or existing scene recall;
   preparation stays read-only. No full rig, model/channel choice or Store.
