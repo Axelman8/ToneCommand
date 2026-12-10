@@ -4,6 +4,10 @@ Notable changes to ToneCommand. Dates are UTC.
 
 ## Unreleased
 
+### Added
+- Record the measured Axe-Fx III settings vocabulary and fixture conditions
+  for shared planning and preservation. This data-only table enables no writes.
+
 ### Site
 - The /admin/metrics traffic page is current again. Its nightly numbers
   now land on a separate `metrics` branch (main requires the tests check,
