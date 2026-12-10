@@ -34,3 +34,7 @@ New runtime/provider/native/editor evidence must be recorded independently.
 Existing scalar row qualifications, physical MK1 and audible acceptance are
 not inferred from model-reset success. This is not a full rig builder or a
 physical loudness limiter. The normal installed fork is not auto-updated.
+
+The [dated hardware record](AFX3-AI-MODEL-HARDWARE-20261210.md) records the
+completed two-model native and ordinary real-provider browser trials, exact
+sources/counts/timings, independent editor modes, saved restoration and limits.

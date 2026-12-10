@@ -36,3 +36,15 @@ def test_main_plan_has_no_iii_sweep_undo_or_unrun_tone_check():
         capture_output=True,text=True,encoding='utf-8',timeout=15)
     assert result.returncode == 0, result.stderr
     assert '"passed":true' in result.stdout
+
+
+def test_model_preview_uses_the_observed_source_in_the_shared_renderer():
+    node=shutil.which('node')
+    if not node:
+        if os.environ.get('CI'):
+            pytest.fail('Node is required for the model-preview check')
+        pytest.skip('Node is not installed')
+    result=subprocess.run([node,str(ROOT/'tests/axefx3_model_preview_ui.cjs'),
+        str(ROOT/'ui/index.html')],capture_output=True,text=True,encoding='utf-8',timeout=15)
+    assert result.returncode==0,result.stderr
+    assert '"passed":true' in result.stdout
