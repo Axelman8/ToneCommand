@@ -42,11 +42,27 @@ the backend's blocking call. No claim that every provider is interruptible.
 
 Tests drive the ordinary API and review/confirm/send routes using independent
 synthetic MIDI ports and an isolated fake AI. They cover successful application,
-no duplicate SEND, unsupported requests and state/connection races. This is
-not native browser, real-provider, MK1, audible or stored-memory hash evidence.
-Native MK2 regression of the refactored writer and real typed-request/browser
-acceptance are still required before deploying this pilot to the normal app.
-The installed broader fork is not changed by publishing this draft.
+no duplicate SEND, unsupported requests and state/connection races.
+
+On 10 December, the clean generic writer was qualified on MK2/33.02.20261113:
+all 26 mapped controls were changed, independently compared in Axe-Edit and
+explicitly restored. A real browser then submitted two typed requests through
+the ordinary plan/stream, Review, Confirm and SEND routes: Gain1.8 to2.3 and a
+new request restoring1.8. Both were verified by fresh complete native reads
+and independent Axe-Edit comparison. This was real model output, not mocked
+HTTP. See [the dated hardware record](AFX3-SETTINGS-HARDWARE-20261210.md).
+
+The provider fixture was a private authenticated loopback endpoint using the
+owner's existing, previously qualified Codex text runner/account/model. The
+public 1.6.9 planner's existing HTTP transport was used without changing the
+normal installation, saved provider, credentials or model. The private bridge
+is not included here and does not qualify a shipped Codex backend, every
+provider, a fresh user installation or provider cancellation.
+
+No audible acceptance or physical MK1 test is claimed. Reloading saved329
+matched the full original observation and all eight original scene maps;
+this is not a hash survey of every saved preset or NAM/IR memory. The installed
+broader fork is not changed by publishing this draft.
 
 The qualification mute requirement and previous bypass conditions are retained.
 Player auditioning with monitoring on needs a separate justified policy and

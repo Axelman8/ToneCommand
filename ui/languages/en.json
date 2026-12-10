@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "catalog_version": "1.5.16-lang.2",
-  "catalog_sha256": "f7ea1abc03b079096a0abe06e8c677a3dd8ca1ffe626f901f428a5d5857cedb6",
+  "catalog_sha256": "dba2f95625950e242f40a83f33ee74f35797ba8ece2e2474e9b39d5df71c7dbe",
   "locale": "en",
   "name": "English",
   "translations": {
@@ -272,6 +272,7 @@
     "Gain / level": "Gain / level",
     "Geen access token of wachtwoord": "Geen access token of wachtwoord",
     "General controls remain read-only. This opt-in proposal edits only Amp 1/channel A Gain or Mid through REVIEW, CONFIRM and SEND. No Store or automatic Undo.": "General controls remain read-only. This opt-in proposal edits only Amp 1/channel A Gain or Mid through REVIEW, CONFIRM and SEND. No Store or automatic Undo.",
+    "General controls remain read-only. Use the request field for one measured current-sound adjustment through REVIEW, CONFIRM and SEND. No Store or automatic Undo.": "General controls remain read-only. Use the request field for one measured current-sound adjustment through REVIEW, CONFIRM and SEND. No Store or automatic Undo.",
     "Get a problem report": "Get a problem report",
     "GitHub language packs": "GitHub language packs",
     "Go to CONFIRM first.": "Go to CONFIRM first.",
@@ -771,6 +772,7 @@
     "Fast Pos",
     "Firmware-specific name list, not a live amp inventory or download. The models are already on the Fractal.",
     "General controls remain read-only. This opt-in proposal edits only Amp 1/channel A Gain or Mid through REVIEW, CONFIRM and SEND. No Store or automatic Undo.",
+    "General controls remain read-only. Use the request field for one measured current-sound adjustment through REVIEW, CONFIRM and SEND. No Store or automatic Undo.",
     "I confirm a permanent NAM memory write.",
     "I confirm overwriting NAM slot {{v0}}, including other presets that use it.",
     "I confirm permanent storage in the current preset shown.",

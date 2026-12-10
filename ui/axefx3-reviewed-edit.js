@@ -199,7 +199,9 @@ window.AFX3ReviewedEdit = (() => {
         :tcText("Transmission was not verified. Keep external audio muted and inspect the device before continuing.");
     node('reversebody').textContent=tcText("Edit buffer only; nothing is permanently stored. No automatic Undo.");
   }
-  const readonlyNote=()=>ticket()?.change?.family ? tcText("Edit buffer only; nothing is permanently stored. No automatic Undo.") : tcText("General controls remain read-only. This opt-in proposal edits only Amp 1/channel A Gain or Mid through REVIEW, CONFIRM and SEND. No Store or automatic Undo.");
+  const readonlyNote=()=>metadata?.ai_planning
+    ?tcText("General controls remain read-only. Use the request field for one measured current-sound adjustment through REVIEW, CONFIRM and SEND. No Store or automatic Undo.")
+    :ticket()?.change?.family ? tcText("Edit buffer only; nothing is permanently stored. No automatic Undo.") : tcText("General controls remain read-only. This opt-in proposal edits only Amp 1/channel A Gain or Mid through REVIEW, CONFIRM and SEND. No Store or automatic Undo.");
   const completionNote=()=>tcText(". This edit stays unsaved. There is no automatic Undo.");
   return {active,prepare,review,restart,renderConfirm,consentChanged,arm,send,invalidate,poll,lockCards,renderRail,readonlyNote,completionNote};
 })();

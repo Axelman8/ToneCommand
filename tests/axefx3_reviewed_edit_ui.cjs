@@ -20,6 +20,7 @@ const context={console,structuredClone,JSON,Promise,Error,Number,String,document
     const path=url.split('/').pop(),body=options.body?JSON.parse(options.body):null;
     calls.push({path,body});
     if(hold?.path===path){const current=hold;hold=null;await current.promise;}
+    if(path==='state'&&scenario==='ai-hint')return {ok:true,json:async()=>({configured:true,available:false,ai_planning:true})};
     if(path==='state')return {ok:true,json:async()=>({configured:true,available:true,preset:321,scene:1,
       values:{DISTORT_DRIVE:3,DISTORT_MID:5}})};
     if(path==='discard')return {ok:true,json:async()=>({stage:'request'})};
@@ -41,7 +42,14 @@ async function reviewed(){await prepared();await ui.review();ui.renderConfirm();
 async function armed(){await reviewed();node('ack').checked=true;node('afx3muted').checked=true;await ui.arm();}
 
 (async()=>{
-  if(scenario==='lifecycle'){
+  if(scenario==='ai-hint'){
+    await ui.poll(III);
+    assert.equal(node('afx3editbox').hidden,true);
+    assert.match(ui.readonlyNote(),/request field.*measured current-sound/);
+    assert.doesNotMatch(ui.readonlyNote(),/only Amp 1/);
+    context.currentPlan={afx3_edit:true,afx3_ticket:null};context.stage='send';context.stageDone.send=true;
+    assert.match(ui.readonlyNote(),/request field.*measured current-sound/);
+  }else if(scenario==='lifecycle'){
     await armed();assert.equal(count('send'),0);assert.equal(node('apply').hidden,false);
     await ui.send();assert.equal(count('send'),1);assert.equal(context.currentPlan.afx3_ticket,null);
     assert.equal(node('storeafter').hidden,true);await ui.send();assert.equal(count('send'),1);
