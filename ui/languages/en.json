@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "catalog_version": "1.5.16-lang.2",
-  "catalog_sha256": "3bd0a0b5e14c2372534926c80ffdea30e6aa5589dfc3f96ec91622ca8ef0e75e",
+  "catalog_sha256": "860ce02a00a306ad5dde8dfa9cd956d22a00b28d56dde9f3c1dc923519de5540",
   "locale": "en",
   "name": "English",
   "translations": {
@@ -73,6 +73,7 @@
     "After SEND, check tone and balance at low physical volume.": "After SEND, check tone and balance at low physical volume.",
     "All slots occupied: choose a slot deliberately": "All slots occupied: choose a slot deliberately",
     "Also search when preparing my proposal": "Also search when preparing my proposal",
+    "Amp A voicing is replaced in every scene sharing A; the amp stays bypassed.": "Amp A voicing is replaced in every scene sharing A; the amp stays bypassed.",
     "Amp and cab choices per scene: see the scene table for model, IR name, bank and channel.": "Amp and cab choices per scene: see the scene table for model, IR name, bank and channel.",
     "Amp direction: {{v0}}. NAM search term: {{v1}}. Possible effects: {{v2}}. These are interpretations, not promised parameter writes.": "Amp direction: {{v0}}. NAM search term: {{v1}}. Possible effects: {{v2}}. These are interpretations, not promised parameter writes.",
     "An explicit wah binding in your text is used if the build route supports it. Otherwise an existing binding is preserved.": "An explicit wah binding in your text is used if the build route supports it. Otherwise an existing binding is preserved.",
@@ -294,6 +295,7 @@
     "I confirm the selected target slot.": "I confirm the selected target slot.",
     "I have reviewed the preset, block and controller.": "I have reviewed the preset, block and controller.",
     "I have reviewed the preset, channels, scenes and changes.": "I have reviewed the preset, channels, scenes and changes.",
+    "I reviewed the target and acknowledge replacing the shared Amp A voicing.": "I reviewed the target and acknowledge replacing the shared Amp A voicing.",
     "I reviewed the target and affected scenes": "I reviewed the target and affected scenes",
     "I reviewed the target and the shared-channel warning.": "I reviewed the target and the shared-channel warning.",
     "I reviewed the target and the verification scene recalls.": "I reviewed the target and the verification scene recalls.",
@@ -784,6 +786,7 @@
     "I confirm the selected target slot.",
     "I have reviewed the preset, block and controller.",
     "I have reviewed the preset, channels, scenes and changes.",
+    "I reviewed the target and acknowledge replacing the shared Amp A voicing.",
     "I reviewed the target and affected scenes",
     "I reviewed the target and the shared-channel warning.",
     "I reviewed the target and the verification scene recalls.",
