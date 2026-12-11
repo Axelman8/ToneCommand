@@ -191,7 +191,7 @@ def compile_design(reg,raw,contract=None):
     from .official33_controls import control
     from . import official33_quality,scene_contract
     d=Design.model_validate(raw);amps=amp_catalog.roster(amp_catalog.FIRMWARE)
-    if d.controllers and not official33_scope.controllers(reg.firmware):
+    if d.controllers and not official33_scope.controllers(reg.firmware,getattr(reg,'hardware_variant',None)):
         raise ValueError('New controller bindings need separate qualification on this firmware')
     cabs=beta5_core_plan.cabinet_choices(reg);ordinals=[];choices=[];drive_ordinals=[]
     for index,voice in enumerate(d.voices):
@@ -266,7 +266,7 @@ def reference(reg):
         amp_level_db_max=-12,delay_feedback_max_percent=35,
         existing_preset_workflow='Full reviewed rebuild of this exact route, not a targeted text patch preserving original settings',
         unsupported=['NAM','Store','arbitrary routing','global CC changes','Dyna-Cabs','unmeasured effects/models']
-            + ([] if official33_scope.controllers(reg.firmware) else ['new controller bindings'])))
+            + ([] if official33_scope.controllers(reg.firmware,getattr(reg,'hardware_variant',None)) else ['new controller bindings'])))
 
 
 SYSTEM='''Design a playable Axe-Fx III AMP/CAB preset using the supplied exact catalog.

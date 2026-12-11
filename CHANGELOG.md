@@ -8,6 +8,11 @@ Notable changes to ToneCommand. Dates are UTC.
 - Read a modifier's Source through the passive device-display query. Virtual
   modifier objects are not effect-model selectors; real model pid0 queries
   remain refused. This adds no SET or controller-binding permission.
+- Add a separate exact MK2 FW33.02 controller qualification gate for the
+  inherited first Wah/Volume/Pitch targets and External 1/2. Keep unknown
+  identities, other chassis, custom curves, global CC maps and Store separate.
+  New-profile operations require both complete-state and formatted display
+  readback; existing FW33.01 execution remains unchanged.
 
 ### Axe-Fx III workspace launch
 - Keep the selected Build or CurrentSound entry path in the authenticated

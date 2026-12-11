@@ -242,7 +242,7 @@ def register(app, host):
                         official33_supported=True,ai_clarification_supported=True,amp_refresh_supported=True,scene_contract_supported=True,
                         existing_edit_supported=existing_review.RELEASED and official33_scope.existing_edits(dev),
                         expression_bindings=expression_choices.existing(now),
-                        controller_bindings_supported=official33_scope.controllers(dev.reg.firmware),
+                        controller_bindings_supported=official33_scope.controllers(dev.reg.firmware,getattr(dev.reg,'hardware_variant',None)),
                         navigation_supported=navigation.supported(dev),amp_inventory=amp_inventory.report(dev.reg),
                         preset=now['preset'][0],name=now['preset'][1],scene=now['scene'],
                         cab_count=len(dev.reg.cab_catalog.names),route_problem=problem,

@@ -85,11 +85,11 @@ def _profiles(reg, mode):
             ('graphic_eq','10 Band Variable Q'),('parametric_eq','Five measured PEQ bands'),
             ('post_eq','Measured GEQ/PEQ bands'),('pitch','Advanced Whammy, 0 to +12 semitones'),
             ('volume','Volume'))}
-        if official33_scope.controllers(reg.firmware):
+        if official33_scope.controllers(reg.firmware,getattr(reg,'hardware_variant',None)):
             result['wah_controller']=('User-selected External 1/2, Off/Fast Pos','Shared A for Auto Engage; inactive scenes on B')
         from . import official33_drive
         result['drive']=(', '.join(official33_drive.choices(reg).values()),'A-D follow the selected complete voice; only supplied qualified models')
-        if official33_scope.controllers(reg.firmware):
+        if official33_scope.controllers(reg.firmware,getattr(reg,'hardware_variant',None)):
             result['volume_controller']=('User-selected External 1/2, Auto Engage Off','Existing global CC mapping is not changed')
         return result
     result = {}

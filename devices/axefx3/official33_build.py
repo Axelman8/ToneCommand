@@ -303,6 +303,9 @@ def skip(now,op):
 
 
 def verify_display(dev,op):
+    if op.kind in ('allocate','source','auto','scope'):
+        from . import official33_controllers
+        official33_controllers.verify_display(dev,op);return
     if op.kind=='drive_param':
         official33_drive.display(dev,official33_drive.Scalar(op.pid,op.value));return
     if op.kind=='amp_detail':
@@ -393,7 +396,7 @@ class Reviews:
                     if op.kind=='verify':
                         verify_scene(before,ticket['plan'],op.value);results.append(dict(ok=True,detail=f'Scene {op.value} persisted map verified',hardware_sent=False));continue
                     if skip(before,op):
-                        if op.kind in ('amp_detail','drive_param'):verify_display(dev,op)
+                        if op.kind in ('amp_detail','drive_param','allocate','source','auto','scope'):verify_display(dev,op)
                         results.append(dict(ok=True,detail=f'{op.kind}: {op.eid} already verified or controlled; no reset',hardware_sent=False));continue
                     frame=op.frame(before);self.guard.check(frame[5])
                     if self.clock()>=ticket['expires']:raise ValueError('Build review expired after preflights; no SET')

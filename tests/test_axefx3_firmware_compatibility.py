@@ -43,7 +43,8 @@ def test_changed_full_identity_is_not_just_a_warning():
     assert not build.supported(dev)
 
 
-def test_eight_scenes_use_old_bounded_ops_but_not_new_controller_or_drive_permissions():
+def test_eight_scenes_use_old_bounded_ops_but_not_held_controller_or_drive_permissions(monkeypatch):
+    monkeypatch.setattr(scope,'CONTROLLERS3302',False)
     dev=Device();scope.confirm(dev,dev.reg.firmware,'mk2',True)
     raw=design(8);plan=plans.compile_design(dev.reg,raw)
     assert len(plan['scenes'])==8

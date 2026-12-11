@@ -23,7 +23,8 @@ _EDGES={identity.RELEASE3302_KEY:dict(parent=_PARENT,
     metadata_version=[33,2],
     unchanged_snapshot=_SNAPSHOT_SHA,
     source_sha='2484edb4f6d90643e06aaa69e276e9edf9f98ae7b2520b3f63b0914616d91971',
-    contracts={'preset_transport':True,'amp_bulk_layout':True,'amp_display_codec':True})}
+    contracts={'preset_transport':True,'amp_bulk_layout':True,'amp_display_codec':True,
+        'modifier_layout':True})}
 
 
 def report(firmware,chassis):
@@ -66,7 +67,9 @@ def _cached_report(firmware,chassis,signature,flags):
     features.extend(Feature(name,True,contracts=(contract,)) for name,contract in (
         ('controller_bindings','modifier_layout'),('free_grid','grid_protocol'),
         ('nam_installation','nam_memory'),('preset_store','preset_storage')))
-    contracts=(edge['contracts'] if chassis=='mk2' else {'preset_transport':True}) if trusted and chassis in ('mk1','mk2') else {}
+    contracts=(dict(edge['contracts']) if chassis=='mk2' else {'preset_transport':True}) if trusted and chassis in ('mk1','mk2') else {}
+    from . import official33_scope
+    if not official33_scope.controllers(firmware,chassis):contracts.pop('modifier_layout',None)
     result=advance('axefx3',_PARENT,firmware,before,after,features,contracts=contracts)
     result.update(chassis=chassis,baseline_scope_preserved=True,
         boundary_receipt_available=trusted and chassis in ('mk1','mk2'),metadata_source=source,
@@ -75,8 +78,9 @@ def _cached_report(firmware,chassis,signature,flags):
 
 
 def _flags():
-    from . import existing_controls,official33_controls
-    return (official33_controls.RELEASED,*(e.RELEASED for e in existing_controls.AMP_EXTENSIONS))
+    from . import existing_controls,official33_controls,official33_scope
+    return (official33_controls.RELEASED,*(e.RELEASED for e in existing_controls.AMP_EXTENSIONS),
+        official33_scope.CONTROLLERS3302 is True)
 
 
 def _approved_snapshot():

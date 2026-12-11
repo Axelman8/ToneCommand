@@ -25,7 +25,8 @@ def facts(monkeypatch):
 def test_current_exact_bridge_inherits28_parent_scopes_without_retesting_them(facts):
     result=policy.report(identity.RELEASE3302_KEY,'mk2')
     assert len([n for n in result['inherited'] if n.startswith('amp:')])==28 and not result['test_required']
-    assert {'controller_bindings','free_grid','nam_installation','preset_store'}<=set(result['information_required'])
+    assert {'free_grid','nam_installation','preset_store'}<=set(result['information_required'])
+    assert 'controller_bindings' in result['inherited']
     assert not result['independently_retested_on_current']
     assert not result['permissions_changed'] and not result['hardware_written']
 
@@ -44,7 +45,7 @@ def test_missing_editor_caches_do_not_erase_recorded_current_approvals(monkeypat
     monkeypatch.setattr(policy,'metadata_pair',lambda *a,**k:(None,None))
     monkeypatch.setattr(policy,'metadata_signature',lambda *a,**k:('all-cache-files-removed',))
     result=policy.report(identity.RELEASE3302_KEY,'mk2')
-    assert len(result['inherited'])==100 and result['metadata_source']=='approved_scope_snapshot'
+    assert len(result['inherited'])==101 and result['metadata_source']=='approved_scope_snapshot'
     assert result['delta_coverage']=='approved_scope_only'
 
 
@@ -67,7 +68,7 @@ def test_missing_old_cache_uses_the_bundled_approved_snapshot(monkeypatch):
     monkeypatch.setattr(policy,'metadata_pair',lambda *a,**k:(None,current))
     monkeypatch.setattr(policy,'metadata_signature',lambda *a,**k:('snapshot-fallback',))
     result=policy.report(identity.RELEASE3302_KEY,'mk2')
-    assert len(result['inherited'])==100
+    assert len(result['inherited'])==101
     assert result['delta_coverage']=='approved_scope_only'
     assert not result['test_required'] and not result['new_options']
 
@@ -75,7 +76,7 @@ def test_missing_old_cache_uses_the_bundled_approved_snapshot(monkeypatch):
 def test_unrelated_raw_cache_changes_do_not_revoke_unchanged_approvals(facts):
     before,after=facts;after['cache_sha256']='private-name-or-unrelated-content-changed'
     result=policy.report(identity.RELEASE3302_KEY,'mk2')
-    assert len(result['inherited'])==100 and not result['test_required']
+    assert len(result['inherited'])==101 and not result['test_required']
 
 
 def test_changed_amp_parameter_only_queues_that_parameter(facts):
@@ -84,7 +85,7 @@ def test_changed_amp_parameter_only_queues_that_parameter(facts):
     row['signature']='0'*64
     result=policy.report(identity.RELEASE3302_KEY,'mk2')
     assert result['test_required']==['amp:47']
-    assert len(result['inherited'])==99 and policy.amp_parent(identity.RELEASE3302_KEY,'mk2',47) is None
+    assert len(result['inherited'])==100 and policy.amp_parent(identity.RELEASE3302_KEY,'mk2',47) is None
     assert policy.amp_parent(identity.RELEASE3302_KEY,'mk2',77)==identity.RELEASE3301_KEY
 
 

@@ -25,7 +25,7 @@ def rows(reg, mode='amp'):
 
 
 @pytest.mark.parametrize('variant',['mk1','mk2'])
-def test_compatibility_route_advertises_its_core_effects_without_write_or_controller_grants(variant):
+def test_compatibility_route_advertises_only_qualified_contexts_without_write_grants(variant):
     from devices.axefx3 import firmware_identity,official33_plan,official33_build
     from types import SimpleNamespace
     reg=registry(firmware_identity.RELEASE3302_KEY,variant)
@@ -35,10 +35,20 @@ def test_compatibility_route_advertises_its_core_effects_without_write_or_contro
     assert not official33_build.supported(SimpleNamespace(reg=reg))
     for feature in ('drive','chorus','delay','reverb','graphic_eq','compressor','parametric_eq'):
         assert index[feature]['executable'] and index[feature]['limitation'] is None
-    for feature in ('wah_controller','volume_controller','phaser','send_return'):
+    for feature in ('wah_controller','volume_controller'):
+        assert index[feature]['executable'] is (variant=='mk2')
+    for feature in ('phaser','send_return'):
         assert not index[feature]['executable']
     assert json.loads(official33_plan.reference(reg))['effect_catalog']==facts
     assert effects.executable(reg,'nam')==[]
+
+
+def test_held_current_controller_gate_removes_planning_claims(monkeypatch):
+    from devices.axefx3 import official33_scope,firmware_identity
+    monkeypatch.setattr(official33_scope,'CONTROLLERS3302',False)
+    index=rows(registry(firmware_identity.RELEASE3302_KEY,'mk2'))
+    assert not index['wah_controller']['executable']
+    assert not index['volume_controller']['executable']
 
 
 def test_full_vocabulary_is_explicit_without_midi_addresses_or_fake_rights():

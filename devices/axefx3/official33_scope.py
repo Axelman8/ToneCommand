@@ -5,6 +5,9 @@ from . import protocol
 
 # Enabled only after native, independent editor and normal TC acceptance.
 RELEASE3302 = False
+# Exact MK2 modifier allocation/source/mode/scope boundary, 11 December 2026.
+# No global CC mapping, other chassis, targets, sources or custom curves.
+CONTROLLERS3302 = True
 _consents = weakref.WeakKeyDictionary()
 
 
@@ -17,8 +20,10 @@ def buildable(firmware, variant):
             or RELEASE3302 and variant == 'mk2' and firmware == identity.RELEASE3302_KEY)
 
 
-def controllers(firmware):
-    return firmware == identity.RELEASE3301_KEY
+def controllers(firmware, variant=None):
+    return (firmware == identity.RELEASE3301_KEY
+            or CONTROLLERS3302 is True and variant == 'mk2'
+            and firmware == identity.RELEASE3302_KEY)
 
 
 def eligible(dev):
@@ -53,7 +58,9 @@ def describe(dev):
     return dict(available=eligible(dev), acknowledged=consented(dev),
         firmware=dev.reg.firmware, baseline=identity.RELEASE3301_KEY,
         variant=getattr(dev.reg, 'hardware_variant', None),
-        scope='Bounded AMP/CAB route, up to eight scenes and existing measured effect controls. No NAM, Dyna-Cabs, new controller bindings or Store.',
+        scope=('Bounded AMP/CAB route, up to eight scenes and existing measured effect controls. No NAM, Dyna-Cabs, '
+               + ('' if controllers(dev.reg.firmware,getattr(dev.reg,'hardware_variant',None)) else 'new controller bindings, ')
+               + 'or Store.'),
         warning='Firmware differs from the qualified baseline. Compatibility is not full firmware qualification. Each write must pass independent readback and preservation checks; any mismatch stops execution. External audio mute and normal SEND confirmation remain required.')
 
 

@@ -91,7 +91,7 @@ class Operation:
             if eid or value or type(pid) is not int or pid not in range(9):raise ValueError('Preset or scene1-8 name required')
             return NameEdit(state['preset'][0],self.text,pid or None).frame()
         if self.kind in ('allocate','source','auto','scope'):
-            if not official33_scope.controllers(state.get('firmware')):
+            if not official33_scope.controllers(state.get('firmware'),state.get('variant')):
                 raise ValueError('Controller writes are not qualified on this firmware')
             if eid not in TARGETS or pid:raise ValueError('Unmeasured controller operation')
             index=owner(state,eid)

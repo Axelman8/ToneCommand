@@ -86,7 +86,8 @@ def test_opaque_blocks_remain_readable_not_editable(fresh_snapshot):
     dev.outp.send.assert_not_called()
 
 
-def test_normal_state_exposes_existing_edits_but_not_new_bindings(workspace):
+def test_normal_state_exposes_existing_edits_but_not_held_bindings(workspace,monkeypatch):
+    monkeypatch.setattr(scope,'CONTROLLERS3302',False)
     client,dev,now,host,ai=workspace
     dev.reg.firmware=identity.RELEASE3302_KEY
     dev._request=Mock(return_value=RELEASE3302)

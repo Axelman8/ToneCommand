@@ -6,14 +6,31 @@ import mido
 
 from fm9.safety import sysex_guard
 from . import official33_build as build
-from . import official33_scope
+from . import official33_scope,firmware_identity
 from .official33_ops import Operation as Op,TARGETS,owner,curve
 
 LABELS={94:'Wah 1 / Control',102:'Volume 1 / Volume',110:'Pitch 1 / Control'}
 
 
 def supported(dev):
-    return build.supported(dev) and official33_scope.controllers(dev.reg.firmware)
+    return build.supported(dev) and official33_scope.controllers(dev.reg.firmware,getattr(dev.reg,'hardware_variant',None))
+
+
+def verify_display(dev,op):
+    """Keep the old profile unchanged; new qualification adds formatted readback."""
+    if dev.reg.firmware!=firmware_identity.RELEASE3302_KEY:return
+    now=build.snapshot(dev);index=owner(now,op.eid)
+    if index is None or not curve(now['modifiers'][index],op.eid):
+        raise ValueError('Modifier owner or complete curve changed before display verification')
+    record=now['modifiers'][index]
+    labels={0:{0:'NONE',12:'EXTERNAL 1',13:'EXTERNAL 2'},10:{0:'OFF',6:'FAST POS'},17:{0:'ALL',1:'CHAN A'}}
+    fields=(0,10,17) if op.kind=='allocate' else ({'source':0,'auto':10,'scope':17}[op.kind],)
+    for pid in fields:
+        wanted=record[pid] if op.kind=='allocate' else op.value
+        expected=labels[pid].get(wanted)
+        actual=dev.read_display_text(index+3,pid)
+        if expected is None or not isinstance(actual,str) or actual.strip().upper()!=expected:
+            raise ValueError('Independent modifier display differs; do not retry the SET')
 
 
 def assess(now,eid,source,auto):
@@ -87,7 +104,9 @@ class Reviews:
                 for op in ticket['ops']:
                     before=build.snapshot(dev)
                     if not build.same(before,current):raise ValueError('Concurrent state change')
-                    if build.skip(before,op):results.append(dict(ok=True,detail='Already verified; no write'));continue
+                    if build.skip(before,op):
+                        verify_display(dev,op)
+                        results.append(dict(ok=True,detail='Already verified; no write'));continue
                     frame=op.frame(before);self.guard.check(frame[5]);dev.outp.send(mido.Message('sysex',data=frame[1:-1]))
                     for _ in range(5):
                         self.pause(.15);after=build.snapshot(dev)
@@ -95,6 +114,7 @@ class Reviews:
                         except ValueError:continue
                         break
                     else:raise ValueError('Controller write not independently verified; no retry')
+                    verify_display(dev,op)
                     current=after;results.append(dict(ok=True,detail=f'{op.kind} verified'))
                 if not build.same(build.snapshot(dev),current):raise ValueError('Controller state did not settle')
                 return dict(ok=True,stored=False,results=results,detail='Binding verified. Physical pedal direction and global CC mapping remain unverified.')
