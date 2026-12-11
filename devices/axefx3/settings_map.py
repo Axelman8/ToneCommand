@@ -94,12 +94,19 @@ BRIT_800 = replace(FIXTURES['DISTORT'], model='Brit 800 2204 High',
     protected_modifiers=(0, 21), evidence='https://github.com/Axelman8/ToneCommand/'
     'blob/pr/axefx3-brit800-settings-20261211/docs/AFX3-BRIT800-SETTINGS.md')
 
+# The already-active clean voice is a separate observed scalar context, not
+# authority to reset/engage this model or edit any other instance/channel.
+DOUBLE_VERB_NORMAL = replace(FIXTURES['DISTORT'], model='Double Verb Normal',
+    required_words=((0, 225), (21, 44563)), bypassed=False,
+    protected_modifiers=(0, 21), evidence='https://github.com/Axelman8/ToneCommand/'
+    'blob/pr/axefx3-doubleverb-normal-settings-20261211/docs/AFX3-DOUBLEVERB-NORMAL-SETTINGS.md')
+
 
 def scalar_fixture(family, words):
     """Select qualified scalar metadata, never model or bypass permission."""
     if (family == 'DISTORT' and type(words) is list and len(words) == 568
-            and words[0] in (4, 14)):
-        return DOUBLE_VERB if words[0] == 4 else BRIT_800
+            and words[0] in (4, 14, 225)):
+        return {4:DOUBLE_VERB,14:BRIT_800,225:DOUBLE_VERB_NORMAL}[words[0]]
     return FIXTURES[family]
 
 # Keys are FM9 parameter IDs. Values are measured FX3 words, not inferred IDs.

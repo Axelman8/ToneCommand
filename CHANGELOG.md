@@ -10,6 +10,9 @@ Notable changes to ToneCommand. Dates are UTC.
   production locking remain unchanged. The portable shared fix is PR33.
 
 ### Added
+- Add the separately observed active Double Verb Normal Amp1/A scalar
+  context to the shared Gain/Mid table without widening reset, engage,
+  Level, controller, Store or NAM authority. Native qualification is separate.
 - Reduce redundant scalar planning captures with one bracketed read-only
   observation cohort. Keep independent displays, exact fixture checks and
   all fresh Review/SEND preservation and output-permit boundaries unchanged.
