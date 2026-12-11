@@ -10,6 +10,9 @@ Notable changes to ToneCommand. Dates are UTC.
   production locking remain unchanged. The portable shared fix is PR33.
 
 ### Added
+- Reduce redundant scalar planning captures with one bracketed read-only
+  observation cohort. Keep independent displays, exact fixture checks and
+  all fresh Review/SEND preservation and output-permit boundaries unchanged.
 - Explain familiar Amp/Drive/effect names for currently available shared III
   planner rows, without changing the table, schema, writer or admission scope.
   The synthetic streaming test uses a modeled observation clock rather than
