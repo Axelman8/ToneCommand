@@ -15,3 +15,10 @@ writer/output guards and all model/channel/firmware/modifier/level conditions
 are unchanged. Vocabulary cannot authorize another block, control, model,
 instance, Store, NAM, full build or multi-action plan. Real-provider acceptance
 must be recorded separately; a frozen-reference proposal is not hardware SEND.
+
+A local integration full run exposed a synthetic streaming test failing
+closed after its parser was descheduled beyond the production request budget.
+That positive fake-traffic test now models its observation clock locally.
+Production clocks, limits and negative deadline cases are unchanged. The
+retained failure is not relabeled as a pass; a new run is required. This is
+not permission to ignore a real device timeout or repeat an uncertain SET.

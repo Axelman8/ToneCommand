@@ -145,6 +145,14 @@ def test_scene_change_during_model_reply_refuses_before_review(live_host,monkeyp
 
 
 def test_streaming_twin_uses_the_same_transition_validation(live_host,monkeypatch):
+    # Fake traffic has no elapsed I/O. Model its clock, not a loaded runner's
+    # scheduler pauses; production request/parser deadlines remain unchanged.
+    from devices.axefx3 import live_observation
+    ticks=[0.]
+    def clock():
+        ticks[0]+=.001
+        return ticks[0]
+    monkeypatch.setattr(live_observation,'time',SimpleNamespace(monotonic=clock,sleep=lambda _:None))
     _,ports=live_host
     fake_plan(monkeypatch,SCENE)
     with TestClient(server.app) as client:
