@@ -3,7 +3,7 @@
 This changes tests only, not request timeouts, preservation, permits, review
 expiry, MIDI settle/retry behavior, production clocks or hardware admission.
 
-The two III AI transition/model fixtures supply all reply bytes synchronously.
+The III scalar/transition/model/staged AI fixtures supply reply bytes synchronously.
 Under a loaded Windows runner, a worker can nevertheless be descheduled after
 queuing that reply and before parsing it. The real 0.6-second request deadline
 then correctly refuses the stale observation. A test intended to exercise a
@@ -18,6 +18,11 @@ Retained stress results:
   18 skipped, one mapping-negative test stopped at an incomplete fresh identity
   rather than reaching its intended model/Level refusal. The inherited local
   Windows symlink-privilege fixture was explicitly deselected in that run.
+- The first clock-support head `db3fba6a064dce3d8ae4f4010d9ec6bc56ce818d`
+  passed 312 focused checks, but its full run passed 5360 with 18 skipped and
+  stopped one staged-model validation case at the same missing synthetic
+  identity. Its report is retained. The same explicit clock is therefore
+  requested by all four immediate-port AI caller fixtures, not just two.
 
 The injected immediate-port fixtures now explicitly request a module-local
 reader clock that advances by packet-observation work. They do not replace

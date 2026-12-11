@@ -19,7 +19,7 @@ OTHER_AI=('TONECOMMAND_AXEFX3_AI_3302','TONECOMMAND_AXEFX3_AI_TRANSITIONS_3302',
 
 
 @pytest.fixture
-def live_host(monkeypatch):
+def live_host(monkeypatch,axefx3_observation_clock):
     monkeypatch.setattr('fm9.midi_transport.open_ports',lambda *a,**k:pytest.fail('No real MIDI'))
     monkeypatch.setattr('devices.axefx3.staged_model_writer.time.sleep',lambda _:None)
     for flag in (*OTHER_AI,*edit_routes.OTHER_WRITER_FLAGS): monkeypatch.delenv(flag,raising=False)
