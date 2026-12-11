@@ -1,8 +1,9 @@
 """Opt-in one-edit host wiring, separate from the generic FM9 executor.
 
-Default connections stay read-only. Only an explicitly selected AmpWriter
-on the existing III connection can enter the reviewed bridge. No AI, model,
-grid, Store, retry, rollback or automatic SEND.
+Default connections stay read-only. Only an explicitly selected measured
+writer on the existing III connection can enter the reviewed bridge. The
+separate model opt-in admits only measured resets. No grid, Store, retry,
+rollback or automatic SEND.
 """
 import os
 
@@ -14,8 +15,18 @@ from fm9.device import ReadOnly
 from fm9.paths import resource_path
 from .amp_writer import AmpWriter, AmpReadbackError
 from .beta5_amp_writer import Beta5AmpWriter
+from .settings_writer import SettingsWriter, SettingsReadbackError
+from .current_writer import CurrentSoundWriter
+from .model_writer import ModelCurrentWriter
+from .staged_model_writer import StagedModelWriter
 from .edit_workflow import EditWorkflow
 
+OTHER_WRITER_FLAGS = ('TONECOMMAND_AXEFX3_REVIEWED_AMP',
+    'TONECOMMAND_AXEFX3_REVIEWED_AMP_BETA5', 'TONECOMMAND_AXEFX3_REVIEWED_AMP_3302',
+    'TONECOMMAND_AXEFX3_REVIEWED_PHASER_3302', 'TONECOMMAND_AXEFX3_REVIEWED_DRIVE_3302',
+    'TONECOMMAND_AXEFX3_REVIEWED_CHORUS_3302', 'TONECOMMAND_AXEFX3_REVIEWED_DELAY_3302',
+    'TONECOMMAND_AXEFX3_REVIEWED_REVERB_3302', 'TONECOMMAND_AXEFX3_REVIEWED_COMPRESSOR_3302',
+    'TONECOMMAND_AXEFX3_REVIEWED_GEQ_3302')
 
 def enabled():
     return configured_writer() is not None
@@ -24,6 +35,14 @@ def enabled():
 def configured_writer():
     legacy = os.environ.get('TONECOMMAND_AXEFX3_REVIEWED_AMP') == '1'
     beta5 = os.environ.get('TONECOMMAND_AXEFX3_REVIEWED_AMP_BETA5') == '1'
+    ai = os.environ.get('TONECOMMAND_AXEFX3_AI_3302') == '1'
+    transitions = os.environ.get('TONECOMMAND_AXEFX3_AI_TRANSITIONS_3302') == '1'
+    models = os.environ.get('TONECOMMAND_AXEFX3_AI_MODELS_3302') == '1'
+    staged = os.environ.get('TONECOMMAND_AXEFX3_AI_STAGED_MODELS_3302') == '1'
+    if ai or transitions or models or staged:
+        if sum((ai,transitions,models,staged))!=1 or any(os.environ.get(k)=='1' for k in OTHER_WRITER_FLAGS):
+            return None
+        return StagedModelWriter if staged else ModelCurrentWriter if models else CurrentSoundWriter if transitions else SettingsWriter
     if legacy == beta5:  # Neither, or conflicting explicit selections: no writer.
         return None
     return Beta5AmpWriter if beta5 else AmpWriter
@@ -34,6 +53,12 @@ def connect(chassis):
     if (os.environ.get('TONECOMMAND_AXEFX3_REVIEWED_AMP') == '1'
             and os.environ.get('TONECOMMAND_AXEFX3_REVIEWED_AMP_BETA5') == '1'):
         raise ReadOnly('Select only one explicitly measured Amp experiment')
+    ai=os.environ.get('TONECOMMAND_AXEFX3_AI_3302')=='1'
+    transitions=os.environ.get('TONECOMMAND_AXEFX3_AI_TRANSITIONS_3302')=='1'
+    models=os.environ.get('TONECOMMAND_AXEFX3_AI_MODELS_3302')=='1'
+    staged=os.environ.get('TONECOMMAND_AXEFX3_AI_STAGED_MODELS_3302')=='1'
+    if (ai or transitions or models or staged) and (sum((ai,transitions,models,staged))!=1 or any(os.environ.get(k)=='1' for k in OTHER_WRITER_FLAGS)):
+        raise ReadOnly('The shared AI writer cannot overlap another writer')
     if not enabled():
         from .readonly_adapter import AxeFxIII
         return AxeFxIII(chassis=chassis)
@@ -60,6 +85,7 @@ class Transition(Preparation):
 class Confirmation(Transition):
     target_confirmed: StrictBool
     external_audio_muted: StrictBool
+    acknowledge_channel_reset: StrictBool = False
 
 
 def register(app, host):
@@ -92,7 +118,7 @@ def register(app, host):
             return refused('This connection has no explicitly enabled reviewed Amp writer')
         try:
             return getattr(flow, method)(**payload)
-        except AmpReadbackError as exc:
+        except (AmpReadbackError, SettingsReadbackError) as exc:
             return refused('A write may have happened. Keep external audio muted; no retry or Undo. '+str(exc), uncertain=True)
         except ReadOnly as exc:
             return refused(exc)
@@ -111,6 +137,10 @@ def register(app, host):
             dev = selected()
             if dev is None:
                 return dict(configured=False, available=False)
+            if type(dev) in (SettingsWriter,CurrentSoundWriter,ModelCurrentWriter,StagedModelWriter):
+                return dict(configured=True, available=False, ai_planning=True,
+                    reason='Use the request field for one measured setting, effect bypass or existing scene recall.'
+                        if type(dev) in (CurrentSoundWriter,ModelCurrentWriter,StagedModelWriter) else 'Use the request field for one measured current-sound adjustment.')
             try:
                 dev._identity()  # Exact measured identity, never just a version label.
                 preset, scene, blocks = dev.current_preset(), dev.current_scene(), dev.status_dump()
@@ -145,7 +175,8 @@ def register(app, host):
         result['summary'] = 'One reviewed Amp 1/A edit. Other scenes sharing A may change. No Store or automatic Undo.'
         result['device'] = dict(preset=dict(number=result['expected_preset'], name=''),
                                 scene=dict(number=result['expected_scene']))
-        result['values'] = {result['actions'][0]['param']:result['change']['before']}
+        param=result['actions'][0]['param']
+        result['values'] = {param:result['change']['before']} if param else {}
         return result
 
     @app.post('/api/axefx3/edit/review')

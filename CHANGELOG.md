@@ -1044,6 +1044,51 @@ Notable changes to ToneCommand. Dates are UTC.
 - The library symlink security test explicitly skips WinError 1314 when a
   Windows account cannot create symlinks. All other OS errors still fail;
   the production path containment rule is unchanged.
+### Tests
+- Synchronize queued Gig Lock tests at actual lock entry instead of assuming
+  a request reaches the device lock within 0.3 seconds. Refusal assertions and
+  production locking remain unchanged. The portable shared fix is PR33.
+
+### Added
+- Qualify preserving Gain/Mid on the bypassed Brit 800 2204 High Amp 1/A
+  fixture at the exact observed -12 dB word, reusing the shared table/writer
+  and normal AI stages. No automatic engage, level write, Store or NAM.
+- Qualify preserving Gain/Mid adjustments on the observed active Double Verb
+  Amp 1/A fixture at -12 dB, reusing the shared table/writer and AI flow.
+  No new model-reset, bypass, Level, controller, Store or NAM permission.
+  Record native/independent-editor preservation and real typed-request SEND,
+  including the retained post-SEND helper wording mismatch and full restoration.
+- Connect explicit active-Amp preparation to the ordinary AI/Review/SEND flow
+  behind a separate non-overlapping opt-in, with visible staging impact.
+  Record exact-source native, real-browser SEND, independent editor and saved
+  restoration acceptance in docs/AFX3-AI-ACTIVE-HARDWARE-20261210.md.
+- Prepare active Amp A model changes on the shared owner through an explicit
+  bypass-only stage, without level writes, automatic engage, Store or NAM.
+- Connect the two qualified Amp A model-reset choices to the shared AI and
+  Review/Confirm/SEND flow behind a separate non-overlapping opt-in. The
+  target confirmation explicitly acknowledges replacement of shared voicing.
+  Review shows the independently observed old/new model names, not an
+  unread or inferred FM9 type value.
+- Prepare an Amp A model-reset component on the shared current-sound owner,
+  retaining explicit reset consent and whole-state/eight-scene preservation.
+  Two measured models only; no app activation, Store or NAM.
+- Connect a separate Axe-Fx III transition opt-in to ordinary AI requests and
+  Review/Confirm/SEND. One qualified setting, bypass or existing scene recall;
+  preparation stays read-only. No full rig, model/channel choice or Store.
+- Prepare a shared current-sound owner for measured effect bypass and scene
+  recall. Review stays read-only; confirmed muted SEND verifies preservation
+  of all eight scene maps. Not registered or native-qualified by this slice.
+- Wire an opt-in Axe-Fx III typed request to one measured current-sound
+  adjustment through the existing Review/Confirm/Send stages. No full build,
+  transitions, Store or NAM. Muted MK2 native/browser acceptance is recorded;
+  physical MK1, audible acceptance and normal-install activation remain separate.
+- Add a table-driven preserving Axe-Fx III scalar component with one-use,
+  expiring writes and independent full observed-state verification. Not enabled
+  by default; all26 rows changed/restored on a real MK2 with independent
+  Axe-Edit comparison on 10 December.
+- Record the measured Axe-Fx III settings vocabulary and fixture conditions
+  for shared planning and preservation. This data-only table enables no writes.
+
 ### Site
 - The /admin/metrics traffic page is current again. Its nightly numbers
   now land on a separate `metrics` branch (main requires the tests check,
