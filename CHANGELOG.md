@@ -4,6 +4,12 @@ Notable changes to ToneCommand. Dates are UTC.
 
 ## Unreleased
 
+### Scene-local effect intent
+- Do not turn an explicitly bypassed effect into an active requirement for
+  every scene just because its block or controller exists. Reject a conflicting
+  numbered-scene brief before concrete design, retaining the original request,
+  normal brief correction and all hardware gates. No silent feature removal.
+
 ### Axe-Fx III controller observation
 - Read a modifier's Source through the passive device-display query. Virtual
   modifier objects are not effect-model selectors; real model pid0 queries

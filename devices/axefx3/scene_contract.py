@@ -6,6 +6,7 @@ its own success criteria; no model, firmware or execution capability is added.
 from copy import deepcopy
 import json
 import re
+import unicodedata
 from typing import Annotated,Literal
 
 from pydantic import BaseModel,ConfigDict,Field,StrictInt
@@ -53,6 +54,11 @@ Use the effect_catalog to consider the complete musical vocabulary and its
 route-specific execution limits. List necessary effects in required_features,
 including those you select to realize the target. Do not omit a requirement
 merely because it is blocked; explain it and ask about an available alternative.
+required_features describes ACTIVE sound requirements in that particular scene,
+not every block present in the chain or every globally bound controller. An
+explicitly bypassed/off effect is NOT a required active feature in that scene.
+For example Wah on in scene1 and Wah bypassed in scene2 requires wah/control
+in scene1 only. Keep its block and binding; do not force it on in scene2.
 Resolved filter means wah_controller, NEVER pitch transposition.
 If the request has a genuinely unresolved conflict, ask one musical question.
 No technical implementation questions, routine confirmations, SEND or Store.
@@ -63,12 +69,60 @@ def user_evidence(prompt,turn):
     return '\n'.join([prompt]+[a['text'] for h in turn['history'] for a in h.get('answers',[])])
 
 
+def explicit_scene_bypasses(evidence):
+    """Narrow numbered user sections only, never infer an arbitrary signal path.
+
+    Reject contradictory ACTIVE requirements; do not silently edit the brief,
+    remove blocks, disable safety checks or treat an unbound pedal as bypass.
+    """
+    text=''.join(c for c in unicodedata.normalize('NFKD',evidence.casefold()) if not unicodedata.combining(c))
+    markers=list(re.finditer(r'(?:^|[.!?;\n])\s*(?:scene|szene)\s*([1-8])\b',text))
+    result={}
+    auxiliaries=r'(?:\s+(?:must|should|shall|will|remain|remains|be|stay|stays|blijft|moet|zal|blijven|zijn|worden|wordt|is|staat|always|altijd|fully|volledig|muss|soll|bleibt|sein|immer)){0,6}'
+    off=r'(?:bypass(?:ed)?|off|uit(?:geschakeld)?|aus(?:geschaltet)?|deaktiviert|disabled)'
+    on=r'(?:on|aan|active|enabled|ingeschakeld|an|aktiv|aktiviert|eingeschaltet)'
+    targets=((r'wah(?:wah)?',('wah','wah_controller')),(r'volume(?:/pan)?',('volume','volume_controller')),
+        (r'pitch',('pitch',)),(r'chorus',('chorus',)),(r'delay',('delay',)),
+        (r'reverb|galm',('reverb',)),(r'compressor',('compressor',)),
+        (r'geq|graphic\s+eq',('graphic_eq',)),(r'peq|parametric\s+eq',('parametric_eq',)))
+    for index,marker in enumerate(markers):
+        clause=text[marker.end():markers[index+1].start() if index+1<len(markers) else len(text)]
+        # A combined scene range/list is not an unambiguous single-scene section.
+        if re.match(r'\s*(?:and|en|und|to|t/m|-)\s*[1-8]\b',clause):continue
+        for alias,features in targets:
+            name=r'(?:'+alias+r')'
+            suffix=r'(?!\s+(?:controller|binding|source|bron|mapping)\b)'
+            pattern=r'\b(?:'+name+auxiliaries+r'\s+'+off+r'|'+off+r'\s+(?:(?:the|de|die|den)\s+)?'+name+suffix+r')\b'
+            blocked=enabled=False
+            for hit in re.finditer(pattern,clause):
+                prefix=re.split(r'[,;.!?\n]',clause[:hit.start()])[-1]
+                if re.search(r"\b(?:not|niet|never|nooit|nicht|don'?t|doesn'?t)\b",prefix):
+                    enabled=True;continue
+                blocked=True
+            positive=r'\b(?:'+name+auxiliaries+r'\s+'+on+r'|(?:enable|activate|engage|activeer)\s+(?:the\s+)?'+name+suffix+r')\b'
+            positive+=r'|\b'+name+auxiliaries+r'\s+(?:not|niet|nicht)'+auxiliaries+r'\s+'+off+r'\b'
+            for hit in re.finditer(positive,clause):
+                prefix=re.split(r'[,;.!?\n]',clause[:hit.start()])[-1]
+                if not re.search(r"\b(?:not|niet|never|nooit|nicht|don'?t|doesn'?t)\b",prefix):enabled=True
+            if blocked:
+                result.setdefault(int(marker[1]),set()).update(features)
+            elif enabled:
+                # A later explicit USER section/answer can revise an earlier
+                # off choice. Controller-mode text alone never does this.
+                result.get(int(marker[1]),set()).difference_update(features)
+    return {scene:features for scene,features in result.items() if features}
+
+
 def validate(raw,count,evidence):
     brief=Brief.model_validate(raw)
     if [s.scene for s in brief.scenes]!=list(range(1,count+1)):
         raise ValueError('Klankafspraken moeten alle scenes eenmaal in volgorde bevatten')
     normalized=' '.join(evidence.casefold().split())
+    bypasses=explicit_scene_bypasses(evidence)
     for s in brief.scenes:
+        conflict=set(s.required_features)&bypasses.get(s.scene,set())
+        if conflict:
+            raise ValueError(f'Scene {s.scene} explicitly bypasses {", ".join(sorted(conflict))}; do not require it as an active effect. Preserve its block/binding without forcing it on.')
         if s.scene==1:
             if s.reference_scene is not None or s.difference!='either' or s.reuse_quote is not None:
                 raise ValueError('De eerste scene is het uitgangspunt, geen hergebruik')
