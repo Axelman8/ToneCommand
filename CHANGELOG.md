@@ -5,7 +5,7 @@ Notable changes to ToneCommand. Dates are UTC.
 ## Unreleased
 
 ### Tests
-- Give the two immediate fake-port III AI fixtures a module-local packet
+- Give the four immediate fake-port III AI caller fixtures a module-local packet
   observation clock. Host descheduling is not missing synthetic MIDI. Keep
   real request/review deadlines and expiry-negative coverage unchanged.
 - Synchronize queued Gig Lock tests at actual lock entry instead of assuming
