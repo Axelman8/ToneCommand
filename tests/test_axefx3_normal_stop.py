@@ -6,6 +6,29 @@ import pytest
 from tools import stop_tonecommand as close
 
 
+def test_local_binary_http_response_has_no_proxy_redirect_or_locale_decoding(monkeypatch):
+    calls=[]
+    def build(*handlers):
+        assert len(handlers)==2 and handlers[0].proxies=={}
+        assert isinstance(handlers[1],close.NoRedirect)
+        def opened(request,timeout):
+            calls.append((request,timeout))
+            return io.BytesIO('{"detail":"caf\u00e9"}'.encode('utf-8'))
+        return SimpleNamespace(open=opened)
+    monkeypatch.setattr(close,'build_opener',build)
+    assert close.local('/api/controllers/disconnect',{},'synthetic-key')=={'detail':'caf\u00e9'}
+    request,timeout=calls[0]
+    assert request.full_url=='http://127.0.0.1:8909/api/controllers/disconnect'
+    assert request.get_method()=='POST' and request.data==b'{}' and timeout==15
+    assert request.get_header('X-tonecommand-key')=='synthetic-key'
+
+
+@pytest.mark.parametrize('body',[b'[]',b' '* (4*1024*1024+1)],ids=['array','oversize'])
+def test_local_http_response_stays_bounded_and_object_only(monkeypatch,body):
+    monkeypatch.setattr(close,'build_opener',lambda *a:SimpleNamespace(open=lambda *a,**k:io.BytesIO(body)))
+    with pytest.raises(RuntimeError):close.local('/api/axefx3/state')
+
+
 @pytest.fixture
 def fixture(tmp_path):
     root=tmp_path/'checkout with spaces'

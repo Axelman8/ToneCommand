@@ -1054,6 +1054,10 @@ Notable changes to ToneCommand. Dates are UTC.
   Windows account cannot create symlinks. All other OS errors still fail;
   the production path containment rule is unchanged.
 ### Tests
+- Align the local read-only boundary check with startup-only workspace
+  metadata while retaining all write refusals. Name the binary HTTP opener
+  explicitly in the normal-stop helper; keep the locale-encoding audit and
+  proxy, redirect, response-size and object-shape boundaries intact.
 - Synchronize queued Gig Lock tests at actual lock entry instead of assuming
   a request reaches the device lock within 0.3 seconds. Refusal assertions and
   production locking remain unchanged. The portable shared fix is PR33.

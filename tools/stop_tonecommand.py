@@ -28,7 +28,8 @@ def local(path,body=None,key=None):
     data=None if body is None else json.dumps(body).encode('utf-8')
     if data is not None:headers['Content-Type']='application/json'
     request=Request(BASE+path,data=data,headers=headers)
-    with build_opener(ProxyHandler({}),NoRedirect()).open(request,timeout=15) as response:
+    opener=build_opener(ProxyHandler({}),NoRedirect())
+    with opener.open(request,timeout=15) as response:
         content=response.read(4*1024*1024+1)
     if len(content)>4*1024*1024:raise RuntimeError('Unexpected TC response size')
     result=json.loads(content)

@@ -50,7 +50,15 @@ def test_readonly_selection_keeps_the_shared_ui_and_declines_workspace_writes(bo
     assert response.status_code == 200 and 'Unofficial FX3' in response.text
     assert client.get('/api/device').json()['axefx3']['read_only'] is True
     assert client.get('/api/controllers/state').json()['connected'] is False
-    assert client.get('/api/axefx3/state').status_code == 409
+    # Startup/normal-stop metadata is readable without granting the shared
+    # read-only handle access to legacy builders or Store policies.
+    metadata = client.get('/api/axefx3/state')
+    assert metadata.status_code == 200
+    data = metadata.json()
+    assert data['connected'] is False and data['official_store_supported'] is False
+    assert data['workspace']['contract'] == 'fx3-workspace-20261012'
+    assert data['compatibility'] is data['firmware_comparison'] is data['firmware_inheritance'] is None
+    assert isinstance(data['current_sound_profile'], str)
     assert client.post('/api/axefx3/store/prepare', json={'expected_preset': 323}).status_code == 409
     assert client.post('/api/controllers/review', json={
         'effect_id': 95, 'source': 12}).status_code == 409
