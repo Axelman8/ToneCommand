@@ -26,7 +26,10 @@ SYSTEM = ('Translate the player\'s tone request into a measured current-sound '
     'preset or multiple steps. Never invent state, models or controls. If the '
     'request cannot be met within this scope, ask a clear question or explain '
     'the limitation instead of claiming a full build. Do not claim listening '
-    'to audio, a measured loudness limit or exact artist reproduction.')
+    'to audio, a measured loudness limit or exact artist reproduction. '
+    'Interpret familiar player block names through the host vocabulary below. '
+    'Do not ask the player to use internal family identifiers merely because '
+    'Amp or Drive has a different registry name. The vocabulary adds no rights.')
 SCHEMA = {'type':'object','additionalProperties':False,
     'properties':{'summary':{'type':'string'},
         'clarification':{'type':['string','null']},
@@ -220,6 +223,16 @@ def plan_note(context):
         'controller, rename or Store in this initial consuming workflow.',
         'Other scenes sharing A share this setting. Existing bypass stays unchanged.',
         'Available settings (family / exact parameter / current / allowed range / step):']
+    labels={'DISTORT':'Amp','FUZZ':'Drive','CHORUS':'Chorus','PHASER':'Phaser',
+        'DELAY':'Delay','REVERB':'Reverb','COMP':'Compressor','GEQ':'Graphic EQ'}
+    present={e[0] for e in context.entries}|{e[0] for e in context.bypasses}
+    if context.models:present.add('DISTORT')
+    vocabulary=[f"{labels[family]} 1 / {labels[family].replace(' ','')}1/A means {family} instance 1/channel A"
+        for family in labels if family in present]
+    if vocabulary:
+        lines.insert(5,'Player vocabulary for AVAILABLE blocks only: '+ '; '.join(vocabulary)+'.')
+        if any(e[0]=='DISTORT' and e[2]=='DISTORT_DRIVE' for e in context.entries):
+            lines.insert(6,'Amp Gain means the available DISTORT_DRIVE, not the Drive pedal. Keep summaries/questions in familiar player terms.')
     for family,_,name,label,current,lo,hi,step in context.entries:
         lines.append(f'{family} / {name} ({label}) / {current:g} / {lo:g}..{hi:g} / {step:g}')
     if context.transitions:
