@@ -10,6 +10,9 @@ import hashlib,json
 from . import firmware_identity,protocol,official33_controls as c
 
 RELEASED=True
+# Exact MK2 child: five models/A-D,80 independent editor values,11December2026.
+# Normal application acceptance and final integration are separate checks.
+RELEASE3302=True
 MODELS=frozenset({0,1,6,8,15})
 KNOBS={0:('Distortion','Filter'),1:('Sustain','Tone'),6:('Drive','Tone'),
        8:('Drive','Tone'),15:('Gain','Tone')}
@@ -43,9 +46,14 @@ def catalog():
     return {int(n):name for n,name in data['models'].items()}
 
 
+def qualified(firmware,variant):
+    return (RELEASED is True and variant=='mk2' and
+        (firmware==firmware_identity.RELEASE3301_KEY or
+         RELEASE3302 is True and firmware==firmware_identity.RELEASE3302_KEY))
+
+
 def choices(reg):
-    if (not RELEASED or reg.firmware!=firmware_identity.RELEASE3301_KEY
-            or getattr(reg,'hardware_variant',None)!='mk2'):return {8:'T808 Mod'}
+    if not qualified(reg.firmware,getattr(reg,'hardware_variant',None)):return {8:'T808 Mod'}
     return {n:name for n,name in catalog().items() if n in MODELS}
 
 
@@ -57,8 +65,7 @@ def reference(reg):
 
 
 def _target(state):
-    if (not RELEASED or state.get('firmware')!=firmware_identity.RELEASE3301_KEY
-            or state.get('variant')!='mk2'):
+    if not qualified(state.get('firmware'),state.get('variant')):
         raise ValueError('New Drive models are not qualified on this firmware/chassis')
     blocks=[b for b in state['status'] if b['effect_id']==118]
     out=[b for b in state['status'] if b['effect_id']==42]

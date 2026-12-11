@@ -91,6 +91,10 @@ bounded compatibility, not blanket firmware qualification.
   voicing: eight scenes do not mean eight independent Amp1 channel settings.
 - Amp catalogue and Legacy Cab selection use the verified host references.
   The effect palette is not the whole on-device effect-model catalogue.
+- Drive1 can use Rat Distortion, PI Fuzz, T808 OD, T808 Mod or Blues OD on
+  A-D. Gain/tone names follow the model; Level is a0-10 knob, not dB, with
+  the existing2.5 build ceiling. This is not all87 Drive models or advanced
+  controls. See `AFX3-OFFICIAL-DRIVE-MODELS.md` for exact qualification.
 - Final Output1 is -6 dB after quiet construction staging. This is neither
   automatic loudness matching nor a physical limiter.
 - Supported existing-preset refinement has its own read/scan/review flow.

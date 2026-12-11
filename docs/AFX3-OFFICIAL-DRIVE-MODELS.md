@@ -1,4 +1,36 @@
-# Official33.01 Drive model qualification
+# Qualified Drive model choices
+
+## FW33.02 delta, 11 December2026
+
+Exact MK2 firmware33.02.20261113: all five previously accepted models were
+tested on all four Drive1 channels,20 combinations. Each case used fresh
+complete observations before and after each SET, required quiet Output1 -18,
+bypassed Drive and zero-Level model staging, and kept all unrequested bulk,
+opaque fields, modifier records, routing, names and status unchanged.
+All20 official Axe-Edit1.15.04 comparisons confirmed the exact model name,
+channel, bypass and four primary numeric anchors: gain2.3, tone4.1,
+Level1.1 and Mix67. These are80 independently displayed control values,
+not80 different parameter addresses. Screenshots and foreground checks are
+available; the editor only navigated/read, never edited or saved.
+
+The20 sequential cases emitted107 native SETs, including model resets,
+primary voicing, channel navigation and quiet output staging. The only
+allowed model-reset surface was the selected44-word Drive channel, not
+another channel or block. Source was the frozen existing66aab44 integration;
+its child Drive release gate was not bypassed or relabeled. The closed native
+qualifier used only the already captured parent command shapes. Application
+admission is enabled separately by an exact boolean child flag. Unknown
+firmware/chassis, custom ownership and other82 models remain refused.
+
+The trial did not Store. After all20 native/editor cases were accepted,
+an explicit known-state reload restored the complete saved329 original.
+Normal typed-request/Review/SEND acceptance and final integration results
+are separate from this component qualification. Private receipts are
+`drive3302-case-00-20261211.json` through19, corresponding editor records,
+and `drive3302-native-restored-20261211.json`. No private preset or capture
+files are published. Reference326/328 were not selected; NAM stays last.
+
+## Original FW33.01 qualification
 
 Status: qualified for exact33.01.20261031 MK2 new builds. Component tests cover
 all five models on A-D. Separate eight-scene native builds completed from an
@@ -36,7 +68,8 @@ knobs, switches and advanced parameters are not exposed by this extension.
 An optional exact `drive.model` selects one of the qualified choices. Omission
 retains T808 Mod and the existing operation path and design shape. An omitted
 default and explicit T808 Mod are the same sound for scene comparison.
-New choices are restricted to exact33.01.20261031 MK2 qualification; MK1 keeps
+New choices are restricted to exact33.01.20261031 and qualified
+33.02.20261113 MK2 profiles; MK1 keeps
 its earlier T808 Mod path until independent model qualification is available.
 This is evidence separation, not a claim that the physical units sound different.
 

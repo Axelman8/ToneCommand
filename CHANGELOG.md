@@ -4,6 +4,10 @@ Notable changes to ToneCommand. Dates are UTC.
 
 ## Unreleased
 
+- Retain the five measured Drive models and four primary controls on exact
+  MK2 FW33.02, with native A-D and independent editor delta verification.
+  No other model, advanced control or physical MK1 qualification is implied.
+
 - Add exact MK2 FW33.02 same-slot preset Store as a separate permanent
   confirmation, with fresh destination/state checks and all eight scene maps.
   No AI storage action, automatic reload, wider allowlist or MK1 promotion.
