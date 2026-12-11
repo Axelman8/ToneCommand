@@ -19,6 +19,7 @@ from .registry import ParamSpec, Registry
 
 MODEL = 0x10
 NUMERIC_ZERO_EFFECTS = frozenset({46,50,54})
+MODIFIER_SOURCE_EFFECTS = frozenset(range(3,35))
 
 
 def envelope(fn: int, payload: list[int]) -> list[int]:
@@ -122,10 +123,12 @@ def display_query(effect_id: int, param_id: int) -> list[int]:
 
     Model selectors are bulk-only. Numeric pid 0 is separately captured for
     Compressor threshold, GEQ band 1 and PEQ frequency 1, first blocks only.
+    Modifier objects 3..34 use pid0 for Source, not a model selector. Their
+    read-only display query has the same six-byte passive payload.
     """
     if (type(effect_id) is not int or type(param_id) is not int
             or not 0 <= effect_id < 16384 or not 0 <= param_id < 16384
-            or (param_id==0 and effect_id not in NUMERIC_ZERO_EFFECTS)):
+            or (param_id==0 and effect_id not in NUMERIC_ZERO_EFFECTS | MODIFIER_SOURCE_EFFECTS)):
         raise ValueError("Model selector display queries are not permitted")
     return envelope(shared.FN_PARAM, [0x10, 0, *shared.encode14(effect_id),
                     *shared.encode14(param_id)])

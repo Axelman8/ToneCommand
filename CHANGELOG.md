@@ -4,6 +4,11 @@ Notable changes to ToneCommand. Dates are UTC.
 
 ## Unreleased
 
+### Axe-Fx III controller observation
+- Read a modifier's Source through the passive device-display query. Virtual
+  modifier objects are not effect-model selectors; real model pid0 queries
+  remain refused. This adds no SET or controller-binding permission.
+
 ### Axe-Fx III workspace launch
 - Keep the selected Build or CurrentSound entry path in the authenticated
   browser handoff instead of always opening the general start page. No key,

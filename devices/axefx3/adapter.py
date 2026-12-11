@@ -126,7 +126,7 @@ class AxeFxIII:
                         and (shared.decode14(payload[4], payload[5]) != 0
                              or ((self.reg.firmware in SUPPORTED_FIRMWARE
                                   or official33_scope.readable(self.reg.firmware)) and
-                                 shared.decode14(payload[2],payload[3]) in protocol.NUMERIC_ZERO_EFFECTS)))
+                                 shared.decode14(payload[2],payload[3]) in protocol.NUMERIC_ZERO_EFFECTS | protocol.MODIFIER_SOURCE_EFFECTS)))
                     or frame == grid.reframe(shared.build_request_grid_layout()))
         if not readonly:
             # A closed developer measurement cannot fall through to a newly
