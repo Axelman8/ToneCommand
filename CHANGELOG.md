@@ -125,6 +125,8 @@ Notable changes to ToneCommand. Dates are UTC.
   changes, including before a scan token exists. Hardware write scope is unchanged.
 
 ### Added
+- Model elapsed time only in the positive fake-traffic streaming test; retain
+  production observation deadlines and their negative-case coverage.
 - Keep one local FX3 installation with explicit Build or CurrentSound startup.
   The measured current-sound opt-in uses the shared request/Review/SEND UI;
   a different running mode or conflicting writer flag refuses before reuse.
