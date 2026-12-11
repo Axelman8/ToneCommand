@@ -66,6 +66,41 @@ separate fixed-stage helper send its first Store. This was not retrying an
 unknown permanent write. Normal application acceptance and frozen-source
 integration tests are separate from these native primitive observations.
 
+## FW33.02 application acceptance, 11 December2026
+
+Exact runtime `17195b7535a7ba9091824608b2a53b0f7b36f9e9`, normal Windows
+launcher, actual Chrome and the existing user configuration, not mocked HTTP:
+Settings > Save current preset showed the current329 destination and stored
+name. Preview sent no Store and left Commit disabled. External mute alone
+still left it disabled; separate permanent confirmation enabled it. One normal
+Store request completed in21.169s, reporting all eight maps verified and no
+automatic reload. The consumed preview could not send again. No AI request,
+proposal discard, raw frame endpoint or account change was involved.
+
+The server closed normally and released MIDI. A separate scene-only reader
+then verified the complete original preset digest
+`ab0ff16c6c6cb70282d321c7e9a75cd4c89ccd7a16ae9727b81af7dbf4210e6e`,
+all eight original scene maps, selected scene1 and stored destination name.
+Axe-Edit independently confirmed the original name, Double Verb Vibrato,
+Gain1.8, Mid5.5, Level-12, active Amp A and original14-block/13-cable graph.
+It closed normally without parameter or Save inputs. No physical listening,
+whole-flash dump or physical MK1 qualification is claimed.
+
+The first launcher listener-enumeration check refused before connection; the
+single live process was identified read-only, then the ordinary launcher reused
+that exact source/process. No second server or forced stop was used. UI review
+also caught a top-left translucent Store dialog; the following presentation-only
+change centers it, uses an opaque panel and separates the acknowledgement rows.
+Actual Chrome with mocked APIs tests this layout and all existing consent,
+target-invalidation and SEND behavior. The final installed GET-only check is
+separate; it does not repeat the permanent write merely to test styling.
+
+Private receipts: `store3302-browser-20261211.json`,
+`store3302-api-independent-20261211.json`, `store3302-editor-api-20261211.json`,
+the native trial/restore reports and screenshots. Raw preset/account files are
+not published. Final-source full regression is recorded outside these component
+results, not assumed from the earlier controller-only full run.
+
 Stored-name bytes after the first NUL are diagnostic `ghost` text, not the preset
 name. The unit may clear those old bytes when storing. Native qualification
 compares the complete edit state, all maps and the logical stored name; it does

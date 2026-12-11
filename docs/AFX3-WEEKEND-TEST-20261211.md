@@ -15,6 +15,7 @@ independent of installing this broader local fork. NAM stays last.
 | Adjust an existing preset |Separate scan and preserving scalar-refinement workflow|One current-sound action per reviewed request|
 | Scene/effect states |Per-scene bypass and shared voice channels|Existing scene recall and 5 measured effect bypass families|
 | New controller bindings on 33.02 |Wah, Volume and Advanced Whammy; explicit External1/2 choices within the qualified MK2 profile|Not admitted|
+| Separately confirmed preset Store |Settings > Save current preset; current allowed slot only, exact MK2 profile|Not admitted|
 | Automatic Store/NAM/Dyna-Cab on 33.02 |Not admitted|Not admitted|
 
 The pilot is the smaller AI-first contribution being split for upstream review.
@@ -31,6 +32,7 @@ official Axe-Edit 1.15.04. These are individual trial timings, not guarantees.
 | CurrentSound, Double Verb Vibrato Gain |30.386s|3.384s|Only the requested Gain changed; independently read and restored|
 | CurrentSound, Double Verb Normal Gain |21.413s|3.239s|Only the requested Gain changed; independently read and restored|
 | Two-scene controller Build |39.024s|448.627s|Review choice changed Wah2 to1 without revoicing; Wah/Volume bindings and both scene maps verified|
+| Separate Settings Store |Not an AI action|21.169s|Current329 only, explicit permanent confirmation, 8 maps verified, no automatic reload|
 
 The eight-scene build used clean, blues, British crunch and high-gain voices,
 each with a rhythm/lead pair. Lead scenes added configured delay and chorus;
@@ -109,7 +111,11 @@ so an explicitly bypassed scene stays bypassed. Volume and Pitch use Off.
 This is not arbitrary modifier targets, External3-16, custom curves or a global
 pedal/CC setup. Existing supported bindings may be retained; unsupported
 owners/curves refuse rather than being erased. See `AFX3-3302-CONTROLLERS.md`.
-Automatic Store, NAM and Dyna-Cab conversion are still not admitted. Global
+Automatic Store, NAM and Dyna-Cab conversion are still not admitted. Separate
+confirmed saving is available under Settings > Save current preset, only for
+the current slot inside your existing allowlist. Preview first, then confirm
+permanent storage and external muting separately. It saves the actual edit
+buffer, never an unsent proposal. See `AFX3-OFFICIAL-STORE.md`. Global
 MIDI CC mapping is never set by choosing an External source. A wah filter
 is not a pitch shifter. Physical sweep and audible balance need your own test.
 
@@ -170,5 +176,6 @@ Record the TC revision/workflow, exact firmware/chassis, preset and scene,
 typed request, proposed changes, final result and what you heard. On a refusal,
 include the message and a screenshot with account/key data removed. Do not
 share access keys, provider settings, account files or raw private captures.
-No automatic Store is provided on this FW33.02 path. Save on the unit yourself
-only if you intentionally want to retain the edit buffer in a chosen slot.
+No automatic Store is provided. If you want to retain a successful build, use
+Settings > Save current preset or deliberately save on the unit. Check the
+destination: permanent saving replaces the current slot, not a new free slot.

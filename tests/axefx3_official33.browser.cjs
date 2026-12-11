@@ -54,6 +54,13 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('n
   const beforeStoreDiscards=discards;
   await page.locator('#workspaceSettings>summary').click();await page.click('#openStore');
   assert(await page.locator('#storeDialog').isVisible());
+  const storeBounds=await page.locator('#storeDialog').boundingBox();
+  assert(Math.abs(storeBounds.x+storeBounds.width/2-page.viewportSize().width/2)<2);
+  assert(Math.abs(storeBounds.y+storeBounds.height/2-page.viewportSize().height/2)<2);
+  assert.equal(await page.locator('#storeDialog').evaluate(e=>getComputedStyle(e).backgroundColor),'rgb(13, 22, 34)');
+  const storeMuteRow=await page.locator('#storeMute').locator('..').boundingBox();
+  const storeFlashRow=await page.locator('#storeFlash').locator('..').boundingBox();
+  assert(storeFlashRow.y>=storeMuteRow.y+storeMuteRow.height+8);
   assert(!(await page.locator('#storeMute').isChecked()));assert(!(await page.locator('#storeFlash').isChecked()));
   await page.click('#storePrepare');await page.waitForFunction(()=>!busy&&storePreview);
   assert.equal(storePreviews,1);assert(await page.locator('#storeCommit').isDisabled());
