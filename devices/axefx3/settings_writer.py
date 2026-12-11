@@ -180,9 +180,12 @@ class SettingsWriter(LiveReader):
         multiplier = 1000 if edit.row.display == 'milliseconds' and match[2] == 's' else 1
         return float(match[1]) * multiplier
 
-    def _observe(self, edit):
-        self._identity()
-        state = self.capture().data()
+    def _setting_display(self, edit, state):
+        """Check one frozen cohort row and independent display, never a permit.
+
+        Planning brackets the whole read-only cohort with complete captures.
+        Review/SEND still call _observe for their own fresh complete checks.
+        """
         fixture, row = edit.fixture, edit.row
         eid = fixture.effect_id
         blocks = [b for b in state['status'] if b['effect_id'] == eid]
@@ -205,6 +208,12 @@ class SettingsWriter(LiveReader):
                 or not row.bulk_min <= shown <= row.bulk_max
                 or abs(row.from_word(words[row.word])-shown) > row.tolerance):
             raise ReadOnly('Independent display and whole-block setting disagree')
+        return shown
+
+    def _observe(self, edit):
+        self._identity()
+        state = self.capture().data()
+        shown = self._setting_display(edit, state)
         if self.capture().data() != state:
             raise ReadOnly('Complete observed state changed during display inspection')
         self._identity()

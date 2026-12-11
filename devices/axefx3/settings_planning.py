@@ -145,6 +145,7 @@ def inspect(dev):
     with dev._lock:
         dev._identity()
         initial = dev.capture().data()
+        frozen = json.dumps(initial,sort_keys=True)
         entries = []
         reg = Registry()
         for (family,pid),row in measured.PARAMS.items():
@@ -160,10 +161,7 @@ def inspect(dev):
                         for m in initial['modifiers'])):
                 continue
             edit = SettingEdit(initial['preset'][0],family,pid,row.dmin)
-            observed = dev._observe(edit)
-            if observed['state']!=initial:
-                raise ReadOnly('The current sound changed during planning inspection')
-            shown = observed['shown']
+            shown = dev._setting_display(edit,initial)
             lo,hi = row.dmin,row.dmax
             if row.max_delta is not None:
                 lo,hi = max(lo,shown-row.max_delta),min(hi,shown+row.max_delta)
@@ -200,9 +198,10 @@ def inspect(dev):
                     next(b['bypassed'] for b in initial['status'] if b['effect_id']==58),observed['level'])
         if not entries and not transitions:
             raise ReadOnly('No measured settings match this sound; models, channels or dependencies differ')
-        if dev.capture().data()!=initial:
+        if json.dumps(dev.capture().data(),sort_keys=True)!=frozen:
             raise ReadOnly('Current sound changed during planning inspection')
-        return Context(json.dumps(initial,sort_keys=True),tuple(entries),tuple(bypasses),transitions,models,type(dev) is StagedModelWriter,model_state)
+        dev._identity()
+        return Context(frozen,tuple(entries),tuple(bypasses),transitions,models,type(dev) is StagedModelWriter,model_state)
 
 
 def system_for(context):
