@@ -20,7 +20,7 @@ MODEL_FLAG='TONECOMMAND_AXEFX3_AI_MODELS_3302'
 
 
 @pytest.fixture
-def live_host(monkeypatch):
+def live_host(monkeypatch,axefx3_observation_clock):
     monkeypatch.setattr('fm9.midi_transport.open_ports',lambda *a,**k:pytest.fail('No real MIDI'))
     monkeypatch.setattr('devices.axefx3.model_writer.time.sleep',lambda _:None)
     for flag in ('TONECOMMAND_AXEFX3_AI_3302','TONECOMMAND_AXEFX3_AI_TRANSITIONS_3302',*edit_routes.OTHER_WRITER_FLAGS):

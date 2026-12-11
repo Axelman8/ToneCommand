@@ -56,7 +56,7 @@ def test_scalar_only_context_does_not_inherit_transition_authority(context):
 
 
 @pytest.fixture
-def live_host(monkeypatch):
+def live_host(monkeypatch,axefx3_observation_clock):
     monkeypatch.setattr('fm9.midi_transport.open_ports',lambda *a,**k:pytest.fail('No real MIDI'))
     monkeypatch.setattr('devices.axefx3.current_writer.time.sleep',lambda _:None)
     monkeypatch.delenv('TONECOMMAND_AXEFX3_AI_3302',raising=False)
