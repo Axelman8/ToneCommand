@@ -51,7 +51,9 @@ def test_static_launcher_uses_authenticated_posts_without_printing_key():
     from pathlib import Path
     source = (Path(__file__).resolve().parents[1] / 'tools/start_tonecommand.ps1').read_text(encoding='utf-8')
     assert "'TONECOMMAND_NO_BROWSER'" in source
-    assert source.count('-Headers $tcAccessHeaders') == 2
+    assert source.count('-Headers $tcAccessHeaders') == 3
+    assert '-Workspace' not in source.split('$tcAccessKey =',1)[1].split('if ($Connect)',1)[0]
+    assert '"http://127.0.0.1:$Port/api/device/select" -Method Post' in source
     assert '-ArgumentList $tcAccessUrl' in source
     assert '$tcNeedsAccess = (-not $NoBrowser)' in source
     assert 'Write-Host $tcAccessKey' not in source and 'Write-Host $tcAccessUrl' not in source

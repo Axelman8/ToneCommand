@@ -125,6 +125,10 @@ Notable changes to ToneCommand. Dates are UTC.
   changes, including before a scan token exists. Hardware write scope is unchanged.
 
 ### Added
+- Keep one local FX3 installation with explicit Build or CurrentSound startup.
+  The measured current-sound opt-in uses the shared request/Review/SEND UI;
+  a different running mode or conflicting writer flag refuses before reuse.
+  Existing account/settings paths and the default full builder are retained.
 - Enable qualified official33.01 MK2 new builds with Rat Distortion, PI Fuzz,
   T808 OD and Blues OD alongside T808 Mod. Preserve the old default path;
   expose exact per-model primary knob labels and staged typed operations.

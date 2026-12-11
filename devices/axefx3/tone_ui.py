@@ -138,6 +138,9 @@ def register(app, host):
     host._afx3_core_reviews=core_reviews
     conversations = design_dialogue.Sessions()
     workspace = runtime.identity()
+    from . import edit_routes,settings_planning
+    writer=edit_routes.configured_writer()
+    current_sound_profile=writer.__name__ if writer in settings_planning.WRITER_TYPES else ''
 
     def conversation_binding(body,dev,intake):
         return dict(prompt=body.prompt,preset=body.expected_preset,firmware=dev.reg.firmware,
@@ -192,6 +195,7 @@ def register(app, host):
         inheritance=(firmware_policy.report(ctx.adapter.reg.firmware,getattr(ctx.adapter.reg,'hardware_variant',None))
             if ctx.kind=='axefx3' and ctx.adapter is not None else None)
         return {**result, 'planning': ai_settings.planning_line(), 'compatibility': compatibility,
+            'current_sound_profile':current_sound_profile,
             'firmware_comparison':comparison,'firmware_inheritance':inheritance}
 
     @app.post('/api/axefx3/compatibility')

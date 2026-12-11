@@ -3,13 +3,32 @@ param(
     [string]$SettingsDirectory = '',
     [switch]$Connect,
     [ValidateSet('','mk1','mk2')][string]$AxeFxVariant = '',
-    [switch]$NoBrowser
+    [switch]$NoBrowser,
+    [ValidateSet('Build','CurrentSound')][string]$Workspace = 'Build'
 )
 $ErrorActionPreference = 'Stop'
 $tcSource = [IO.Path]::GetFullPath((Split-Path -Parent $PSScriptRoot))
 $tcPython = Join-Path $tcSource '.venv\Scripts\python.exe'
-$tcUrl = "http://127.0.0.1:$Port/axefx3"
+$tcUrl = if ($Workspace -eq 'CurrentSound') { "http://127.0.0.1:$Port/" } else { "http://127.0.0.1:$Port/axefx3" }
 $tcStateUrl = "http://127.0.0.1:$Port/api/axefx3/state"
+$tcAIFlags = @('TONECOMMAND_AXEFX3_AI_3302','TONECOMMAND_AXEFX3_AI_TRANSITIONS_3302',
+    'TONECOMMAND_AXEFX3_AI_MODELS_3302','TONECOMMAND_AXEFX3_AI_STAGED_MODELS_3302')
+$tcOtherWriterFlags = @('TONECOMMAND_AXEFX3_REVIEWED_AMP',
+    'TONECOMMAND_AXEFX3_REVIEWED_AMP_BETA5','TONECOMMAND_AXEFX3_REVIEWED_AMP_3302',
+    'TONECOMMAND_AXEFX3_REVIEWED_PHASER_3302','TONECOMMAND_AXEFX3_REVIEWED_DRIVE_3302',
+    'TONECOMMAND_AXEFX3_REVIEWED_CHORUS_3302','TONECOMMAND_AXEFX3_REVIEWED_DELAY_3302',
+    'TONECOMMAND_AXEFX3_REVIEWED_REVERB_3302','TONECOMMAND_AXEFX3_REVIEWED_COMPRESSOR_3302',
+    'TONECOMMAND_AXEFX3_REVIEWED_GEQ_3302')
+$tcExpectedProfile = if ($Workspace -eq 'CurrentSound') { 'StagedModelWriter' } else { '' }
+if ($Workspace -eq 'CurrentSound' -and $AxeFxVariant -eq 'mk1') {
+    throw 'The current-sound pilot is qualified on MK2 only. No process or MIDI port was opened.'
+}
+foreach ($tcFlag in @($tcAIFlags + $tcOtherWriterFlags)) {
+    if ([Environment]::GetEnvironmentVariable($tcFlag,'Process') -eq '1' -and
+        -not ($Workspace -eq 'CurrentSound' -and $tcFlag -eq 'TONECOMMAND_AXEFX3_AI_STAGED_MODELS_3302')) {
+        throw "Conflicting explicit writer flag: $tcFlag. No settings were changed or second process started."
+    }
+}
 if (-not (Test-Path -LiteralPath $tcPython)) { throw "Python environment missing: $tcPython" }
 $tcFiles = @('server.py','fm9/planner.py','fm9/protocol.py','fm9/device.py',
     'fm9/ai_settings.py','fm9/access.py','fm9/owner_only.py','fm9/codex_boundary.py','fm9/codex_owned_process.py',
@@ -50,6 +69,9 @@ function Assert-TcWorkspace($State, $Listener) {
         $State.workspace.pid -ne $Listener.OwningProcess) {
         throw "Port $Port belongs to another or older TC checkout. Close that TC normally first. No second instance or automatic termination."
     }
+    if ([string]$State.current_sound_profile -ne $tcExpectedProfile) {
+        throw 'TC is already running in a different workspace mode. Close it normally first; no automatic restart or second instance.'
+    }
     if (@($State.workspace.files.psobject.Properties).Count -ne $tcFiles.Count) {
         throw 'TC source-file set changed. Restart normally; do not reuse a partial update.'
     }
@@ -75,7 +97,8 @@ if ($tcListener.Count -eq 1) {
     $tcStamp = [DateTime]::UtcNow.ToString('yyyyMMddTHHmmssfffffffZ')
     $tcSavedEnv = @{}
     foreach ($tcKey in @('TONECOMMAND_SIM','PYTHONUTF8','TONECOMMAND_PORT','TONECOMMAND_DEVICE',
-        'TONECOMMAND_AI_SETTINGS','TONECOMMAND_STORE_SLOTS_FILE','TONECOMMAND_USER_CABS','TONECOMMAND_NO_BROWSER')) {
+        'TONECOMMAND_AI_SETTINGS','TONECOMMAND_STORE_SLOTS_FILE','TONECOMMAND_USER_CABS','TONECOMMAND_NO_BROWSER',
+        'TONECOMMAND_AXEFX3_AI_STAGED_MODELS_3302')) {
         $tcSavedEnv[$tcKey] = [Environment]::GetEnvironmentVariable($tcKey,'Process')
     }
     try {
@@ -83,6 +106,7 @@ if ($tcListener.Count -eq 1) {
         $env:TONECOMMAND_NO_BROWSER = '1'
         $env:PYTHONUTF8 = '1'
         $env:TONECOMMAND_PORT = [string]$Port
+        if ($Workspace -eq 'CurrentSound') { $env:TONECOMMAND_AXEFX3_AI_STAGED_MODELS_3302 = '1' }
         # Device choice/connection belongs to the GUI, not legacy FM9 startup.
         [Environment]::SetEnvironmentVariable('TONECOMMAND_DEVICE',$null,'Process')
         if ($SettingsDirectory) {
@@ -127,7 +151,7 @@ if ($tcListener.Count -eq 1) {
 }
 Write-Host "TC FX3 $($tcState.workspace.revision): $tcSource"
 Write-Host "Single workspace: $tcUrl (PID $($tcState.workspace.pid)). No hardware writes or automatic AI/build/Store."
-$tcNeedsAccess = (-not $NoBrowser) -or ($Connect -and ((-not $tcState.connected) -or
+$tcNeedsAccess = (-not $NoBrowser) -or ($Connect -and ($Workspace -eq 'CurrentSound' -or (-not $tcState.connected) -or
     ($AxeFxVariant -and $tcState.profile.variant -ne $AxeFxVariant)))
 $tcAccessHeaders = @{}
 if ($tcNeedsAccess) {
@@ -150,12 +174,25 @@ if ($Connect) {
     if (Get-Process -Name 'Axe-Edit III' -ErrorAction SilentlyContinue) {
         throw 'TC is running, but Axe-Edit owns MIDI. Close Axe-Edit normally and connect in TC; no forced handoff.'
     }
-    if (-not $tcState.connected) {
+    if ($Workspace -eq 'CurrentSound') {
+        $tcCurrent = Invoke-RestMethod "http://127.0.0.1:$Port/api/state" -TimeoutSec 20
+        if (-not $tcCurrent.connected -or -not $tcCurrent.ai_current_sound) {
+            $tcSelected = Invoke-RestMethod "http://127.0.0.1:$Port/api/device/select" -Method Post -TimeoutSec 20 `
+                -Headers $tcAccessHeaders -ContentType 'application/json' `
+                -Body (ConvertTo-Json @{kind='axefx3';chassis='mk2'} -Compress)
+            if (-not $tcSelected.ok) { throw 'Measured current-sound connection refused. Nothing sent.' }
+            $tcCurrent = Invoke-RestMethod "http://127.0.0.1:$Port/api/state" -TimeoutSec 20
+        }
+        if (-not $tcCurrent.connected -or -not $tcCurrent.ai_current_sound -or
+            $tcCurrent.device.axefx3.chassis -ne 'mk2') {
+            throw 'Measured MK2 current-sound identity not verified. Nothing sent.'
+        }
+    } elseif (-not $tcState.connected) {
         $tcConnected = Invoke-RestMethod "http://127.0.0.1:$Port/api/controllers/connect" -Method Post -TimeoutSec 20 -Headers $tcAccessHeaders
         if (-not $tcConnected.connected) { throw 'Read-only MIDI connection not verified. TC remains running; nothing sent.' }
         $tcState = Invoke-RestMethod -Uri $tcStateUrl -TimeoutSec 20
     }
-    if ($AxeFxVariant -and $tcState.profile.variant -ne $AxeFxVariant) {
+    if ($Workspace -eq 'Build' -and $AxeFxVariant -and $tcState.profile.variant -ne $AxeFxVariant) {
         $tcProfile = Invoke-RestMethod "http://127.0.0.1:$Port/api/axefx3/profile" -Method Post -TimeoutSec 10 `
             -Headers $tcAccessHeaders `
             -ContentType 'application/json' -Body (ConvertTo-Json @{variant=$AxeFxVariant} -Compress)
