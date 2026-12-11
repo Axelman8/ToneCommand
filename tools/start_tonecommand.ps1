@@ -212,7 +212,7 @@ if ($Connect) {
 if (-not $NoBrowser) {
     $tcChrome = 'C:\Program Files\Google\Chrome\Application\chrome.exe'
     if (Test-Path -LiteralPath $tcChrome) {
-        $tcAccessUrl = "http://127.0.0.1:$Port/?key=$tcAccessKey"
+        $tcAccessUrl = "${tcUrl}?key=$tcAccessKey"
         Start-Process -FilePath $tcChrome -ArgumentList $tcAccessUrl -WindowStyle Hidden
     } else { Write-Host "Chrome not found. Open $tcUrl in your browser." }
 }

@@ -46,6 +46,22 @@ PS = shutil.which('powershell')
 
 
 @pytest.mark.skipif(not PS, reason='Windows PowerShell launcher')
+@pytest.mark.parametrize(('workspace', 'entry'), [('Build', '/axefx3'), ('CurrentSound', '/')])
+def test_browser_owner_handoff_keeps_selected_workspace(workspace, entry):
+    # Execute the launcher's literal URL expressions, without starting an app,
+    # reading a real access key, contacting a server or opening MIDI.
+    source = (ROOT / 'tools/start_tonecommand.ps1').read_text(encoding='utf-8')
+    expressions = [line.strip() for line in source.splitlines()
+                   if line.startswith('$tcUrl = ') or line.strip().startswith('$tcAccessUrl = ')]
+    assert len(expressions) == 2
+    command = (f"$Workspace='{workspace}';$Port=8909;$tcAccessKey='synthetic-key';"
+               + ';'.join(expressions) + ';Write-Output $tcAccessUrl')
+    result = subprocess.run([PS, '-NoProfile', '-Command', command], capture_output=True,
+                            encoding='utf-8', errors='replace', timeout=20, check=True)
+    assert result.stdout.strip() == f'http://127.0.0.1:8909{entry}?key=synthetic-key'
+
+
+@pytest.mark.skipif(not PS, reason='Windows PowerShell launcher')
 @pytest.mark.parametrize('case', ['reuse', 'reuse-connect', 'wrong-root', 'stale-code',
                                  'stale-inventory', 'stale-drive-probe', 'stale-official-drive', 'stale-effect-inventory','stale-zero-tempo','stale-inherited-controls',
                                  'stale-controllers', 'stale-reviewed-edit','stale-core-policy','stale-policy-baseline', 'occupied-old', 'new', 'new-settings', 'second-port',

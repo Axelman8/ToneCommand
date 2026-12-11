@@ -4,6 +4,11 @@ Notable changes to ToneCommand. Dates are UTC.
 
 ## Unreleased
 
+### Axe-Fx III workspace launch
+- Keep the selected Build or CurrentSound entry path in the authenticated
+  browser handoff instead of always opening the general start page. No key,
+  cookie, connection, review or write authority changes.
+
 ### Delta-only firmware inheritance
 - Add a shared core policy that carries forward approved parent scopes without
   repeating unchanged hardware tests. Only changed dependencies enter the
