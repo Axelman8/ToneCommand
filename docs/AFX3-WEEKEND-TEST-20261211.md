@@ -1,9 +1,48 @@
 # Axe-Fx III weekend test, 11 December 2026
 
-This describes the local integration candidate, not an upstream release or a
-claim that every Fractal function is supported. Installation and native
-acceptance must be confirmed separately. Small public PRs remain independent
-of installing this broader local fork. NAM stays last.
+This describes the 11 December local integration, not an upstream release or
+a claim that every Fractal function is supported. The native tests below and
+the final installation check are separate evidence. Small public PRs remain
+independent of installing this broader local fork. NAM stays last.
+
+## Choose the right workflow
+
+| Goal | Build, the normal shortcut | CurrentSound, the shared pilot |
+| --- | --- | --- |
+| Create a preset from text |1 to 8 scenes, up to 4 complete A-D voices|Not a new-preset builder|
+| Choose amp/cab |Current host amp catalogue and Legacy Cab references|Only separately qualified model resets; not the whole catalogue|
+| Configure effects |The bounded 14-block guitar route below|26 measured scalar rows across 8 families, depending on the loaded fixture|
+| Adjust an existing preset |Separate scan and preserving scalar-refinement workflow|One current-sound action per reviewed request|
+| Scene/effect states |Per-scene bypass and shared voice channels|Existing scene recall and 5 measured effect bypass families|
+| New controller bindings on 33.02 |Not admitted; existing supported bindings may be retained|Not admitted|
+| Automatic Store/NAM/Dyna-Cab on 33.02 |Not admitted|Not admitted|
+
+The pilot is the smaller AI-first contribution being split for upstream review.
+It does not replace the larger local builder or grant all hardware functions.
+
+## Native verification snapshot
+
+Real MK2, exact FW 33.02.20261113, external monitoring muted, test preset 329,
+official Axe-Edit 1.15.04. These are individual trial timings, not guarantees.
+
+| Actual typed-request trial | Plan | SEND | Functional result |
+| --- | ---: | ---: | --- |
+| Eight-scene AMP/CAB build |85.6s|537.252s|4 distinct voices, 254 reported edit-buffer writes, 8 scene maps verified|
+| CurrentSound, Double Verb Vibrato Gain |30.386s|3.384s|Only the requested Gain changed; independently read and restored|
+| CurrentSound, Double Verb Normal Gain |21.413s|3.239s|Only the requested Gain changed; independently read and restored|
+
+The eight-scene build used clean, blues, British crunch and high-gain voices,
+each with a rhythm/lead pair. Lead scenes added configured delay and chorus;
+the pairs intentionally shared their complete amp/cab voice. A separate reader
+checked 276 numeric words, all four voices, original routing/modifiers and final
+Output 1 at -6 dB. A separate scene-only owner checked all eight maps; Axe-Edit
+independently checked every scene's model, channel, bypass and amp values.
+
+The test build was NOT stored. The known saved 329 was deliberately reloaded
+after the tests, then its complete original state, all eight original maps
+and independent editor values were checked again. 326/328 were not selected.
+This verifies the selected saved preset, not a hash survey of all 1024 slots.
+No hearing, artist-match, physical pedal or automatic limiter claim follows.
 
 ## One installation, two explicit workflows
 
@@ -88,8 +127,9 @@ Phaser, Delay, Reverb, Compressor and GEQ. Not all rows are available in every
 loaded preset: each retains its specific model/instance/channel conditions.
 
 Amp Gain/Mid contexts include the original measured Bassguy, the separately
-qualified active Double Verb at -12 dB, and Brit 800 at -12 dB in its separately
-qualified active or bypassed states. Gain/Mid have a one-unit maximum change
+qualified active Double Verb Vibrato and Double Verb Normal at -12 dB, and
+Brit 800 at -12 dB in its separately qualified active or bypassed states.
+Gain/Mid have a one-unit maximum change
 per review, in 0.1 steps. None of these scalar qualifications permits the
 planner to engage an amp, raise Level or use other unmeasured contexts.
 
