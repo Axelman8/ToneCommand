@@ -4,6 +4,10 @@ Notable changes to ToneCommand. Dates are UTC.
 
 ## Unreleased
 
+- Add an opt-in, read-only Axe-Fx III modifier-label observer. Complete-state
+  observations bracket passive Source/Auto Engage/channel-scope text requests.
+  No default adapter, writer admission, route, controller SET or Store changes.
+
 ### Tests
 - Give the four immediate fake-port III AI caller fixtures a module-local packet
   observation clock. Host descheduling is not missing synthetic MIDI. Keep
