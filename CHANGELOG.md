@@ -1058,7 +1058,7 @@ Notable changes to ToneCommand. Dates are UTC.
   metadata while retaining all write refusals. Name the binary HTTP opener
   explicitly in the normal-stop helper; keep the locale-encoding audit and
   proxy, redirect, response-size and object-shape boundaries intact.
-- Give the two immediate fake-port III AI fixtures a module-local packet
+- Give the four immediate fake-port III AI caller fixtures a module-local packet
   observation clock. Host descheduling is not missing synthetic MIDI. Keep
   real request/review deadlines and expiry-negative coverage unchanged.
 - Synchronize queued Gig Lock tests at actual lock entry instead of assuming
