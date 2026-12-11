@@ -14,7 +14,7 @@ independent of installing this broader local fork. NAM stays last.
 | Configure effects |The bounded 14-block guitar route below|26 measured scalar rows across 8 families, depending on the loaded fixture|
 | Adjust an existing preset |Separate scan and preserving scalar-refinement workflow|One current-sound action per reviewed request|
 | Scene/effect states |Per-scene bypass and shared voice channels|Existing scene recall and 5 measured effect bypass families|
-| New controller bindings on 33.02 |Not admitted; existing supported bindings may be retained|Not admitted|
+| New controller bindings on 33.02 |Wah, Volume and Advanced Whammy; explicit External1/2 choices within the qualified MK2 profile|Not admitted|
 | Automatic Store/NAM/Dyna-Cab on 33.02 |Not admitted|Not admitted|
 
 The pilot is the smaller AI-first contribution being split for upstream review.
@@ -30,6 +30,7 @@ official Axe-Edit 1.15.04. These are individual trial timings, not guarantees.
 | Eight-scene AMP/CAB build |85.6s|537.252s|4 distinct voices, 254 reported edit-buffer writes, 8 scene maps verified|
 | CurrentSound, Double Verb Vibrato Gain |30.386s|3.384s|Only the requested Gain changed; independently read and restored|
 | CurrentSound, Double Verb Normal Gain |21.413s|3.239s|Only the requested Gain changed; independently read and restored|
+| Two-scene controller Build |39.024s|448.627s|Review choice changed Wah2 to1 without revoicing; Wah/Volume bindings and both scene maps verified|
 
 The eight-scene build used clean, blues, British crunch and high-gain voices,
 each with a rhythm/lead pair. Lead scenes added configured delay and chorus;
@@ -100,10 +101,17 @@ Empty grids and the exact supported chain have bounded build paths. A different
 occupied graph is refused, not silently erased. Start weekend experiments on
 a deliberately chosen test preset. Keep good references 326 and 328 intact.
 
-On this FW33.02 path, new controller-binding writes, automatic Store, NAM and
-Dyna-Cab conversion are not admitted. Existing pedal bindings can be retained
-where the preservation checks allow it. Global MIDI CC mapping is never set
-by choosing an External source. A wah filter is not a pitch shifter.
+On this exact MK2 FW33.02 path, first-instance Wah Control, Volume/Pan Volume
+and Advanced Whammy Control can be assigned explicitly to External1 or2.
+Choose in the request or the Review controller controls; apply a changed
+Review choice before Confirm. Wah supports Off/Fast Pos, with channel scope
+so an explicitly bypassed scene stays bypassed. Volume and Pitch use Off.
+This is not arbitrary modifier targets, External3-16, custom curves or a global
+pedal/CC setup. Existing supported bindings may be retained; unsupported
+owners/curves refuse rather than being erased. See `AFX3-3302-CONTROLLERS.md`.
+Automatic Store, NAM and Dyna-Cab conversion are still not admitted. Global
+MIDI CC mapping is never set by choosing an External source. A wah filter
+is not a pitch shifter. Physical sweep and audible balance need your own test.
 
 Suggested build request:
 

@@ -55,8 +55,51 @@ No preset was stored. NAM, IR, global, firmware and allowlists were untouched.
 
 ## Application acceptance
 
-In progress on a separate integration candidate. The canonical weekend
-installation is not changed by preparing this qualification. Normal browser
-review/SEND, independent restoration and final regression must pass before
-the new candidate is installed. No listening or physical-pedal result follows
-from the functional observations above.
+The separate integration candidate passed actual Chrome controller-screen
+Review/SEND for three new allocations: Wah/External1/Fast Pos,
+Volume/External2/Off and Pitch/External2/Off. A fresh independent reader
+verified complete preservation and formatted Source/Auto/Scope labels; the
+official editor confirmed the three enabled indicators and original tone.
+An explicit saved reload restored the complete original329 again.
+
+A real typed two-scene Build through the configured Codex backend then passed
+the normal request, Review, Confirm and SEND flow. The first, earlier proposal
+had stopped before SEND because its intent contract incorrectly required active
+Wah in the explicitly bypassed scene. That failure is retained, not counted as
+a successful write. The scene-intent fix rejects such contradictions before
+design and lets the existing clarification/correction flow handle them.
+
+In the successful trial, the user changed Wah from External2 to External1 in
+Review. Confirm was unavailable until that choice was applied. A new review
+token was issued without re-running AI or changing the voices/scenes. Planning
+took39.024s; SEND took448.627s and reported254 edit-buffer writes, no Store.
+The final choices were Wah/External1/Fast Pos/channel A and
+Volume/External2/Off/All; no Pitch controller was requested in this build.
+
+Independent reads checked276 numeric words, all four configured channels,
+models, Cab mixer, Tempo NONE, compressor auto modes, all32 modifier records,
+unchanged Input/opaque state, original graph and unselected scene names.
+A separate scene-only owner observed all eight maps and checked the two
+planned maps: Wah A with auto-engage in scene1, Wah B bypassed in scene2.
+The volume binding remained active in both. The other six scenes were not
+redesigned; shared-channel voicing can affect their sound.
+
+With an accessible desktop, Axe-Edit1.15.04 independently checked both scene
+maps and the actual modifier popups. Screenshots and semantic labels confirm
+Source1 External1, Fast Pos, Chan A for Wah and External2, Off, All for Volume,
+including the unchanged default mapping curve. Only navigation and popup
+closure were performed, not parameter or Save inputs. The editor closed
+normally. Explicit known-state reload restored the original AB0 digest above;
+all eight original maps and the three Disabled modifier indicators were then
+independently checked. Reference326/328 were not selected.
+
+Private receipts: `controller3302-build-browser-v2-20261211.json`,
+`controller3302-build-independent-20261211.json`,
+`controller3302-build-maps-built-20261211.json`,
+`controller3302-build-editor-20261211.json`,
+`controller3302-build-restored-20261211.json`,
+`controller3302-build-maps-restored-20261211.json` and
+`controller3302-editor-restored-20261211.json`. No account, preset or raw
+capture file is published. Frozen-source final regression and installation
+are checked separately. No listening or physical-pedal result follows from
+these functional observations. CurrentSound still does not admit new bindings.
