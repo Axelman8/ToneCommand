@@ -125,6 +125,9 @@ Notable changes to ToneCommand. Dates are UTC.
   changes, including before a scan token exists. Hardware write scope is unchanged.
 
 ### Added
+- Add a verified normal Windows stop command for this checkout, using the
+  existing authenticated Disconnect followed by dedicated-console Ctrl+C.
+  Unknown/busy owners refuse; no forced fallback, preset reload or Store.
 - Model elapsed time only in the positive fake-traffic streaming test; retain
   production observation deadlines and their negative-case coverage.
 - Keep one local FX3 installation with explicit Build or CurrentSound startup.

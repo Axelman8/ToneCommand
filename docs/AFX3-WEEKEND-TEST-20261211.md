@@ -20,7 +20,15 @@ powershell -NoProfile -File tools/start_tonecommand.ps1 -Workspace CurrentSound 
 
 Run only the command for the desired workflow. If another mode is running,
 the launcher refuses instead of starting another server, taking MIDI from
-it or terminating it. Close that server normally before switching modes.
+it or terminating it. Close that server normally before switching modes:
+
+```powershell
+powershell -NoProfile -File tools/start_tonecommand.ps1 -Stop
+```
+
+Stop verifies this checkout's listener/process, uses authenticated Disconnect
+and waits for MIDI release before normal Ctrl+C. Busy/refused/unknown owners
+are not forcibly terminated. Stop does not undo, reload or save the edit buffer.
 Keep Axe-Edit closed while TC owns MIDI. Account/provider choices and stored
 settings paths are retained; this does not add a paid provider fallback.
 

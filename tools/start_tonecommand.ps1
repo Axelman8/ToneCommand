@@ -4,7 +4,8 @@ param(
     [switch]$Connect,
     [ValidateSet('','mk1','mk2')][string]$AxeFxVariant = '',
     [switch]$NoBrowser,
-    [ValidateSet('Build','CurrentSound')][string]$Workspace = 'Build'
+    [ValidateSet('Build','CurrentSound')][string]$Workspace = 'Build',
+    [switch]$Stop
 )
 $ErrorActionPreference = 'Stop'
 $tcSource = [IO.Path]::GetFullPath((Split-Path -Parent $PSScriptRoot))
@@ -30,6 +31,15 @@ foreach ($tcFlag in @($tcAIFlags + $tcOtherWriterFlags)) {
     }
 }
 if (-not (Test-Path -LiteralPath $tcPython)) { throw "Python environment missing: $tcPython" }
+if ($Stop) {
+    if ($Connect) { throw 'Stop and Connect are separate actions; no automatic restart.' }
+    Push-Location -LiteralPath $tcSource
+    try {
+        & $tcPython -m tools.stop_tonecommand
+        if ($LASTEXITCODE -ne 0) { throw 'Normal TC close refused. No process was forcibly stopped.' }
+    } finally { Pop-Location }
+    return
+}
 $tcFiles = @('server.py','fm9/planner.py','fm9/protocol.py','fm9/device.py',
     'fm9/ai_settings.py','fm9/access.py','fm9/owner_only.py','fm9/codex_boundary.py','fm9/codex_owned_process.py',
     'fm9/codex_text_runner.py','fm9/firmware_comparison.py','fm9/firmware_policy.py',
