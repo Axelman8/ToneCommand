@@ -184,16 +184,16 @@ def register(app, host):
         # workspace. Surface only its public status, never account material.
         result=state_snapshot()
         ctx=host.device_context()
-        result['official_store_supported']=bool(ctx.kind=='axefx3' and ctx.adapter is not None
-            and official_store.supported(ctx.adapter))
+        full_workspace=(ctx.kind=='axefx3' and ctx.adapter is not None
+            and not is_readonly_device(ctx.adapter))
+        result['official_store_supported']=bool(full_workspace and official_store.supported(ctx.adapter))
         compatibility = (official33_scope.describe(ctx.adapter)
-            if ctx.kind=='axefx3' and ctx.adapter is not None
-            and not is_readonly_device(ctx.adapter) else None)
+            if full_workspace else None)
         comparison=(official33_scope.comparison(ctx.adapter.reg)
-            if ctx.kind=='axefx3' and ctx.adapter is not None else None)
+            if full_workspace else None)
         from . import firmware_policy
         inheritance=(firmware_policy.report(ctx.adapter.reg.firmware,getattr(ctx.adapter.reg,'hardware_variant',None))
-            if ctx.kind=='axefx3' and ctx.adapter is not None else None)
+            if full_workspace else None)
         return {**result, 'planning': ai_settings.planning_line(), 'compatibility': compatibility,
             'current_sound_profile':current_sound_profile,
             'firmware_comparison':comparison,'firmware_inheritance':inheritance}
@@ -210,7 +210,7 @@ def register(app, host):
     def state_snapshot():
         with host._lock:
             ctx = host.device_context()
-            if ctx.kind != 'axefx3' or ctx.adapter is None:
+            if ctx.kind != 'axefx3' or ctx.adapter is None or is_readonly_device(ctx.adapter):
                 return dict(connected=False,workspace=workspace,audio_analysis_version=2)
             try:
                 dev = selected()

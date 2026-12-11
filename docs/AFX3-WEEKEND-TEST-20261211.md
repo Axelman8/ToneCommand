@@ -80,10 +80,10 @@ Phaser, Delay, Reverb, Compressor and GEQ. Not all rows are available in every
 loaded preset: each retains its specific model/instance/channel conditions.
 
 Amp Gain/Mid contexts include the original measured Bassguy, the separately
-qualified active Double Verb at -12 dB, and the separately qualified bypassed
-Brit 800 at -12 dB. Gain/Mid have a one-unit maximum change per review, in
-0.1 steps. Active Brit qualification is a separate follow-up, not implied by
-the preceding bypassed-only qualification or this guide.
+qualified active Double Verb at -12 dB, and Brit 800 at -12 dB in its separately
+qualified active or bypassed states. Gain/Mid have a one-unit maximum change
+per review, in 0.1 steps. None of these scalar qualifications permits the
+planner to engage an amp, raise Level or use other unmeasured contexts.
 
 Existing measured effect bypass or scene recall can be requested through the
 same stages. The staged-model profile additionally admits the specifically
