@@ -4,6 +4,10 @@ Notable changes to ToneCommand. Dates are UTC.
 
 ## Unreleased
 
+- Add exact MK2 FW33.02 same-slot preset Store as a separate permanent
+  confirmation, with fresh destination/state checks and all eight scene maps.
+  No AI storage action, automatic reload, wider allowlist or MK1 promotion.
+
 ### Scene-local effect intent
 - Do not turn an explicitly bypassed effect into an active requirement for
   every scene just because its block or controller exists. Reject a conflicting

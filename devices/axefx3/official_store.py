@@ -1,4 +1,4 @@
-"""Separate same-slot official33.01 Store; never an AI action or reload."""
+"""Separate same-slot qualified Store; never an AI action or automatic reload."""
 from copy import deepcopy
 import secrets
 import time
@@ -13,12 +13,19 @@ from . import existing_state,firmware_identity,official33_build,profile,protocol
 # four threshold values and the parallel fixture, plus independent editor
 # comparisons and exact original restoration. Other chassis remain separate.
 RELEASED=True
+# Exact MK2 native Store/reload and independent editor, 11 December2026.
+# Normal application acceptance and final integration remain separate gates.
+RELEASE3302=True
+
+
+def qualified(firmware,variant):
+    return (variant=='mk2' and (firmware==firmware_identity.RELEASE3301_KEY
+        or RELEASE3302 is True and firmware==firmware_identity.RELEASE3302_KEY))
 
 
 def supported(dev):
     return (RELEASED and official33_build.supported(dev)
-        and dev.reg.firmware==firmware_identity.RELEASE3301_KEY
-        and getattr(dev.reg,'hardware_variant',None)=='mk2')
+        and qualified(dev.reg.firmware,getattr(dev.reg,'hardware_variant',None)))
 
 
 def frame(slot):
@@ -31,13 +38,13 @@ class Reviews:
     def __init__(self,clock=time.monotonic,pause=time.sleep):
         self.clock,self.pause=clock,pause
         self.pending=None
-        self.guard=sysex_guard('Same-slot official33.01 Store',{1})
+        self.guard=sysex_guard('Qualified same-slot Store',{1})
 
     def clear(self):self.pending=None
 
     def _eligible(self,dev,slot):
         if not supported(dev) or official33_build.uncertain(dev):
-            raise ValueError('Store requires the independently qualified official33.01 MK2 connection')
+            raise ValueError('Store requires the independently qualified MK2 connection and current compatibility consent')
         profile.validate_preset(dev.reg,slot)
         if slot not in get_store_slots():raise ValueError('Store target is outside the existing preset allowlist')
         if getattr(dev,'_edit_target',None) is not None:raise ValueError('Another device edit is active')

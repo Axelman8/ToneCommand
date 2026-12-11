@@ -1,7 +1,8 @@
 # Save the current Axe-Fx III preset
 
 Permanent saving is separate from generating a proposal and sending changes.
-The currently qualified profile is MK2, exact official33.01.20261031, on the
+The qualified profiles are MK2, exact official33.01.20261031 and
+33.02.20261113 with connection-scoped compatibility consent, on the
 existing native Windows x64/Python3.12/mido writer. Other firmware/chassis are
 not granted Store by changing a dropdown. No destination allowlist is expanded.
 
@@ -37,13 +38,33 @@ uncertainty. There is no retry, rollback, forced preset reload or second Store.
 Keep audio muted and inspect the unit. Store is not an audio limiter and cannot
 prove audible balance, physical controller behavior or a match to a recording.
 
-The developer qualification used only owner-authorized329. Current-firmware
+The original33.01 developer qualification used only owner-authorized329. That
+firmware's
 Axe-Edit output supplied the exact Store frame. Native checks persisted and
 reloaded a four-cell/two-shunt parallel fixture, four distinct compressor
 thresholds and eight distinct scene names/channel/bypass assignments. Ordinary
 Axe-Edit independently checked all eight scenes and all four thresholds. Separate
 cleanup restored, saved and reloaded the original empty preset and all eight maps.
 Reference326/328 and shared NAM/IR/global/firmware memory were not written.
+
+The33.02 follow-up used the same captured same-slot329 frame on the exact MK2
+identity. A temporary preset name and Amp1/A Gain1.8 to2.0 were persisted,
+explicitly reloaded and compared with complete state and all eight original
+scene maps. Axe-Edit1.15.04 independently confirmed the new name and Gain2.0,
+unchanged model/Mid/Level, active channel A and14-block/13-cable graph.
+The original name and Gain1.8 were then deliberately restored, stored once,
+reloaded and compared with the full original again. The second independent
+editor comparison confirmed the original values and name. No other preset,
+NAM/IR or global memory was selected or changed.
+
+A private qualification helper initially stopped after the two edit-buffer
+SETs because it called an existing verification function with the wrong number
+of arguments. It had not sent Store. The failed receipt is retained. A fresh
+read-only diagnosis classified the exact two edits, all unrelated state and
+the unchanged saved destination; neither SET was resent. Only then did a
+separate fixed-stage helper send its first Store. This was not retrying an
+unknown permanent write. Normal application acceptance and frozen-source
+integration tests are separate from these native primitive observations.
 
 Stored-name bytes after the first NUL are diagnostic `ghost` text, not the preset
 name. The unit may clear those old bytes when storing. Native qualification

@@ -55,12 +55,16 @@ def existing_edits(dev):
 
 
 def describe(dev):
+    from . import official_store
+    controller=controllers(dev.reg.firmware,getattr(dev.reg,'hardware_variant',None))
+    store=official_store.RELEASED and official_store.qualified(dev.reg.firmware,getattr(dev.reg,'hardware_variant',None))
     return dict(available=eligible(dev), acknowledged=consented(dev),
         firmware=dev.reg.firmware, baseline=identity.RELEASE3301_KEY,
         variant=getattr(dev.reg, 'hardware_variant', None),
-        scope=('Bounded AMP/CAB route, up to eight scenes and existing measured effect controls. No NAM, Dyna-Cabs, '
-               + ('' if controllers(dev.reg.firmware,getattr(dev.reg,'hardware_variant',None)) else 'new controller bindings, ')
-               + 'or Store.'),
+        scope=('Bounded AMP/CAB route, up to eight scenes and existing measured effect controls. '
+               + ('Qualified External1/2 controller choices. ' if controller else 'No new controller bindings. ')
+               + ('Same-slot Store requires separate permanent confirmation. ' if store else 'No Store. ')
+               + 'No NAM or Dyna-Cabs.'),
         warning='Firmware differs from the qualified baseline. Compatibility is not full firmware qualification. Each write must pass independent readback and preservation checks; any mismatch stops execution. External audio mute and normal SEND confirmation remain required.')
 
 
