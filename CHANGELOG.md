@@ -4,6 +4,9 @@ Notable changes to ToneCommand. Dates are UTC.
 
 ## Unreleased
 
+- Keep held-profile negative fixtures explicitly held when a separately
+  qualified child feature advances. Refusal assertions and write guards stay.
+
 - Retain the five measured Drive models and four primary controls on exact
   MK2 FW33.02, with native A-D and independent editor delta verification.
   No other model, advanced control or physical MK1 qualification is implied.

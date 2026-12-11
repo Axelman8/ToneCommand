@@ -30,6 +30,43 @@ are separate from this component qualification. Private receipts are
 and `drive3302-native-restored-20261211.json`. No private preset or capture
 files are published. Reference326/328 were not selected; NAM stays last.
 
+## FW33.02 actual AI/build acceptance
+
+Runtime `b7e35102fac5b7135c85420ea543e7a8f2ce6cec`, actual Chrome,
+the existing direct Codex backend, normal request/Review/Confirm/SEND:
+a typed request for four different complete Drive voices produced the exact
+ordered Rat Distortion, PI Fuzz, T808 OD and Blues OD choices. The requested
+different gain/tone values were checked before sending, not merely mentioned
+in prose. All four scenes engaged their assigned Drive channel and a small
+room reverb over the shared clean Double Verb amp/cab character.
+
+Planning took57.281s; one confirmed SEND took455.434s and reported276
+edit-buffer writes. No Store was requested or sent. A separate reader checked
+276 numeric words, all four model/voice/Cab selections, final Output1 -6,
+original routing, all32 modifier records, Input/opaque state and unselected
+scene names. A separate scene-only owner observed all eight maps and checked
+the four planned scene/channel/bypass maps. Axe-Edit independently compared
+all four active Drive models/channels,16 primary values and every planned
+scene's complete graph/status, then returned to scene1 and closed normally.
+This is not a physical listening or loudness-match result.
+
+An explicit known-state reload restored the complete saved original329
+observation and all eight original maps again. Reference326/328 and all
+shared NAM/IR/global memory were untouched. Native wire capture was not
+running, so276 is the application's reported count, not a wire trace count.
+The186 imported-runtime fingerprints remained exact throughout the trial;
+later changes were documentation only, outside that runtime manifest.
+
+Private browser receipt SHA256:
+`a5f7944caba2ec39ae69655b244bb512057d3dd0df7b3a80d31991fc7d05dfdf`.
+Independent numeric receipt SHA256:
+`e16fe7256eaba9d2e05fc5fc4b22326e380260ebe5aaed88e001726b6a47dd25`.
+Related private records are `drive3302-build-maps-built-20261211.json`,
+`drive3302-build-editor-20261211.json`,
+`drive3302-build-restored-20261211.json` and
+`drive3302-build-maps-restored-20261211.json`. Final-source software
+regression and installation are checked separately from these runtime trials.
+
 ## Original FW33.01 qualification
 
 Status: qualified for exact33.01.20261031 MK2 new builds. Component tests cover

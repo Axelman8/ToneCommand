@@ -33,6 +33,7 @@ official Axe-Edit 1.15.04. These are individual trial timings, not guarantees.
 | CurrentSound, Double Verb Normal Gain |21.413s|3.239s|Only the requested Gain changed; independently read and restored|
 | Two-scene controller Build |39.024s|448.627s|Review choice changed Wah2 to1 without revoicing; Wah/Volume bindings and both scene maps verified|
 | Separate Settings Store |Not an AI action|21.169s|Current329 only, explicit permanent confirmation, 8 maps verified, no automatic reload|
+| Four-colour Drive Build |57.281s|455.434s|Rat/PI/T808 OD/Blues OD on A-D, 276 reported writes, 4 planned maps/editor values verified|
 
 The eight-scene build used clean, blues, British crunch and high-gain voices,
 each with a rhythm/lead pair. Lead scenes added configured delay and chorus;
@@ -106,6 +107,9 @@ bounded compatibility, not blanket firmware qualification.
 Empty grids and the exact supported chain have bounded build paths. A different
 occupied graph is refused, not silently erased. Start weekend experiments on
 a deliberately chosen test preset. Keep good references 326 and 328 intact.
+The separate detached-shunt round trip in
+`AFX3-FREE-GRID-3302-FOUNDATION.md` is measured preparation, not a released
+arbitrary-routing feature or permission to create a Send/Return feedback loop.
 
 On this exact MK2 FW33.02 path, first-instance Wah Control, Volume/Pan Volume
 and Advanced Whammy Control can be assigned explicitly to External1 or2.
