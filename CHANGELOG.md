@@ -10,6 +10,9 @@ Notable changes to ToneCommand. Dates are UTC.
   production locking remain unchanged. The portable shared fix is PR33.
 
 ### Added
+- Qualify preserving Gain/Mid on the bypassed Brit 800 2204 High Amp 1/A
+  fixture at the exact observed -12 dB word, reusing the shared table/writer
+  and normal AI stages. No automatic engage, level write, Store or NAM.
 - Qualify preserving Gain/Mid adjustments on the observed active Double Verb
   Amp 1/A fixture at -12 dB, reusing the shared table/writer and AI flow.
   No new model-reset, bypass, Level, controller, Store or NAM permission.

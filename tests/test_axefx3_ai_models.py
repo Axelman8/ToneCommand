@@ -185,6 +185,9 @@ def test_new_optin_never_promotes_default_or_mk1(live_host,monkeypatch):
 def test_new_model_does_not_inherit_unmeasured_amp_scalar_rights(live_host):
     dev,ports=live_host
     ports.words[58][0]=14
+    # Brit Gain/Mid now have their own separate qualification at exactly the
+    # retained -12 dB word. A model selection alone cannot grant that context.
+    ports.words[58][21]+=1
     context=planning.inspect(dev)
     assert context.models and not any(e[0]=='DISTORT' for e in context.entries)
     with pytest.raises(ReadOnly): dev.review_setting(SettingEdit(323,'DISTORT',11,5.5))

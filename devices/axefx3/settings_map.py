@@ -87,12 +87,19 @@ DOUBLE_VERB = replace(FIXTURES['DISTORT'], model='Double Verb Vibrato',
     protected_modifiers=(0, 21), evidence='https://github.com/Axelman8/ToneCommand/'
     'blob/pr/axefx3-doubleverb-settings-20261210/docs/AFX3-DOUBLEVERB-SETTINGS.md')
 
+# The separately qualified post-selector Brit fixture stays bypassed. It is
+# not permission to engage an amp, choose other models or write Level.
+BRIT_800 = replace(FIXTURES['DISTORT'], model='Brit 800 2204 High',
+    required_words=((0, 14), (21, 44563)), bypassed=True,
+    protected_modifiers=(0, 21), evidence='https://github.com/Axelman8/ToneCommand/'
+    'blob/pr/axefx3-brit800-settings-20261211/docs/AFX3-BRIT800-SETTINGS.md')
+
 
 def scalar_fixture(family, words):
     """Select qualified scalar metadata, never model or bypass permission."""
     if (family == 'DISTORT' and type(words) is list and len(words) == 568
-            and words[0] == 4):
-        return DOUBLE_VERB
+            and words[0] in (4, 14)):
+        return DOUBLE_VERB if words[0] == 4 else BRIT_800
     return FIXTURES[family]
 
 # Keys are FM9 parameter IDs. Values are measured FX3 words, not inferred IDs.
