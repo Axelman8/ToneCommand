@@ -5,6 +5,9 @@ Notable changes to ToneCommand. Dates are UTC.
 ## Unreleased
 
 ### Fork maintenance
+- Diagnose pre-start Mac job cancellations using the explicitly supported
+  macOS26 ARM runner label. Preserve both Mac test groups and the shared
+  success requirement; this is not a Mac qualification without a real CI run.
 - Bring the fork's historical main up to the shared1.6.10 baseline, preserving
   upstream history and separate FX3 development. Restrict the upstream website
   publisher to its original repository; normal fork CI remains enabled.

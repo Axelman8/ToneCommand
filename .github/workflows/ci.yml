@@ -85,8 +85,8 @@ jobs:
     # (stdin, encodings, the command-line limit) differs by OS. The macOS app
     # is the main install, so its subprocess paths run on macOS too; the
     # whole suite stays on Linux and Windows.
-    name: cli (macos-latest)
-    runs-on: macos-latest
+    name: cli (macos-26)
+    runs-on: macos-26
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -109,7 +109,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, windows-latest, macos-latest]
+        os: [ubuntu-latest, windows-latest, macos-26]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5

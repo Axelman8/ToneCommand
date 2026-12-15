@@ -6,10 +6,14 @@ The December 2026 maintenance update brings `main` forward from the historical
 It does not replace the broader unofficial FX3 development snapshot with a
 new release, nor claim that every Axe-Fx III function is supported in main.
 
-The application source matches that upstream baseline. The fork-specific
-operational difference is a repository condition on the website publisher:
-only `monzta1/ToneCommand` may run the job that deploys tonecommand.com.
-Normal fork CI remains enabled and must pass before maintenance merges.
+The application source matches that upstream baseline. Fork-specific
+operational differences are a repository condition on the website publisher
+and an explicit macOS26 ARM runner label instead of the current equivalent
+`macos-latest` alias. Only `monzta1/ToneCommand` may run the job that deploys
+tonecommand.com. All Mac test groups and their required shared gate remain
+enabled. Selecting a supported image does not establish that it actually ran;
+CI evidence must independently show successful execution.
+Normal fork CI must pass before maintenance merges.
 Creating this baseline does not publish a new app bundle or move release tags.
 
 Broader FX3 development and test packages remain separate. Use the branch or
