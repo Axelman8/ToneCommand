@@ -1,5 +1,16 @@
 # Architecture
 
+## Upstream integration, 15 December 2026
+
+Upstream main 887a54e (1.6.10) is integrated in a separate candidate, retaining
+the larger local Build workspace and the shared CurrentSound pilot. The
+reviewed 33.02 Amp writer and the four CurrentSound writer profiles remain
+explicit, mutually exclusive choices. No capabilities or firmware pins are
+promoted by merging. `server.py` measures 9,467 lines in this candidate.
+Both upstream Python 3.11 protocol introspection and local FX3 browser gates
+remain in the test contract. No production deployment or native acceptance
+is implied by offline integration tests.
+
 Firmware differences are read-only metadata facts in `fm9/firmware_comparison`.
 The same normalized comparison handles FM3, FM9 and III, but missing baselines
 or editor files remain unknown. It never grants a model, parameter or write.

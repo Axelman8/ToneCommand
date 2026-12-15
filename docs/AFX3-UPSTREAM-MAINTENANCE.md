@@ -1,5 +1,23 @@
 # Axe-Fx III maintenance and publication
 
+## Current candidate, 15 December 2026
+
+Upstream main 887a54ed6153a454b278bcfbdcc6b5e60227712b, release 1.6.10,
+is reconciled in a separate candidate from the unchanged installed 5a36b50.
+It includes the merged reviewed Amp, metadata, model-input validation,
+controller-choice, inventory and shared AI current-sound contributions.
+The upstream Python 3.11 protocol-introspection and site-build fixes are
+retained, alongside the local full builder, controller/Store/Drive work and
+the distinct read-only adapter namespace. Both reviewed Amp and shared
+current-sound writers remain available only through mutually exclusive
+explicit selections. This source update is not a hardware qualification,
+an installation or a blanket enablement of other firmware or MK1 writes.
+
+The manifest now pins this audited upstream foundation instead of the stale
+1.6.2 checkpoint. The older entries below are historical, not current
+upstream status. See `AFX3-AI-FIRST-NEXT-20261215.md` for the maintainer's
+next priorities and the separate software, hardware and deployment gates.
+
 ## Decision and current state (2026-10-09)
 
 Maintain this as an upstream-compatible device contribution, not a separately

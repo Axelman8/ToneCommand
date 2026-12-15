@@ -4,6 +4,13 @@ Notable changes to ToneCommand. Dates are UTC.
 
 ## Unreleased
 
+### Upstream 1.6.10 integration
+- Preserve the local Build, controller, Drive and separate Store workflows
+  while integrating upstream main at 887a54e in a separate candidate.
+  Retain the Python 3.11 startup fix, CLI configuration error handling,
+  read-only catalogues and the separately selected reviewed Amp writer.
+  This integration alone grants no new firmware or hardware permissions.
+
 - Keep held-profile negative fixtures explicitly held when a separately
   qualified child feature advances. Refusal assertions and write guards stay.
 
@@ -1141,6 +1148,37 @@ Notable changes to ToneCommand. Dates are UTC.
 - Prepare a shared current-sound owner for measured effect bypass and scene
   recall. Review stays read-only; confirmed muted SEND verifies preservation
   of all eight scene maps. Not registered or native-qualified by this slice.
+## 1.6.10 (2026-12-15)
+
+### Fixed
+- The server starts on Python 3.11 again (#351). It read a Protocol attribute
+  that only exists from Python 3.12, so `tonecommand` stopped at import on
+  3.11 although the project accepts it. The site builder had one 3.12-only
+  f-string too. CI now runs the whole suite on 3.11.
+
+### Added
+- Add provenance-labelled model names for Drive, Compressor and Graphic EQ.
+  This read-only component does not enable selectors, parameters, a planner,
+  firmware compatibility or any hardware capabilities.
+
+### Changed
+- Refuse shell metacharacters, option-like names, non-ASCII text and oversized
+  Claude/Grok CLI model names before saving or starting a subprocess. Optional
+  blank models and API-based model selection keep their existing behavior.
+- This closes the model-argument part of #306 only; tool isolation and process
+  lifetime qualification remain separate work and are not claimed here.
+- Invalid runtime CLI model settings use the same `bad_config` failure in
+  blocking and streaming planning, allowing the configured fallback chain.
+  The source reader reports the configuration error before starting a process.
+- Extract per-effect source/Auto Engage choice validation without device writes
+  or UI wiring. Unchosen new bindings require clarification; existing bindings
+  can be preserved but one effect's choice cannot authorize another effect.
+- Add pure complete-inventory and explicit-destination validation. First-free
+  suggestions never select or reserve a slot; occupied choices require a
+  separate acknowledgement. No scanner, memory writer or account workflow.
+- Connect the separately accepted exact 33.02 Gain/Mid writer to the existing
+  one-use review/confirm/send bridge behind its own explicit experiment flag.
+  Default connections and all unrelated writes remain read-only.
 - Wire an opt-in Axe-Fx III typed request to one measured current-sound
   adjustment through the existing Review/Confirm/Send stages. No full build,
   transitions, Store or NAM. Muted MK2 native/browser acceptance is recorded;
@@ -3024,6 +3062,7 @@ yet; see below.
   never retry). `guarded_install` runs a plan in order and stops at the
   first install the unit does not read back, so a build is never left
   half-applied silently.
+
 ### Added (ToneX on the capture primitive, read-only, 2026-09-19: #163)
 - `devices/tonex/`: the pedal on K1's `CaptureSlots`. `frames.py` is the
   serial frame decoder moved out of `tools/tonex_decode.py` (which now
@@ -3360,6 +3399,7 @@ yet; see below.
   anything. It also reads `PresetName` back with no settle, though `loadRig`
   returns before the engine swaps. Evidence in
   `docs/HEADRUSH-VERIFICATION-126.md`; the fix is #125's, reported separately.
+
 ### Added (advisory lane, 2026-09-18: #68, #69, #70, #6)
 - ADVISORY MODE, THE DETERMINISTIC HALF. `fm9/advisory.py` reads
   edit-buffer captures and answers three questions from numbers, never
@@ -3921,6 +3961,7 @@ yet; see below.
   pivot looks like string matching and is not: exact matching after
   normalisation finds 4 of 100. Cross-device translation needs a
   human-confirmed mapping and is its own piece of work.
+
 ### Security
 - **A clarifying question could ship alongside actions anyway.** The prompt
   already told the planner "actions must be empty when clarification is
@@ -5761,6 +5802,7 @@ assuming every method works everywhere.
   Control Change by the shared SendGuard, and the pedal's serial
   control port is opened read-only, since firmware and bootloader
   traffic travels over that kind of channel on an undecoded device.
+
 ### Fixed (AI settings review round two, 2026-08-24)
 - Selecting Auto clears a `PLANNER_BACKEND` pin instead of being unable to
   override one. A stored backend of `""` used to be indistinguishable from
