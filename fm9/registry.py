@@ -13,14 +13,29 @@ from __future__ import annotations
 import json
 from dataclasses import dataclass
 from pathlib import Path
+from fm9.paths import resource_path
 
-CONFIG = Path(__file__).resolve().parent.parent / "config" / "fm9_catalog.json"
-AMP_MODELS = Path(__file__).resolve().parent.parent / "config" / "amp_models.json"
-CAB_MODELS = Path(__file__).resolve().parent.parent / "config" / "cab_models.json"
+CONFIG = resource_path("config", "fm9_catalog.json")
+AMP_MODELS = resource_path("config", "amp_models.json")
+CAB_MODELS = resource_path("config", "cab_models.json")
 LEGACY_CAB_BANK = "3"      # FM9_CAB_BANK_NAMES: 3 = LEGACY
 
 # v1.4 PDF Appendix 1: family -> effect ID of instance 1 (instances contiguous)
 EFFECT_ID_BASE = {
+    # System settings, not a grid block: one instance, addressed as effect id 1.
+    #
+    # Found by differential measurement on hardware (issue #66). Every
+    # bulk_read for ids 0..36 was captured, the owner changed exactly one front
+    # panel setting, and the captures were diffed. Out of 16,236 values exactly
+    # one moved: block 1 index 72, which is GLOBAL_IN1_SOURCE in the catalogue,
+    # tracking Input 1 Source DIGITAL -> ANALOG. Twelve other globals then
+    # cross-checked inside their declared ranges.
+    #
+    # paramId maps directly to the bulk_read index, so get_param_wire works
+    # unchanged. Note block 1 is large (about 14,900 values) and needs a
+    # generous read timeout; a short one truncates the burst at a different
+    # point each time, which looks exactly like the value changing.
+    "GLOBAL": (1, 1),
     "INPUT": (37, 5), "OUTPUT": (42, 4), "COMP": (46, 4), "GEQ": (50, 4),
     "PEQ": (54, 4), "DISTORT": (58, 4), "CABINET": (62, 4), "REVERB": (66, 4),
     "DELAY": (70, 4), "MULTITAP": (74, 4), "CHORUS": (78, 4), "FLANGER": (82, 4),
@@ -36,6 +51,18 @@ EFFECT_ID_BASE = {
 }
 
 # user-facing block names -> catalog family
+#: Families that are READABLE but must never be reachable through the plan and
+#: action path.
+#:
+#: GLOBAL was added to EFFECT_ID_BASE so its parameters can be READ, which is
+#: what makes restoring the player's routing possible at all. But resolve_block
+#: accepts any family name present in EFFECT_ID_BASE, so that addition silently
+#: made globals writable by a plan. A global write has no proven restore yet,
+#: and writing one blind is the exact hazard issue #56 exists to prevent, so
+#: resolve_block refuses these. Reads go through spec() directly and are
+#: unaffected.
+NOT_PLANNABLE = frozenset({"GLOBAL"})
+
 BLOCK_ALIASES = {
     "amp": "DISTORT", "amplifier": "DISTORT", "distort": "DISTORT",
     "cab": "CABINET", "cabinet": "CABINET",
@@ -90,7 +117,7 @@ class Registry:
     def __init__(self, config_path: Path = CONFIG,
                  amp_models_path: Path = AMP_MODELS,
                  cab_models_path: Path = CAB_MODELS):
-        raw = json.loads(config_path.read_text())
+        raw = json.loads(config_path.read_text(encoding="utf-8"))
         data = raw["data"]
         self.model_byte = int(raw["model_byte"], 16)
         self.params: dict[tuple[str, int], dict] = {
@@ -104,10 +131,10 @@ class Registry:
         self.cab_rosters: dict = data.get("FM9_CAB_ROSTERS_BY_BANK", {})
         self.amp_models: dict = self._load_amp_models(amp_models_path)
         self.drive_models: dict = self._load_drive_models(
-            Path(__file__).resolve().parent.parent / "config" / "drive_models.json")
-        et_path = Path(__file__).resolve().parent.parent / "config" / "effect_type_models.json"
+            resource_path("config", "drive_models.json"))
+        et_path = resource_path("config", "effect_type_models.json")
         self.effect_type_models: dict = (
-            json.loads(et_path.read_text()) if et_path.exists() else {})
+            json.loads(et_path.read_text(encoding="utf-8")) if et_path.exists() else {})
         cab_sidecar = self._load_cab_models(cab_models_path)
         self.cab_models: dict = cab_sidecar.get("cabs", {})
         self.dynacabs: dict = cab_sidecar.get("dynacabs", {})
@@ -121,7 +148,7 @@ class Registry:
         """
         if not path.exists():
             return {}                      # optional sidecar; core still works
-        amps = json.loads(path.read_text()).get("amps", {})
+        amps = json.loads(path.read_text(encoding="utf-8")).get("amps", {})
         drift = [f"{k}: sidecar {v.get('fractal')!r} != roster "
                  f"{self.amp_roster.get(k)!r}"
                  for k, v in amps.items() if self.amp_roster.get(k) != v.get("fractal")]
@@ -136,7 +163,7 @@ class Registry:
         """Drive sidecar, same contract as the amp one: refuse on drift."""
         if not path.exists():
             return {}
-        drives = json.loads(path.read_text()).get("drives", {})
+        drives = json.loads(path.read_text(encoding="utf-8")).get("drives", {})
         drift = [k for k, v in drives.items()
                  if self.drive_roster.get(k) != v.get("fractal")]
         if drift:
@@ -155,7 +182,7 @@ class Registry:
         """
         if not path.exists():
             return {}
-        blob = json.loads(path.read_text())
+        blob = json.loads(path.read_text(encoding="utf-8"))
         drift = [f"bank {bank} slot {slot}"
                  for bank, records in blob.get("cabs", {}).items()
                  for slot, rec in records.items()
@@ -176,7 +203,13 @@ class Registry:
         return self.cab(ordinal, bank).get("model")
 
     def cab_description(self, ordinal: int | str, bank: int | str = LEGACY_CAB_BANK) -> str:
-        name = self.cab_rosters.get(str(bank), {}).get(str(ordinal), str(ordinal))
+        name = self.cab_rosters.get(str(bank), {}).get(str(ordinal))
+        if name is None:
+            # USER-bank slots hold the player's own IRs, so no catalogue can
+            # name them and this used to print a bare ordinal. Their own map
+            # gets the chance before we give up and show the number.
+            from . import user_cabs
+            name = user_cabs.name(bank, ordinal) or str(ordinal)
         model = self.cab_model(ordinal, bank)
         return f"{name} = {model}" if model else name
 
@@ -223,6 +256,10 @@ class Registry:
                 fam = name.strip().upper()
             else:
                 raise KeyError(f"unknown block: {name}")
+        if fam in NOT_PLANNABLE:
+            raise KeyError(
+                f"{fam} is readable but cannot be targeted by an action: "
+                "a global write has no proven restore path yet (issue #56)")
         return (fam, self.effect_id(fam, instance))
 
     def spec(self, family: str, param_id: int, instance: int = 1) -> ParamSpec:
@@ -246,8 +283,9 @@ class Registry:
             enum_count=r.get("enumCount"),
         )
 
-    def find_param(self, family: str, needle: str) -> ParamSpec | None:
-        """Look up a param in a family by symbolic name or display label."""
+    def find_param(self, family: str, needle: str, instance: int = 1) -> ParamSpec | None:
+        """Look up a param in a family by symbolic name or display label,
+        addressed to `instance` (a label must not quietly mean instance 1)."""
         needle_l = needle.strip().lower().replace(" ", "")
         for (fam, pid), p in self.params.items():
             if fam != family:
@@ -255,5 +293,5 @@ class Registry:
             name = (p.get("name") or "").lower()
             label = (p.get("displayLabel") or "").lower().replace(" ", "")
             if needle_l == label or name.endswith("_" + needle_l) or name == needle_l:
-                return self.spec(fam, pid)
+                return self.spec(fam, pid, instance)
         return None

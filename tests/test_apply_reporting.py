@@ -11,7 +11,7 @@ from fastapi.testclient import TestClient
 import server
 from fm9.sim import SimFM9
 
-UI = (Path(__file__).resolve().parent.parent / "ui" / "index.html").read_text()
+UI = (Path(__file__).resolve().parent.parent / "ui" / "index.html").read_text(encoding="utf-8")
 
 
 @pytest.fixture
@@ -22,7 +22,8 @@ def client(monkeypatch):
 
 # --- the skipped marker is a contract, and the UI has to implement it ---
 
-def test_a_refused_add_block_still_reports_a_null_action(client, monkeypatch):
+def test_a_refused_add_block_still_reports_a_null_action(client, monkeypatch,
+                                                        signed):
     """The server appends a marker with action None so later actions are not
     run against a block that never landed. Pinned here as well as in
     test_builder_actions, because the UI reads this shape. The trigger is a
@@ -30,11 +31,11 @@ def test_a_refused_add_block_still_reports_a_null_action(client, monkeypatch):
     state already, 2026-09-02)."""
     monkeypatch.setattr(server, "_add_block",
                         lambda fm9, a: {"ok": False, "detail": "no room"})
-    body = {"actions": [
+    body = signed([
         {"kind": "add_block", "block": "amp", "instance": 1},
         {"kind": "set_param", "block": "amp", "param": "DISTORT_DRIVE",
          "value": 5},
-    ]}
+    ])
     results = client.post("/api/apply", json=body).json()["results"]
     assert any(r["action"] is None for r in results)
 
@@ -80,6 +81,64 @@ def test_an_empty_grid_is_provisioned_not_lectured(client, monkeypatch):
     assert first["action"]["kind"] == "build_chain"
     assert "Built the basic signal path first" in first["detail"]
     assert all("no free pass-through cell" not in r["detail"] for r in results)
+
+
+def test_an_empty_build_lays_the_starter_template_not_the_bare_chain(
+        client, monkeypatch):
+    """Issue #47: the empty-slot foundation now lays the richer starter template
+    (via starter_template.lay), not the bare four-block chain, so drive/delay/
+    reverb are already present and the planner's add_block for them no-ops
+    instead of splicing."""
+    called = {}
+    monkeypatch.setattr(server._fm9, "read_grid", lambda: [])
+    monkeypatch.setattr(server._fm9, "status_dump", lambda: [])
+
+    def fake_lay(dev, reg, slot=None, **k):
+        called["lay"] = slot
+        return {"ok": True, "detail": "template laid"}
+
+    def fake_build(*a, **k):
+        called["build"] = True
+        return {"ok": True, "detail": "bare chain"}
+
+    monkeypatch.setattr(server.starter_template, "lay", fake_lay)
+    monkeypatch.setattr(server.scratch_build, "build", fake_build)
+    results = client.post("/api/apply", json={"actions": [
+        {"kind": "add_block", "block": "delay", "instance": 1}]}).json()["results"]
+    assert "lay" in called, "empty build must lay the starter template"
+    assert "build" not in called, "must not fall back to the bare four-block chain"
+    assert results[0]["action"]["kind"] == "build_chain"
+
+
+def test_a_structural_build_auto_surfaces_clone_scenes(client, monkeypatch):
+    """Issue #51: the plan-time review cannot see clones (the final grid is the
+    template plus the plan), so a structural apply runs the fingerprint scan of
+    what landed and returns its clone/dead findings."""
+    clone = {"kind": "clone", "severity": "warn", "scenes": [4, 8],
+             "detail": "scenes 4, 8 are identical"}
+    called = {}
+
+    def fake_scan(fm9, reg, read_levels=True, on_scene=None):
+        called["read_levels"] = read_levels
+        return {"findings": [clone]}
+
+    monkeypatch.setattr(server.health, "scan", fake_scan)
+    d = client.post("/api/apply", json={"actions": [
+        {"kind": "set_channel", "block": "amp", "value": 2}]}).json()
+    assert d.get("health") == [clone], "clone scan not surfaced after a build"
+    assert called.get("read_levels") is False, "scan should skip level reads"
+
+
+def test_a_plain_param_tweak_does_not_run_the_scan(client, monkeypatch):
+    """The scene sweep is not free, so a pure param edit must not trigger it."""
+    called = {}
+    monkeypatch.setattr(server.health, "scan",
+                        lambda *a, **k: called.setdefault("ran", True) or {"findings": []})
+    d = client.post("/api/apply", json={"actions": [
+        {"kind": "set_param", "block": "amp", "param": "DISTORT_DRIVE",
+         "value": 5}]}).json()
+    assert "ran" not in called, "a param-only tweak must not run the health scan"
+    assert d.get("health") == []
 
 
 @pytest.mark.parametrize("pos,phrase", [
@@ -142,18 +201,19 @@ def test_a_one_action_plan_is_not_told_its_remaining_actions_were_skipped(
     assert all("remaining actions skipped" not in r["detail"] for r in results)
 
 
-def test_a_multi_action_plan_still_says_what_it_skipped(client, monkeypatch):
+def test_a_multi_action_plan_still_says_what_it_skipped(client, monkeypatch, signed):
     """The contract this marker exists for is unchanged, and now it counts.
     Triggered by a genuine placement failure; an empty grid no longer fails
     (it gets provisioned) and a duplicate no longer fails (it is the goal
     state already)."""
     monkeypatch.setattr(server, "_add_block",
                         lambda fm9, a: {"ok": False, "detail": "no room"})
-    results = client.post("/api/apply", json={"actions": [
+    # A three-action plan has to name its reviewed revision, as the UI does.
+    results = client.post("/api/apply", json=signed([
         {"kind": "add_block", "block": "wah", "instance": 1},
         {"kind": "set_param", "block": "wah", "param": "WAH_LEVEL", "value": 0},
         {"kind": "set_bypass", "block": "wah", "instance": 1, "bypassed": True},
-    ]}).json()["results"]
+    ])).json()["results"]
     assert results[-1]["action"] is None
     assert "remaining actions skipped (2)" in results[-1]["detail"]
     assert len(results) == 2, "the later actions must not have run"

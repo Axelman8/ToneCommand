@@ -72,6 +72,10 @@ class Restore:
     """What a restore actually managed to do."""
     applied: list[str] = field(default_factory=list)
     failed: list[str] = field(default_factory=list)
+    #: Params the device read back at its own value even after a retry, because
+    #: it normalizes them in the target's context (a cab cut slope when the cut
+    #: is off, say). Not a failure of the copy: the device chose to keep them.
+    normalized: list[str] = field(default_factory=list)
 
     @property
     def ok(self) -> bool:
@@ -242,6 +246,211 @@ def restore(fm9, reg, snap: dict) -> Restore:
             where[a["effect_id"]] = a["channel"]
             out.applied.append(f"{a['family']} {a['instance']}: "
                                f"channel {'ABCD'[a['channel']]}")
+    return out
+
+
+def transplant(fm9, reg, source_snap: dict, families) -> Restore:
+    """Copy the given effect families (e.g. {"DELAY", "REVERB"}) from a snapshot
+    of ANOTHER preset onto the current edit buffer.
+
+    This is the deliberate cross-preset copy behind "make the delay like that
+    tone's": unlike restore it does NOT refuse a preset mismatch, since copying
+    across presets is the whole point. It writes the source's exact wire values
+    and bypass state for the named blocks onto the matching blocks here. A block
+    the current preset does not have is reported, not invented, and the signal
+    chain ORDER is left alone; only each block's settings are copied.
+    """
+    fams = {str(f).upper() for f in families}
+    now = capture(fm9, reg)
+    now_by = {b["effect_id"]: b for b in now["blocks"]}
+    out = Restore()
+
+    # diff(source, now): each Change carries the SOURCE value in frm_wire, so
+    # writing frm_wire makes this buffer match the source. Keep only the named
+    # families, and only where a matching block exists here to write onto.
+    d = diff(reg, source_snap, now)
+    changes = [c for c in d["params"]
+               if c.family in fams and c.effect_id in now_by]
+    where = {eid: b["channel"] for eid, b in now_by.items()}
+    from itertools import groupby
+    changes.sort(key=lambda c: (c.effect_id, c.channel))
+    for (eid, ch), group in groupby(changes, key=lambda c: (c.effect_id, c.channel)):
+        group = list(group)
+        if where.get(eid) != ch:
+            fm9.set_channel(eid, ch)
+            where[eid] = ch
+        for c in group:
+            try:
+                spec = reg.spec(c.family, c.param_id, c.instance)
+            except Exception:
+                spec = None
+            if spec is None:
+                out.failed.append(f"{c.family} {c.instance} {c.label}: "
+                                  f"not in the registry, left as it is")
+                continue
+            res = fm9.set_param_wire(spec, c.frm_wire)
+            if not getattr(res, "ok", False):
+                # A settle-window read can miss a write that took; try once more
+                # past it before judging. What survives a retry is the device
+                # holding its own value, not a flaky write.
+                import time as _t
+                _t.sleep(0.1)
+                res = fm9.set_param_wire(spec, c.frm_wire)
+            if getattr(res, "ok", False):
+                shown = c.frm if c.frm is not None else c.frm_wire
+                out.applied.append(f"{c.family} {c.instance} {c.label} -> {shown}")
+            else:
+                out.normalized.append(
+                    f"{c.family} {c.instance} {c.label}: device kept its own "
+                    f"value ({getattr(res, 'detail', 'read-back mismatch')})")
+
+    # Match the source's bypass for each copied block, so a delay the source
+    # runs engaged comes across engaged.
+    for sb in source_snap["blocks"]:
+        if sb["family"] not in fams:
+            continue
+        tb = now_by.get(sb["effect_id"])
+        if tb is None:
+            out.failed.append(f"{sb['family']} {sb['instance']}: not present in "
+                              "the current preset, so there is nothing to copy "
+                              "it onto (add the block first)")
+            continue
+        if sb["bypassed"] != tb["bypassed"]:
+            fm9.set_bypass(sb["effect_id"], sb["bypassed"])
+            out.applied.append(f"{sb['family']} {sb['instance']}: "
+                               f"{'bypassed' if sb['bypassed'] else 'engaged'}")
+    return out
+
+
+def _scene_state(fm9, eids):
+    """Per scene 1-8, {effect_id: (channel, bypassed)} for the given blocks. A
+    scene sweep (audible); returns to the scene it started on."""
+    here = fm9.scene_name()
+    active = here[0] if here else 1
+    out = {}
+    try:
+        for sc in range(1, 9):
+            fm9.set_scene(sc)
+            out[sc] = {b.effect_id: (int(b.channel), bool(b.bypassed))
+                       for b in (fm9.status_dump() or []) if b.effect_id in eids}
+    finally:
+        fm9.set_scene(active)
+    return out
+
+
+def read_scene_state(fm9, reg, families):
+    """Read the CURRENTLY LOADED preset's per-scene channel/bypass and its
+    all-channel param values for the named families. The caller loads the
+    source preset first: editbuffer never switches presets itself, that stays
+    in the orchestration layer as everywhere here. Returns (scene_state, vals)
+    to hand to transplant_by_scene."""
+    fams = {str(f).upper() for f in families}
+    eids = set()
+    for f in fams:
+        try:
+            eids.add(reg.effect_id(f, 1))
+        except Exception:
+            pass
+    scene_state = _scene_state(fm9, eids)
+    snap = capture(fm9, reg)
+    vals = {b["effect_id"]: (b["values"], b["channels"])
+            for b in snap["blocks"] if b["effect_id"] in eids}
+    return scene_state, vals
+
+
+def transplant_by_scene(fm9, reg, src_scene_state, src_vals) -> Restore:
+    """Scene-aware copy onto the CURRENTLY LOADED target: what an effect did on
+    the SOURCE's scene N lands on the TARGET's scene N, on whatever channel each
+    maps that scene to.
+
+    The channel-faithful transplant() is scene-blind: two presets map scenes to
+    channels differently, so a channel-for-channel copy puts an effect on the
+    wrong scene (#48).
+
+    THE THING THAT MAKES THIS SUBTLE, learned the hard way on hardware: FM9
+    parameters live per CHANNEL, not per scene. A scene only chooses which
+    channel a block runs on (and its bypass). So you cannot write "scene 2's
+    params" independently: if scenes 2, 3 and 6 all sit on channel A, they are
+    the SAME parameters, and a per-scene write loop just has each later scene
+    clobber the earlier one (#48: a two-scene copy came back 10/10 because five
+    later scenes on the shared channel overwrote scene 2's value).
+
+    The correct decomposition, and the only one the device's data model allows:
+      1. copy the source's channel parameters, once per channel (A..D); then
+      2. copy the source's per-scene channel + bypass ASSIGNMENTS.
+    After that, target scene N sits on source-scene-N's channel, and that
+    channel already holds source-scene-N's parameters. No write is ever
+    overwritten, because each channel is written exactly once.
+
+    The caller reads the source with read_scene_state, loads the target, and
+    calls this. It sweeps the loaded target's scenes (audible) to set the
+    assignments, leaves it on the scene it started on, and never switches
+    presets.
+    """
+    out = Restore()
+    eids = set(src_vals)
+    tgt_state = _scene_state(fm9, eids)
+    src_state = src_scene_state
+    # Which blocks does the target actually have? A source block the target
+    # lacks is reported, not invented (matching transplant()).
+    present = {eid for sc in tgt_state.values() for eid in sc}
+
+    # --- 1. copy channel parameters, once per channel -----------------------
+    for eid in eids:
+        fam = reg.family_of_effect_id(eid)
+        if not fam:
+            continue
+        family, inst = fam
+        if eid not in present:
+            out.failed.append(f"{family} {inst}: not present in the target "
+                              "preset, so there is nothing to copy it onto")
+            continue
+        vals, chans = src_vals.get(eid, (None, None))
+        if not vals:
+            continue
+        stride = _stride(vals, chans)
+        for ch in range(chans):
+            fm9.set_channel(eid, ch)
+            for pid in range(stride):
+                try:
+                    spec = reg.spec(family, pid, inst)
+                except Exception:
+                    spec = None
+                if spec is None:
+                    continue
+                wire = vals[ch * stride + pid]
+                res = fm9.set_param_wire(spec, wire)
+                if not getattr(res, "ok", False):
+                    import time as _t
+                    _t.sleep(0.1)
+                    res = fm9.set_param_wire(spec, wire)
+                if getattr(res, "ok", False):
+                    out.applied.append(f"{family} {inst} ch {'ABCD'[ch]} param {pid}")
+                else:
+                    out.normalized.append(f"{family} {inst} ch {'ABCD'[ch]} "
+                                          f"param {pid}: device kept its own value")
+
+    # --- 2. copy per-scene channel + bypass assignments ---------------------
+    here = fm9.scene_name()
+    active = here[0] if here else 1
+    for sc in range(1, 9):
+        if sc not in src_state:
+            continue
+        fm9.set_scene(sc)
+        for eid in eids:
+            if eid not in src_state.get(sc, {}) or eid not in present:
+                continue
+            fam = reg.family_of_effect_id(eid)
+            if not fam:
+                continue
+            family, inst = fam
+            src_ch, src_byp = src_state[sc][eid]
+            fm9.set_channel(eid, src_ch)
+            fm9.set_bypass(eid, src_byp)
+            out.applied.append(f"scene {sc} {family} {inst}: channel "
+                               f"{'ABCD'[src_ch]}, "
+                               f"{'bypassed' if src_byp else 'engaged'}")
+    fm9.set_scene(active)
     return out
 
 

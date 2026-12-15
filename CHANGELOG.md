@@ -4,12 +4,3566 @@ Notable changes to ToneCommand. Dates are UTC.
 
 ## Unreleased
 
+### Fork maintenance
+- Diagnose pre-start Mac job cancellations using the explicitly supported
+  macOS26 ARM runner label. Preserve both Mac test groups and the shared
+  success requirement; this is not a Mac qualification without a real CI run.
+- Bring the fork's historical main up to the shared1.6.10 baseline, preserving
+  upstream history and separate FX3 development. Restrict the upstream website
+  publisher to its original repository; normal fork CI remains enabled.
+  This is not a new unofficial app release or hardware qualification.
+
+## 1.6.10 (2026-12-15)
+
+### Fixed
+- The server starts on Python 3.11 again (#351). It read a Protocol attribute
+  that only exists from Python 3.12, so `tonecommand` stopped at import on
+  3.11 although the project accepts it. The site builder had one 3.12-only
+  f-string too. CI now runs the whole suite on 3.11.
+
+### Added
+- Add provenance-labelled model names for Drive, Compressor and Graphic EQ.
+  This read-only component does not enable selectors, parameters, a planner,
+  firmware compatibility or any hardware capabilities.
+
 ### Changed
+- Refuse shell metacharacters, option-like names, non-ASCII text and oversized
+  Claude/Grok CLI model names before saving or starting a subprocess. Optional
+  blank models and API-based model selection keep their existing behavior.
+- This closes the model-argument part of #306 only; tool isolation and process
+  lifetime qualification remain separate work and are not claimed here.
+- Invalid runtime CLI model settings use the same `bad_config` failure in
+  blocking and streaming planning, allowing the configured fallback chain.
+  The source reader reports the configuration error before starting a process.
+- Extract per-effect source/Auto Engage choice validation without device writes
+  or UI wiring. Unchosen new bindings require clarification; existing bindings
+  can be preserved but one effect's choice cannot authorize another effect.
+- Add pure complete-inventory and explicit-destination validation. First-free
+  suggestions never select or reserve a slot; occupied choices require a
+  separate acknowledgement. No scanner, memory writer or account workflow.
+- Connect the separately accepted exact 33.02 Gain/Mid writer to the existing
+  one-use review/confirm/send bridge behind its own explicit experiment flag.
+  Default connections and all unrelated writes remain read-only.
+- Wire an opt-in Axe-Fx III typed request to one measured current-sound
+  adjustment through the existing Review/Confirm/Send stages. No full build,
+  transitions, Store or NAM. Muted MK2 native/browser acceptance is recorded;
+  physical MK1, audible acceptance and normal-install activation remain separate.
+- Add a table-driven preserving Axe-Fx III scalar component with one-use,
+  expiring writes and independent full observed-state verification. Not enabled
+  by default; all26 rows changed/restored on a real MK2 with independent
+  Axe-Edit comparison on 10 December.
+- Record the measured Axe-Fx III settings vocabulary and fixture conditions
+  for shared planning and preservation. This data-only table enables no writes.
+
+### Site
+- The /admin/metrics traffic page is current again. Its nightly numbers
+  now land on a separate `metrics` branch (main requires the tests check,
+  which had blocked every update since 2026-09-20), and the site rebuilds
+  daily to pick them up.
+- Every page's footer, and the README's credit line, now link to
+  shieldbearerusa.com, the maintainer's band site.
+
+## 1.6.9 (2026-11-26)
+
+### Security
+Fixes from an independent review of 1.6.7 (#340). Thanks to Craftsman on
+the Fractal forum for the review.
+- Every request that changes something (a write to your unit, an update, a
+  setup step, a settings change) now needs this install's access key. The
+  key is random, kept in a file only your account can read, and reaches
+  your browser once, through the link ToneCommand opens when it starts; the
+  browser keeps it, so the plain address and bookmarks work afterwards. A
+  browser without it can still look, and the page says how to get it
+  (`tonecommand --link` prints the link again). The server's request log
+  hides the key. ToneCommand now opens your browser when it starts; set
+  `TONECOMMAND_NO_BROWSER=1` to stop that.
+- SECURITY.md: what the local server trusts, where keys are kept and sent,
+  how updates are checked, and how to report a problem privately.
+- An AI service key now goes only to the address it was set up for. Before,
+  a key with no address of its own could be sent to any address chosen in
+  the settings, and a key set by hand in `.env` could reach an address
+  picked in the panel.
+- The ChatGPT connector's local password is now random, made once per
+  install and kept in a file only your account can read. It was derived
+  from the machine, so it could be worked out, and the setup page received
+  it. An install on the old password moves to a new one when ToneCommand
+  starts, and the connector restarts to read it. The password no longer
+  goes to the page at all.
+- Requests larger than 64 MB are refused before they are read, and a
+  capture drop is limited to 100 files, 16 MB each and 48 MB in all,
+  checked before anything is decoded.
+- The one-click update now installs the latest release, never unreleased
+  work on main. It moves only to an annotated release tag that is on the
+  main branch on GitHub, from a checkout whose remote is GitHub. A checkout
+  already ahead of the latest release is left as it is and says so.
+
+### Changed
+- The ToneX One's planner checks its own plans instead of borrowing the
+  IR-2's checker, so its support can later ship as a module of its own
+  (#208). A test keeps every ToneX One file free of other devices' code.
+
+## 1.6.8 (2026-11-25)
+
+### Added
+- The IK Multimedia ToneX One (#334). Plug it in over USB and ToneCommand
+  finds it, shows its twenty presets, which ones sit in slots A, B and the
+  stomp slot, the mode (dual or stomp), the cab sim, and every setting of the
+  preset playing: amp model gain, volume, presence and depth, EQ, noise gate,
+  compressor, reverb, modulation and delay. Each can be changed from the page
+  or by asking for a sound ("put the best clean amp for my overdrive pedals on
+  A and B"), and every change is read back from the pedal before it shows.
+  The page draws the pedal the way IK's editor does: dual mode's A and B and
+  stomp mode's slot as cards, each in the preset's own colour with its
+  character (CLEAN, HI-GAIN), the one playing lit; click a card to play it.
+  The One saves every change on its own, so before the first change of a
+  session ToneCommand saves a backup of all twenty presets and the pedal's
+  state, and says where. New tone models are still loaded with IK's TONEX
+  Editor; close the Editor while ToneCommand talks to the pedal. macOS and
+  Linux for now. Protocol from vit3k/tonex_controller and
+  Builty/TonexOneController (see THIRD_PARTY_NOTICES.md), checked on a real
+  One.
+- Ask for a tone on the FM3 (#40). The AI planner now plans for the FM3,
+  using only what it takes: the measured amp, reverb and delay settings (on
+  the FM3's own ranges), block on/off, channel and scene. Anything else a
+  plan asks for (a new block, an amp model, a cab, a rename, storing) shows
+  as refused at Review, saying why, and is never sent. The FM3 gets its own
+  example requests.
+- The FM3's measured settings now show as knobs on the page (#40): the amp's
+  Gain, Bass, Mid, Treble, Master, Presence, Level and Balance, and the
+  reverb's and delay's settings, read from the unit at the FM3's own places
+  on the FM3's own scales (delay Time runs to 16000 ms). Turning a knob
+  changes the setting on the unit and reads it back. Each block is read once
+  per refresh; a value lost on the link is left off rather than guessed,
+  and if the unit does not answer a read, the knobs pause for a few refreshes
+  so a lossy link cannot hold up switching or writes. No
+  type or amp model picker is offered on the FM3. A level at 0 dB now reads
+  0.0, not -0.0.
+
+### Fixed
+- Stopping ToneCommand no longer hangs while a browser tab is open. It waited
+  for every open browser connection to close; one kept-alive connection
+  kept a stopped server running, still holding the ToneX One, so the next
+  start could not open the pedal. A stop now waits at most five seconds.
+- FM3: tapping a block's chip to switch it on or off (or change its channel)
+  could look like it did nothing (#40). The FM3 confirms a switch before
+  its block list shows it, and the page read the list straight away, so the
+  chip kept its old state. The switch now waits for the unit to settle and
+  reads the block back before answering.
+- FM3: the last check before sending said "FM9" and "changes the FM9"; it
+  now names the FM3. An FM3 plan no longer shows a cab / IR row, since the
+  FM3's cab is not read or changed yet.
+- A setting named by its label in a plan or an edit ("Gain", "Mix") on a
+  second block (amp 2, delay 2) now changes that block; it used to change
+  the first one.
+
+## 1.6.7 (2026-11-22)
+
+### Firmware observation
+- Recognize one independently observed Axe-Fx III 33.02 Mark II build for
+  display only. The full reply fingerprint does not grant preset, parameter,
+  controller, NAM or storage writes, and does not identify the chassis.
+
+### Qualification components
+- Add a separate opt-in Axe-Fx III 33.02 Gain/Mid writer using the existing
+  complete-preservation review contract and a separate full-response pin.
+  Amp 1, channel A, model 0 only; not registered in the app and no broader
+  write promotion.
+
+### Added
+- `tools/fm3_settings_check.py` (#40): drives the app's own FM3 code through
+  all 19 measured settings on a real FM3, a small step each, read back and put
+  back, then reloads the preset. The hardware proof for the FM3 settings.
+- The FM3 now changes its main settings (#40): amp Level, Balance, Gain, Bass,
+  Mid, Treble, Master and Presence; reverb and delay Mix, Level and Balance;
+  reverb Time, High Cut and Predelay; delay Time and Feedback. Each was
+  measured on a real FM3 (fw 13.00), which keeps a block's settings in its own
+  order rather than the FM9's, so `fm9/fm3_map.py` addresses them the FM3's
+  way and on the scale its screen shows. Every change lands in the edit buffer
+  and is read back before it counts. Everything else stays refused at the
+  FM3's MIDI port, and asking for it says which settings the FM3 can change.
+- `tools/fm3_param_write.py`, the first FM3 settings write (#40). It sends one
+  knob write to the reverb's (or delay's) Mix, addressed by the FM3's own word
+  number from the knob maps, reads the whole block back to show which value
+  moved, puts the old value back, and reloads the preset so nothing is kept.
+  Only the block read and that one write, for that one block and setting, can
+  reach the FM3, and a value of 0 (a read on the FM9) is never sent.
+- `tools/fm3_knob_map.py`, an FM3 mapping test (#40). The FM3 answers the
+  FM9's block read but orders a block's values its own way: on the
+  tester's FM3 (fw 13.00) the amp's model and Gain sit four places earlier
+  than on the FM9 and the reverb's type and Time ten places earlier, while
+  the delay's Mix is in the same place. The player turns one knob at a
+  time on the unit; the tool reads the block before and after, shows which
+  value moved, and records the knob's name and screen value. It sends
+  only the block read, for that one block.
+- `tools/fm3_param_read.py`, a read-only FM3 test (#40): reads the amp,
+  reverb, delay and chorus settings with the FM9's block read and map, so a
+  player can compare them with the FM3's screen. Only that read, for one
+  block at a time, passes the FM3's output during the test; the preset and
+  every block's on/off and channel are checked unchanged afterwards.
+  The first run on a real FM3 (fw 13.00) heard no values for any block, so
+  the test now listens for six seconds per block and lists every message
+  the FM3 sends back (a refusal, a slow reply or nothing), and reports
+  `result: NO REPLY` instead of `READ` when no block answered. The second
+  run showed the FM3 does answer, in the Axe-Fx III's reply layout, but
+  every head and chunk reached the tester's PC a few bytes short, which
+  the old decoder dropped whole. The test now decodes each chunk as far
+  as its bytes go, reports the shortfall, and saves every byte heard to
+  `fm3_param_read_raw.txt`.
+- FM3: blocks switch on and off, and switch channel, from ToneCommand (#40).
+  The block chips in the FM3 view are now buttons: tap one to switch it on
+  or off, tap its channel letter to step through its channels. Both writes
+  were proven on a real FM3 (fw 13.00) by write and read-back, and only
+  those two pass the FM3's output; every other setting stays read-only.
+  Changes stay in the edit buffer until you store on the unit. Input and
+  output are never offered.
+- `tools/fm3_first_edit.py --test channel`: the second FM3 write test (#40)
+  moves one effect block to another channel (A to D) with Fractal's
+  documented command, reads it back, moves it back and reloads the preset.
+  The bypass test passed on a real FM3 (fw 13.00).
+- `tools/fm3_first_edit.py`, the first FM3 write test (#40): flips one effect
+  block's bypass in the edit buffer with Fractal's documented command, reads
+  it back, flips it back and reloads the preset, so nothing is stored or left
+  changed. Only that one frame for that one block passes the FM3's read-only
+  output, and only during the test; the app's FM3 stays read-only.
+
+### Fixed
+- A preset change that lands on the wrong preset now says to check PC
+  Mapping on the unit's MIDI/Remote page: with it ON the unit loads what its
+  own mapping table names, which is what sent an FM3's presets above 127 to
+  000 or 128. The Windows guide has the same note (#308).
+
+## 1.6.6 (2026-11-09)
+
+### Fixed
+- FM3 on Windows: replugging the MIDI interface now reconnects by itself.
+  Unplugging it raises the MIDI driver's own error rather than going quiet,
+  and that error left the old connection in place, so only a click on the
+  offline pill brought it back (#308).
+- REPORT A PROBLEM: GitHub refused a pre-filled report link of about 5,000
+  characters, under the old 7,000 limit. The link now carries only the
+  title, and the button copies the report for you to paste, at any
+  length (#308).
+
+### Added
+- FM3: a preset change that lands on the wrong preset is recorded in the
+  report, with the bank and program sent on each try and where the unit
+  landed, to find why presets 128 and up miss on some setups (#308).
+
+## 1.6.5 (2026-11-09)
+
+### Fixed
+- Building a tone into an empty preset: when the plan only set up the
+  starting blocks (no new block added), the starting chain was never laid,
+  so nothing was built while every change reported success. The chain is
+  now laid for any plan that touches a block, and a change aimed at a block
+  that is not in the preset now says so instead of reporting success (#311).
+
+## 1.6.4 (2026-11-08)
+
+### Fixed
+- FM3: preset numbers match the unit's own (000 first, where the FM9 starts
+  at 001), the preset list keeps its place while you scroll instead of
+  jumping back to the loaded preset, a preset select is read back and sent
+  once more if it landed elsewhere, and the FM3 reconnects by itself after
+  its MIDI interface is replugged or the unit is switched off and on (#308).
+- REPORT A PROBLEM: a report too long for a GitHub link now opens a blank
+  issue and copies the report for you to paste, as /report already did (#308).
+- Recheck scalar expiry after recalls/preflights and at final output, and latch
+  failed mutating scans without retaining a usable context or automatic restore.
+- Release III MIDI ownership after attempting both port closes, including
+  unplugged handles, and share a stable per-user lock across temporary roots.
+- Require exclusive III MIDI ownership before physical open, and bound receive
+  time, traffic and frame/total bytes before complete-observation buffering.
+- Latch uncertainty across the complete mutating scene survey, including
+  identity/capture preflights and final observation failures. Never auto-restore.
+
+### Added
+- Prepare connection-owned existing-preset scalar deltas using eight actual
+  scene maps, the pure proposal contract and full opaque-state verification.
+- Prepare a separate externally muted eight-scene observation survey with
+  one-shot recalls and complete original-state preservation checks.
+- Prepare a separate exact official 33.01 MK2 Gain/Mid experiment using
+  complete opaque observations; no app activation or prior writer promotion.
+- Prepare an explicit, unregistered live Axe-Fx III observation reader with
+  a separate literal-GET-only output gate and complete repeated observations.
+- Correct the observation assembler's 0x75 prefix to the independently
+  measured chunk word count; reject mismatched, zero and oversized chunks.
+
+## 1.6.3 (2026-11-05)
+
+### Added
+- Display exact observed Axe-Fx III beta 5, official 33.00 and official 33.01
+  build labels without promoting firmware or chassis write permissions.
+- Add a separate, explicitly opt-in Gain/Mid edit for the Axe-Fx III MK2 on
+  firmware 33.00 beta 5, pinned to its exact identity and limited to an
+  existing 59 Bassguy Bright on Amp 1, channel A. The FW33 writer, default
+  read-only behavior and Store restrictions are unchanged.
+- Prepare a receive-only block-broadcast assembler and opaque-preserving
+  preset-observation layer with bounded injected-read settling. No live
+  transport, editor-read permission, navigation or write capability is added.
+- Add an explicitly opt-in, single Gain/Mid edit through the existing
+  REVIEW/CONFIRM/SEND screens. The measured MK2 writer retains its exact
+  firmware pin, shared-channel warning, explicit external-mute confirmation,
+  one-use expiry and independent verification. No automatic SEND, planner
+  writes, current Beta 5 promotion, Store or automatic Undo is enabled.
+- Prepare an unregistered Axe-Fx III single-edit review/confirm/send bridge
+  for explicit developer composition. Names and bounded Gain/Mid only; no
+  production route, GUI activation, general capability or hardware release.
+- Bundle the exact FW33 Axe-Fx III Amp model names/ordinals as a validated,
+  offline reference catalog. No model selector, app/planner write capability,
+  live discovery, firmware/chassis promotion or account workflow is enabled.
+- Prepare an unregistered, pure existing-preset scalar proposal contract with
+  eight-scene active coverage, shared-channel impact and preservation intent.
+  No device execution, UI activation or write capability is added.
+
+### Fixed
+- Avoid a recipe warning for a stable release label and that same release's
+  full build-date label. Distinct builds, beta labels and write pins stay strict.
+- Give every test its own pending-install cache, so a download left over by
+  one test module can no longer fail another depending on run order (#293).
+- The local server answers only to 127.0.0.1, localhost and ::1, and
+  refuses a state-changing request from another site's page, so a web page
+  cannot reach it through a name pointed at this machine (#291).
+- Gig Lock waits up to a minute for a write already sending before it says
+  it is on, and says so if that write is still going. A write that was
+  queued behind it is refused with nothing sent, and a cab audition, a
+  routing recovery or a debug poke waits until Gig Lock is off (#291).
+- Keep one-edit Axe-Fx III proposals out of the automatic shared-scene
+  sweep. Their plan banner no longer promises Undo or a musical tone check.
+- Let the developer-only Axe-Fx III Amp writer inspect unused modifier
+  records with a residual parameter number after an editor preset clear.
+  Source and target effect must both be zero; all 25 words remain preserved
+  and checked. Active or assigned modifiers still refuse the operation.
+
+## 1.6.2 (2026-10-24)
+
+### Added
+- Add an explicitly constructed MK2 Amp 1/channel A parameter experiment:
+  one bounded Gain or Mid change per expiring review, exact output permits,
+  independent display/bulk checks and uncertainty latching. No GUI/planner,
+  model/routing/level change, Store or MK1 write capability is enabled.
+
+### Fixed
+- **A page that fails to start can still say what is running and send a
+  report (#282).** In #281 a page rendered but nothing responded, and its
+  version badge and Report a problem button were both inside the script that
+  had failed. Now the server fills in the version badge itself; a notice
+  appears if the page's script never finishes, naming the version and linking
+  a new plain `/report` page that needs no script (the same scrubbed report,
+  a note box, and the GitHub link you open yourself); the terminal prints the
+  version and the `/report` address at startup; and Settings has a REPORT A
+  PROBLEM button, so it no longer waits for an error in the chat.
+- Harden the developer-only Axe-Fx III Amp writer (#280): it now refuses
+  when a scene name did not read back, before or after the edit, instead of
+  comparing two unread names as equal; and the wire tests pin a fractional
+  value (3.3), so the float32 rounding the unit applies cannot drift unseen.
+
+## 1.6.1 (2026-10-24)
+
+### Added
+- Isolated Axe-Fx III name-edit previews and an explicit developer-only MK2
+  writer for the measured FW33 beta identity, with single-use review, exact
+  final-output permits and independent name/status readback. No Store or
+  normal GUI/planner capability is enabled; the normal adapter stays read-only.
+
+### Fixed
+- Harden the opt-in Axe-Fx III name writer: transmit fresh MIDI messages from
+  checked bytes, recheck review expiry immediately before arming a write, and
+  report uncertain transport/readback failures consistently. Literal wire-byte
+  tests cover preset and scene names. The read-only output uses checked copies
+  too; no new write capability or permanent storage is enabled.
+- Hide the Axe-Fx III hardware-type box in Devices unless a III is available,
+  active or selected. It starts hidden and disappears when no longer relevant;
+  showing or hiding it never connects a device or changes the current request.
+- Hide the FM3 settings card unless relevant or explicitly opened through
+  the generic MIDI setup action. A new FM3 behind an unrecognised MIDI
+  interface can still be configured without displaying absent hardware.
+
+## 1.6.0 (2026-10-23)
+
+### Added
+- English-first interface language packs, using a locally bundled i18next
+  engine and one Language dropdown in Settings. English, Dutch and German
+  ship with the app; Dutch/German cover core labels, with English fallback
+  elsewhere. No separate dialog, import/download step, AI translation or
+  hardware action. See docs/LANGUAGE-PACKS.md for coverage and contributions.
+- Declared Axe-Fx III hardware type in Devices: Mark I reads 512 preset names;
+  Mark II/Turbo read 1024. The default remains Mark I. This only expands
+  read-only name requests, scopes their cache and updates scan progress.
+  Sound editing, navigation, Store, NAM and controllers remain unavailable.
+- Experimental Axe-Fx III reading through the existing Devices selector:
+  firmware major/minor, preset and scene names, block bypass/channel status.
+  No navigation, parameter reads or writes, grid editing, NAM or account
+  workflow is enabled by this contribution. See docs/AXEFX3-READONLY.md.
+
+### Fixed
+- Axe-Fx III preset numbers now match Axe-Edit's zero-based numbering in
+  current status and both name-list endpoints. FM9 numbering is unchanged.
+- Release an already opened MIDI input when opening its output fails or is
+  interrupted, on both mido and supriya. Successful pair ownership and the
+  FM3's exact input/output binding stay unchanged.
+- **The bottom shelf is one row again.** It was laid out for eight
+  buttons; since DEVICES made nine, SETTINGS sat on a row of its own. Each
+  button now gets an equal bay, however many there are.
+
+## 1.5.16 (2026-10-19)
+
+### Added
+- **The version is always on screen (#264).** A small badge under the
+  wordmark shows the version running. A build that is not the tagged
+  release, such as a branch or main ahead of the tag, also shows its branch
+  and commit, so a dev build never passes for a release.
+- **A page with several rigs asks which one to build (#245).** A gear page
+  that lists rigs by era used to be read as the newest one, silently. Now
+  the reader lists each rig and the page asks which to build before
+  drawing the rig card.
+- **The four-cable method is understood (#244).** A multi-effects unit in
+  front of the amp and in its effects loop used to be read as a loop that
+  could not be built. It is now drawn as two positions, before the amp and
+  in its loop, with the amp's output running through the loop to the cab.
+  A single effect lands by kind: a delay or chorus goes in the loop, a
+  drive before the amp. A rack unit whose effects the source does not name
+  is not built, and the card says so.
+- **USB identity on Windows (#263).** An unknown instrument plugged into a
+  Windows machine now gets the same card as on macOS and Linux, read from
+  Windows' own device list (reads only).
+- **An unknown device is named, and can be learned (#258, #261).** Plugging
+  in an instrument ToneCommand does not know used to produce no response at
+  all. Discovery now also reads USB identity (reads only, nothing opened),
+  so an instrument from a known maker, or one with a MIDI interface, gets a
+  card: "IK Multimedia ToneX One found. ToneCommand doesn't know it yet."
+  Its button runs the first DDLP probe (#239): with your go-ahead it records
+  what the device reports (USB identity, audio channels, a serial control
+  port, MIDI ports it owns) and listens to it, sending nothing. The result
+  is a profile, and the device is recognised by it from then on. Nothing
+  can be controlled from a profile yet. A software MIDI port, such as a
+  DAW's, is never mistaken for a device. USB identity is read on macOS and
+  Linux; Windows still detects by MIDI port names only.
+
+### Fixed
+- **Plugging and unplugging is seen however the app is started (#259).**
+  A server started with `uvicorn server:app` kept its first view of the
+  MIDI ports: an unplugged FM9 stayed listed and a new device was never
+  seen. The port watcher now starts before the first request.
+- **A ToneX Pedal is recognised (#260).** Its catalog entry had no port
+  pattern, so it never got a card. It is now matched by its `ToneX` port
+  and USB ID, and is offered for connection only when a live ToneX is set
+  up; otherwise its card says it cannot be controlled yet. A ToneX One is
+  a different device and does not match.
+
+## 1.5.15 (2026-10-11)
+
+### Fixed
+- **An FM3 on a MIDI interface can be chosen when the interface names its
+  input and output differently (#255).** The FM3 card now has a picker for
+  each direction (from the FM3's MIDI OUT, to its MIDI IN), so an adapter
+  that lists "MidiPort 1" in and "MidiPort 2" out can be saved. A binding
+  saved earlier still works.
+- **The FM9 not-found message no longer sends FM3 owners to Fractal's USB
+  driver (#255).** The driver advice now says it is for an FM9, and when a
+  MIDI interface is present the message suggests choosing FM3 under Devices
+  and names the interface's ports. A port name the driver garbles is marked
+  unreadable in the problem report.
+- **A failed block move reads as a move (#251).** The plan and its result
+  say "Move Drive 2 after Amp 1" and "ADD Wah 1 (before Drive 1)" instead
+  of "set to null".
+- **A block that has no grid cell no longer counts as present (#253).** The
+  FM9 can list a block in its status with nothing on the grid; the preset
+  view leaves it out and adding it places it instead of saying it is there.
+- **Blocks a rig build adds land where the rig has them (#248).** A new
+  block can now be placed before or after a named block, and a build from a
+  rig places each added block next to its neighbour in the rig, in the rig's
+  order, before anything configures it. On the FM9 a second drive had
+  landed after the amp.
+- **A rig build that cannot fit the loaded preset says so before review
+  (#247).** The plan's added and moved blocks are rehearsed on a copy of the
+  loaded preset's grid, using the same placement code. If any would not
+  land, the build stops with each reason and a suggestion to load a preset
+  whose signal runs on one row, instead of a send that stops part-way (4 of
+  48 on a three-row preset).
+- **A rack effects unit is no longer built as a delay (#243).** An FX1,
+  "Eventide effects" or "a chain of rack effects" says nothing about which
+  effects they are, so a rig build now lists them as not reproduced, with
+  that reason, instead of guessing a delay. When the source names the effect
+  ("TC Electronic delay", "Lexicon reverb", "H3000 harmonizer"), it becomes
+  that block.
+- **A long build name no longer reads as a failed change (#246).** The FM9
+  keeps 31 characters of a preset name, so a build name is cut to 25 to fit
+  after the FM9AI- tag, the plan shows the name the unit will hold, and the
+  rename is checked against exactly that.
+- **A tempo change shows as sent, not failed (#249).** The FM9 cannot read a
+  tempo back, so the change is sent and marked unverified; the send no
+  longer names it as the failure.
+
+- **Compare with the loaded preset on a scene with no signal (#240).** It
+  used to call every piece of gear missing. It now matches the gear against
+  the blocks cabled from Input and says first that no signal reaches the
+  output.
+
+### Changed
+- **Any Python 3.11 or newer installs, with no compiler (#172).** From
+  Python 3.13 the MIDI binding is supriya-midi, which has prebuilt wheels to
+  3.14. It passed the same hardware pass as python-rtmidi on an FM9
+  (`tools/transport_pass.py`): the status dump, a block's full parameter
+  read, the routing globals, a preset loaded into the edit buffer and read
+  back, and a user cab installed and read back by name all matched. CI now
+  installs on Python 3.14 on Linux, Windows and macOS with prebuilt wheels
+  only. On Windows, 3.12 stays the choice proven on a connected unit.
+
+### Found
+- The FM9's status reply can report Input 1 as bypassed on one read and
+  engaged on the next, for the same stored preset (#241). Until that is
+  understood, a scene the app calls silent for that reason may not be.
+
+## 1.5.14 (2026-10-09)
+
+**Fixes that need no device.** Update & restart is no longer blocked by
+stray untracked files, the Claude CLI works on Windows, and a build from a
+source works on the BOSS IR-2.
+
+### Fixed
+- **Update & restart is no longer greyed out by untracked files (#214).**
+  Only changes to tracked files block the one-click update now; files the
+  app or its tools leave lying around (the test console's run history,
+  Handsoff run files) do not, since a fast-forward update cannot lose them.
+  The test console's `.testruns/` is ignored by git.
+- **The Claude CLI works on Windows (#211).** The prompt is sent on standard
+  input instead of the command line, which Windows caps at 32,767
+  characters and which a real request runs well past. Planning, streaming
+  plans and reading a source or a picture all use it, in UTF-8. The grok CLI,
+  whose standard input is not documented, still takes the prompt as an
+  argument; on Windows a prompt too long for that is now refused in words
+  (choose another backend) instead of failing with "The filename or
+  extension is too long".
+- **A build from a source works on the BOSS IR-2 (#235).** With the IR-2
+  selected, a source with no rig now builds through the pedal's own planner
+  instead of failing while trying to read an FM9.
+
+## 1.5.13 (2026-10-09)
+
+**Is my preset the same as this rig? And the same rig on the IR-2.** Compare
+a rig with the preset loaded on the FM9, and build a rig on a BOSS IR-2 with
+an honest list of what that pedal can and cannot do.
+
+### Added
+- **Compare with the loaded preset (#229; Rig Reconstruction, #224).** The
+  rig card has COMPARE WITH THE LOADED PRESET. It reads the loaded scene's
+  grid (nothing is written) and lists, in plain words, the gear that is
+  missing, the blocks that are extra, what is out of order, and routing
+  differences: the signal splitting or joining, a block bypassed in this
+  scene, or no signal reaching the output. BUILD A PLAN TO MATCH builds the
+  rig on top of the loaded preset through the usual review and confirm.
+- **The same rig on other devices, BOSS IR-2 first (#230).** With the IR-2
+  selected, a rig builds from what the pedal publishes: the amp becomes its
+  amp voicing (with gain and the tone stack), the reverb becomes ambience,
+  and the voicing's own cab stands in for the cab. Drives, delays,
+  modulation, a second amp, extra routes and stereo are listed as not on the
+  pedal, never imitated. The plan carries the same kept, changed, not
+  reproduced and chosen-by-us report, and after sending each kept piece is
+  read back by parameter. Faithful routing refuses a rig the IR-2 cannot
+  hold, naming it.
+
+### Fixed
+- A rig build with the IR-2 selected no longer tries to read an FM9.
+- Sending a plan that has no preset under it (built offline, or on the
+  IR-2) no longer fails with "Cannot read properties of null" before
+  anything is sent.
+- After a build from a source, the button no longer stays on BUILDING...
+- COMPARE treats a block bypassed in this scene as passing the sound
+  through: it is listed, but it is not counted as a difference.
+- The rig card no longer says the build follows the description: since
+  1.5.12 BUILD IT builds the rig.
+
+## 1.5.12 (2026-10-09)
+
+**Build it on my FM9, from the rig.** A rig read from a description or a
+picture now builds as that rig: each piece of gear becomes its own block in
+order, and the plan says what was kept, changed or left out and why. Choose
+Closest tone, Faithful routing or Simplified live rig.
+
+### Added
+- **Build it on my FM9, from the rig (#228; Rig Reconstruction, #224).**
+  After a rig is read, the build follows it: each piece of gear becomes its
+  block, in order (two drives become drive 1 and drive 2), a switcher's
+  routes become scenes, and a power amp joins the amp before it. Choose how
+  faithful: **Closest tone** (the default), **Faithful routing**, or
+  **Simplified live rig** (one scene, one block of each kind).
+  - Nothing is dropped quietly. The plan shows what was **kept** (with the
+    model each piece became), what was **changed** and why, what was **not
+    reproduced** and why, and how many values were **chosen by us** because
+    the source did not state them. After sending, each kept piece is marked
+    verified, partly verified or not verified from reading the unit back.
+  - Two amps at once, or a stereo rig, are built as one mono path and say
+    so; FM9 stereo and parallel builds are #16. In Faithful routing such a
+    rig is refused before anything is planned, with the reason.
+  - There is no similarity score: a build is the closest safe version of a
+    rig, not a claim to be the sound.
+
+## 1.5.11 (2026-10-08)
+
+**Show it a picture of a rig.** Paste a screenshot, drop a photo or attach
+a picture, and ToneCommand reads the gear and how it is wired into the rig
+view, then asks the build question. Also fixes the rig view pushing the app
+off the screen on laptop-height windows.
+
+### Added
+- **Show it a picture of a rig (#227; Rig Reconstruction, #224).** Paste a
+  screenshot into the request box (Cmd/Ctrl+V), drop a picture onto it, use
+  the new ATTACH A PICTURE button, or paste a link to a .png, .jpg or .webp. A
+  thumbnail shows what is attached; send it, with or without a few words,
+  and ToneCommand reads the gear and how it is wired into the same rig view
+  as a pasted rundown, then asks the same build question. PNG, JPEG and
+  WebP up to 10 MB, recognised by their content, not their name.
+  - The picture is read by the Claude CLI (the same reader as pasted
+    sources) and is confined to that one file: it gets the file-reading
+    tool only, none of your own Claude settings, hooks or connected MCP
+    services, and cannot read anything outside a private folder made for
+    this one read, which is deleted afterwards. Text inside a picture is
+    treated as part of the picture, never as an instruction. Without the
+    Claude CLI, attaching a picture says so and offers typing or pasting the
+    gear list instead.
+
+### Fixed
+- **The rig view no longer pushes the app off the screen (1.5.10).** On a
+  laptop-height window, showing the rig after a read scrolled the app's own
+  frame: the header disappeared and the footer and progress panel were drawn
+  over the card. Only the request area scrolls now.
+- **The build question no longer draws over the footer.** Once a
+  conversation existed, the question card spilled out of its area over the
+  progress panel and the footer (this predates 1.5.10; the rig view made it
+  much larger). The area now scrolls, and the finished reading progress
+  steps aside while you answer; it comes back when the build starts.
+
+## 1.5.10 (2026-10-08)
+
+**Explain this rig.** Paste a rig rundown, a forum post or a video, and
+ToneCommand now shows the gear and how it is wired before it builds
+anything: the signal chain, what is audio and what is MIDI control, what is
+stereo, what it only guessed, and what the source never said. Say what it
+got wrong and it corrects the rig. Also: the FM3 can now be reached through
+a USB MIDI interface (#221).
+
+### Added
+- **Explain this rig (#225, #226; Rig Reconstruction, #224).** When you
+  paste a rig rundown, a forum post or a video link, ToneCommand now also
+  reads the gear and how it is connected, and shows it before building: the
+  signal chain in order, a small diagram (audio solid, control lines
+  dashed), which connections are MIDI or expression rather than audio, what
+  is stereo, what it only inferred (marked with a question mark), and what
+  the source never said. A switcher's alternatives stay separate routes
+  instead of being run together as one chain. Say what is wrong ("the
+  second pedal is a chorus") and the rig is corrected; an edit that names
+  something not in the rig, or would leave it inconsistent, changes nothing
+  and says why. Nothing here touches your device. Building straight from
+  the corrected rig is the next step (#228); for now the build still follows
+  the description.
+
+### Fixed
+- **FM3 connection guidance and MIDI interface selection (#221, #219).**
+  The #216 message incorrectly treated the FM3's USB as MIDI and recommended
+  Fractal's USB driver. The FM3's USB carries Fractal's own channel for
+  FM3-Edit, Fractal-Bot and Cab-Lab, not MIDI. FM3 failures now explain the
+  USB MIDI interface needed on its 5-pin MIDI IN and MIDI OUT. The Devices
+  page saves the interface port, shows when `TONECOMMAND_FM3_PORT` fixes it,
+  and retains the read-only and not-yet-hardware-verified caveats. FM9 USB
+  and driver advice is unchanged.
+
+## 1.5.9 (2026-10-07)
+
+**An FM3 or FM9 that Windows cannot see now says why.** When the computer
+lists no MIDI input at all, ToneCommand says so and asks for a USB cable
+that carries data; on Windows it adds that a Fractal FM3 or FM9 needs
+Fractal's USB driver, the one FM3-Edit and FM9-Edit use. And ToneCommand
+now says what it is: multi-device.
+
+### Changed
+- **ToneCommand says what it is now: multi-device.** The README, the
+  website's home page and the package description no longer read as
+  FM9-only: full support for the Fractal FM9 and the BOSS IR-2, the FM3
+  connecting read-only, HeadRush and ToneX, each linked to exactly what it
+  can do on the devices page, which gains the FM3. The README's stale
+  "ToneCommand 1.0.0" line is gone.
+
+### Fixed
+- **An FM3 or FM9 that Windows cannot see now says why (#216).** A Windows
+  FM3 owner's report listed no MIDI input at all, and ToneCommand only said
+  "FM9 MIDI ports not found; is it connected and powered on?". When the
+  computer has no MIDI input, the message now says so and asks for a USB
+  cable that carries data; on Windows it adds that a Fractal FM3 or FM9
+  needs Fractal's USB driver, the one FM3-Edit and FM9-Edit use. The same
+  line reaches the LINK log and Report a problem. The Windows guide's
+  driver step now covers the FM3, with both download pages.
+
+## 1.5.8 (2026-10-06)
+
+**FM3 owners: plug it in.** The FM3 now connects through the FM9's own code,
+read-only for now: it shows your preset, scenes and blocks, and switches
+presets and scenes. And Report a problem finally says what is on the MIDI
+bus, so a device that will not connect can be diagnosed from one report.
+
+### Added
+- **The FM3 connects, read-only (#212).** An FM3 is the same Fractal family
+  as the FM9, so it now goes through the FM9's own code, addressed as an FM3.
+  It shows the preset, the eight scenes and which blocks are on, and switches
+  presets and scenes. Nothing that changes your sound is sent to it: its
+  block and parameter map, grid and cables were only ever proven on an FM9,
+  and each needs checking on a real FM3 first (#40). This is enforced at the
+  FM3's MIDI port, which passes only Fractal's documented queries and the
+  preset and scene switches, so no part of the app can go around it. Asking
+  for a tone with the FM3 selected says so in one line instead of planning
+  FM9 changes. The FM3's model byte (0x11) comes from preset files; it has
+  not yet been seen live from an FM3, so the first owner's report is the
+  hardware proof.
+
+### Fixed
+- **Report a problem could not show why a device was not found (#212).** It
+  now lists the MIDI input and output port names, the devices recognised on
+  the bus and whether the selected device is connected, and "Recent
+  diagnostics" carries connection failures (once per distinct failure, so a
+  five second poll does not fill the log). Its version line now reads the
+  checkout, as the update banner does, instead of an install record that a
+  `git pull` leaves behind, and its device line printed nothing about the
+  connection because it called a function that does not exist.
+- "MIDI ports not found" names the device it looked for instead of always
+  saying FM9.
+
+## 1.5.7 (2026-10-05)
+
+**Plug a device in and ToneCommand greets it.** DPDP, the Dynamic Processor
+Discovery Protocol, recognises what is on the MIDI bus and hands a supported
+device to DDCP, the Dynamic Device Control Protocol. A device it cannot drive
+yet is named, with the issue tracking it, instead of being silently ignored.
+
+### Added
+- **DPDP, the Dynamic Processor Discovery Protocol (#209, phase 1 of #208).**
+  ToneCommand now recognises devices on the MIDI bus by their port names,
+  from a catalog shipped as data (`devices/catalog.json`), and hands a
+  supported one to DDCP, the Dynamic Device Control Protocol (the adapter
+  contract every device implements). Recognition reads port names only;
+  nothing is ever sent to a device ToneCommand cannot drive.
+  - **Plug a device in and the page greets it.** A card shows
+    "BOSS IR-2 detected" with a progress bar through the real steps (support,
+    connecting, reading the pedal) and ends on "Ready. Ask for a tone." with
+    the interface switched to that device, no reload. It says Ready only
+    after a fresh read of that device succeeds. GIG LOCK, a reviewed plan
+    still pending, or a pedal that will not answer stop the card with the
+    reason instead. Unplugging and replugging the device in use shows the
+    same card and reconnects it (a replug used to leave the IR-2 on dead
+    MIDI handles until a restart).
+  - **A device ToneCommand cannot control yet is named, not ignored.** A
+    Fractal VP4, AM4, FM3 or Axe-Fx III shows "Looks like a Fractal VP4.
+    ToneCommand cannot control it yet." with a link to its issue (#191, #41,
+    #40, #190), at startup too. Before, it was simply invisible, which reads
+    as broken. The FM9 and IR-2 port names are confirmed on real hardware;
+    the others are inferred from Fractal's naming, hence "looks like".
+  - Downloading a device's support on first plug-in, instead of shipping
+    every device to everyone, is the next phase (#208).
+
+### Changed
+- **CI runs in four shards per OS (#196).** Whole test files are dealt
+  across four runners on Linux and on Windows, balanced by each file's
+  measured seconds (`tests/shard_weights.json`, from CI's own reports), and an
+  account job fails the required `tests` check unless the shards together
+  executed exactly the collected suite: nothing missing, nothing twice.
+  A new push to a pull request cancels its run in flight. Every Windows
+  skip added by #184 is gone: each gap is fixed, or (the HeadRush lookup
+  test) replaced by an assertion of the Windows fact that explains it.
+
+### Fixed
+- **Windows: the API key and the TONE3000 token were readable by every
+  local account (#186).** Windows ignores POSIX file modes, so the
+  "owner-only" settings and token files were not. They now get an access
+  list granting only you (set with icacls, which ships with Windows), and
+  the secret is written only after the file is shown to be private; if that
+  cannot be done, nothing is written.
+- **Windows: the Claude CLI and grok planner backends ran in `/tmp`**, a
+  folder Windows does not normally have (as did reading a source and
+  listing grok's models), so on Windows those calls failed before the
+  backend ever started; the grok tests showed it as `NotADirectoryError`
+  (#186). They run in the system temp folder now. **They still cannot run
+  on Windows**: the prompt (about 50,000 characters) is passed on the
+  command line, which Windows caps at 32,767. That is #211, found by these
+  same tests once they ran on Windows; the API backends are unaffected.
+- **A plain `pip install .` crashed at startup** on a missing catalog file.
+  It now stops with one line naming the two supported ways to install
+  (from a checkout with `pip install -e .`, or the bundled app), and
+  docs/SETUP.md says so (#177). Making the wheel install work belongs to
+  #208.
+- **A non-editable install could not use the IR-2 or the ToneX.** The
+  package list carried `devices` and `devices.headrush` but not
+  `devices.ir2` or `devices.tonex`; the packaging test only compared
+  top-level names, so it passed. It now checks every subpackage.
+- **Unplugging an FM9 marked a working IR-2 offline.** The page listens to a
+  link stream that watches the FM9's USB port and nothing else, and on an
+  absent event it painted the header OFFLINE and dimmed the interface without
+  checking which device was selected. With an IR-2 in use, unplugging an FM9
+  (or opening the page with no FM9 present) showed the IR-2 as offline until
+  the next five-second poll put it right. An FM9 event now only drives the
+  header when the FM9 is the selected device; otherwise it just prompts a
+  fresh read of the device in use. Checked both ways: an FM9 unplug leaves an
+  IR-2 reading LINKED, and still takes an FM9 offline.
+- Plugging an FM9 in mid-session does not switch away from a selected IR-2.
+  That is deliberate: changing devices under someone, possibly mid-plan,
+  would be worse than not. The FM9 is always in the picker.
+
+## 1.5.6 (2026-10-05)
+
+**The BOSS IR-2 is fully supported.** Plug it in and talk to it: pick from
+its eleven voicings, shape gain and the tone stack, and load your own cabinet
+IRs onto it. Every change is shown for review before anything is sent and
+verified by reading the pedal back. There is no undo on this pedal, and
+ToneCommand says so before you send rather than after.
+
+### Fixed (the IR-2 could be selected, and then nothing actually worked)
+- **Every request typed with an IR-2 selected answered 500.** `_plan_for`
+  took an FM9 snapshot (a preset, eight scenes, a block grid) before it ever
+  reached the device-aware planning branch, and the IR-2 declines all three.
+  The state route had been made device-aware and the plan route had not,
+  and no test ran a request end to end. Proven fixed by doing exactly that:
+  a typed request planned, reviewed, confirmed and sent from the UI, the
+  pedal verified at every write.
+- **The confirm screen, the result screen and the plan panel all lied.**
+  `UNDO READY`, `Undo available after send`, `UNDO puts it back`, `SEND TO
+  FM9`, `FM9 connected`, `FM9 · loaded preset`, `No other scene moves`, a
+  green `Tone check passed` from a check that never ran, and STORE PRESET and
+  AUDITION ON FM9 buttons, all on a pedal with no undo, no presets to store,
+  no scenes and no audition path. Every one names the selected device or is
+  hidden now. The recovery line reads NO UNDO, and that caveat is the first
+  line of the always-visible ready check rather than a card that fell off
+  the bottom of the column on a laptop-height window.
+- **The review table was unreadable.** Seven changes were folded into one
+  row headed `SET_DEVICE_PARAM` and read `null 1 / AMP: set to null`, target
+  `FM9`, before `Not read`. Each parameter is its own row now, with its real
+  before and after read off the pedal.
+- **On any window up to 840px tall the pedal's whole state was invisible.**
+  The FM9 hides its signal chain on short windows and keeps its scene strip;
+  the IR-2's panel lives in that chain area and has no scene strip, so the
+  same rule hid everything. The panel is one compact row now and stays
+  visible at every height tested from 600 to 1100.
+- **The selector offered `PATCH 0` and `PATCH 1`.** The two stored patches
+  are technically the preset concept and mean nothing to a player. It lists
+  the eleven voicings by name now, and picking one changes the pedal. The
+  header reads VOICING.
+- **The update banner said "1.5.5 available, you have 1.5.3" on a 1.5.5
+  checkout**, with the button greyed. The version came from installed
+  package metadata, which only changes when `pip install -e .` is re-run.
+  In a repo checkout `pyproject.toml` is the running version now. The button
+  still refuses on a feature branch, and now says why on screen rather than
+  only in a tooltip.
+
+### Verified, and how
+- A scan of every visible word at idle, plan, review, confirm and a real send,
+  with the IR-2 selected, for `FM9`, the undo and store claims and the scene
+  wording: none appear. The same scan against the FM9 finds all of them,
+  which is correct there and proves the scan is real.
+- FM9 against the simulator, and FM9 to IR-2 and back in one session: scenes,
+  signal grid, labels and examples all restore.
+
+### Fixed (the interface did not adapt to the device, it only changed its label)
+- **The header said `FM9 OFFLINE` while the IR-2 was plugged in and
+  answering.** The state payload used the key `params`, which is the FM9's
+  own block and parameter metadata, so `renderParams` read a list as that
+  dict and threw. The exception landed in a catch that HARDCODED
+  `'FM9 · OFFLINE'`, painting a lie over a working device. The key is
+  `device_params` now, the FM9's renderers are not run for a device without
+  blocks or scenes, and that catch names whichever device is selected.
+- **The preset selector was empty.** It scanned 512 FM9 slots against a pedal
+  that has two stored patches. It now offers those two.
+- **Most of the pedal's state was invisible.** The parameter panel is 141px
+  of content and the chain area is pinned to 78px with overflow hidden, so
+  the amp voicing and six knob values were clipped away. The panel is a list,
+  not a signal chain, and no longer inherits that height.
+- The empty scene strip and the chain legend ("tap a pedal to tweak it") are
+  hidden for a device that has neither, and the panel heading names the
+  selected device rather than always saying FM9.
+- The example prompts follow the device. Offering "Wets in scene 2" to a
+  pedal with no scenes is an instruction that cannot work, which is worse
+  than offering nothing.
+- The AMP name used a hardcoded `1.5rem`, bypassing the page's `--ui-scale`
+  control, so it would not have grown with the rest of the interface. Caught
+  by `tests/test_text_size.py`.
+- The context panel kept the OTHER device's label after switching back, and a
+  stray duplicate attribute was left on that section. Both found by testing
+  FM9 to IR-2 and back in one session rather than each device alone.
+
+### Verified
+- FM9 against the simulator: 8 scenes, the signal grid, its own examples, the
+  right label, and no `named-device` class. Switching FM9 to IR-2 and back
+  restores every one of those.
+- Zero console errors in either mode, including opening all seven drawers and
+  a full poll cycle with the IR-2 selected.
+
+### Added (#195: load your own cabinet IRs onto the BOSS IR-2)
+- ToneCommand writes a cab IR from your own library into the pedal. Proven
+  end to end on hardware: `RKH 4x12 V30 SNH MD421W Center.wav`, 204 ms at
+  44.1 kHz, converted, written to USER 11 in 6.9 seconds, read back sample
+  for sample, played correctly, and **recognised by BOSS's own IR Loader as a
+  loaded IR**. That last part is the strongest evidence the format is right
+  rather than merely accepted: the vendor's software reads what we wrote.
+- **The slots are not a free list.** USER 1 to USER 11 hold the cabinets for
+  the eleven amp voicings in order, confirmed by matching every slot's stored
+  filename against its voicing's factory cab. Installing an IR therefore
+  replaces one amp's speaker, which is why nothing is writable until the
+  owner sets `TONECOMMAND_IR2_SLOTS`, and why a refusal names the voicing
+  whose cabinet was about to go.
+- **The pedal loads its cabinets at power-on.** Writes land in flash and the
+  DSP keeps playing what it loaded at boot, so an install looks like it did
+  nothing. Halving every sample, writing a different cab and writing outright
+  silence all produced no audible change; a power cycle then played the
+  silent slot as no cab at all. Switching voicings does not trigger a reload
+  and neither does toggling the stored patch. Every install says this in its
+  own result, because an install that stays quiet about it reads as a
+  failure. It cost an evening to find and should cost nobody else one.
+- The two quantised tables after the samples are left alone. The pedal does
+  not recompute them and does not need them recomputed: a cab written with
+  another cab's tables played correctly. Nothing here understands them and
+  nothing needs to, which is a better place to stop than a confident guess.
+- Conversion is dependency-free: any 16, 24 or 32-bit PCM wav, resampled to
+  44.1 kHz, truncated to the 37 ms the pedal holds with a 64-sample fade so
+  the cut does not click, peak-normalised because every factory cab peaks at
+  exactly 1.0 and a hotter one clips in the DSP. A float wav or a silent file
+  is refused by name rather than read as noise.
+- Removing an IR is refused: it would leave a voicing with no speaker at all,
+  which the pedal's own editor does not offer.
+
+### Fixed
+- `GET /api/diagnostics/share-package` and the capture-slot tests follow the
+  real signatures again after the IR work; `fm9/sim.py` and the IR-2
+  simulator model the four IRDATA regions so the suite exercises installs
+  without hardware.
+
+## 1.5.5 (2026-10-04)
+
+**If you use Gemini, this one is for you.** Every Gemini failure was being
+reported as "The AI helper is busy right now", whatever it actually was, and
+the advice that came with it could not work.
+
+**If you have ever shared diagnostics, update.** A Google API key would have
+survived the scrub and could have reached a public issue.
+
+### Added (#201: Report a problem, on every error)
+- Every error in the conversation now carries a "Report a problem" button.
+  Every error, not only the ones that look unexplainable: the one that
+  prompted this said "busy", which sounded self-explanatory and was wrong in
+  a way nobody could see from the user's end.
+- It opens a panel that BUILDS a report and shows all of it. Nothing is sent
+  from the app at any point; the only way anything leaves the machine is the
+  player pressing OPEN GITHUB ISSUE themselves, which is the model #108
+  established and this keeps. There is no duplicate search, because that
+  would need a network call from the app and would cost exactly that
+  property. Triage is a maintainer's job, not a player's.
+- The report now answers the questions that previously took a round of
+  correspondence: ToneCommand version and git SHA, OS and architecture,
+  Python version, whether the install is editable or a wheel (#177 makes
+  that change behaviour), the planner backend and model NAME, which backends
+  it would actually try, and the device and its firmware. Plus the recent
+  diagnostics, as before. The player's own first line becomes the issue
+  title, because an issue list full of "Diagnostics report (all, 10
+  entries)" is unreadable.
+- `environment()` cannot take a report down with it: every lookup falls back
+  to "could not be read", since a report from a half-broken install is the
+  one that matters most.
+
+### Fixed (a Google API key would have travelled in a shared report)
+- The scrubber masked Anthropic keys, OpenAI-style keys, Bearer headers and
+  KEY=VALUE pairs, and caught none of `AIza...`, which carries no `sk-`
+  prefix and appears bare inside a URL or an error. The report that prompted
+  all of this came from a Gemini user. GitHub tokens (`ghp_`, `github_pat_`)
+  are covered for the same reason: the publisher PAT would otherwise travel
+  in a log line.
+- A home directory is masked to `~`. It is not a credential, but it is a real
+  username on a public issue, and the path SHAPE is what diagnoses a problem.
+  A model name is deliberately kept: the name is the diagnosis, the key is
+  the credential, and conflating them either leaks a secret or throws away
+  the useful half.
+
+### Fixed (every Gemini failure was reported to the player as congestion)
+- `plainPlanError` matched `rate` with no word boundary, and Gemini's API
+  method is literally `generateContent`, so `generate` contains `rate` and
+  EVERY Gemini failure came out as "The AI helper is busy right now. Give it
+  a moment and try again." A bad key, an unavailable model, a 400: all of
+  them read as congestion. A user with a free Gemini key reported exactly
+  this, on every request rather than intermittently, which is itself the tell
+  that it was never a rate limit.
+- The message was wrong and its advice could not work, which is the worse
+  half: waiting does nothing about a model your key cannot reach. The pattern
+  now matches `rate limit`, `429`, `quota`, `overloaded`, `too many requests`
+  and `busy` as a whole word.
+- `tests/test_plain_errors.py` lifts the regex out of the shipped page rather
+  than copying it, so the test cannot drift from what users actually run, and
+  pins both directions: `generate`, `moderate` and `could not generate` are
+  not congestion; `429`, `quota` and `overloaded` are.
+- The real reason still only reaches the local diagnostic log, which is why
+  nobody could diagnose this from what the user was able to send. #201 is the
+  fix for that.
+
+## 1.5.4 (2026-09-30)
+
+**If you are on any version from 1.4.0 onward, update. The interface has been
+dead in a browser since 1.4.0: the page renders and nothing on it works.**
+
+### The BOSS IR-2, and what to say to it
+
+Plug it in by USB and it appears in the device picker. No setup, no port to
+choose, no environment variable.
+
+    a brown sound, tight, not much room
+    give me the cleanest thing this pedal does
+    more gain
+    back the bass off
+    what is it set to right now?
+
+Every change is listed for review before anything is sent, and every write is
+verified by reading the pedal back. An out-of-range value is refused before it
+reaches the wire, because this pedal clamps silently and a clamped write would
+otherwise read back as a success. Turn a knob by hand and ToneCommand notices:
+the IR-2 announces its own panel changes, which the FM9 cannot do.
+
+All eleven user IR slots are listed by name. Installing an IR is not supported
+yet; see below.
+
+### Coming next
+
+- **Your own IRs on the IR-2.** The transfer path is decoded and works in both
+  directions, and a complete IR moves in about fifteen seconds with every
+  chunk verified. What remains is a per-IR trailer that is not understood, and
+  a wrong guess there would sound wrong rather than fail, so install still
+  refuses.
+- A test console at `/admin/tests`: live suite progress, coverage and CI.
+- Sharded CI, to take a pull request from five minutes to one or two.
+- Axe-Fx III and VP4 adapters. Both want an owner with the hardware; the
+  protocol work is largely done for the Axe-Fx III, since the specification
+  this project's codec was built from is that device's.
+
+### Fixed
+- NO EM DASH REPO-WIDE, WHICH THE RULE ALREADY SAID. CLAUDE.md bans it
+  everywhere, but enforcement was seven separate guards each carrying a
+  hardcoded list of "the files this phase touched". Between them they never
+  covered `docs/UI-REDESIGN-SPEC.md` (17) or
+  `docs/CLAUDE-CODE-UI-IMPLEMENTATION-PROMPT.md` (5), and nothing would have
+  covered the next new file either. Both docs are rewritten: label separators
+  become colons, two parentheticals become parentheses, the stage rail becomes
+  an arrow, and the two table placeholders become `-` and `none`.
+- SOME OF THOSE ARE GLYPH CHANGES IN SPECIFIED ON-SCREEN TEXT, not only
+  punctuation in prose: the stage rail, the TARGET / SCOPE / DESTINATION /
+  RECOVERY rows and the Before/After placeholders all specify what a surface
+  shows. That surface is proposed rather than built, and the shipped
+  `ui/index.html` contains no em dash and renders an arrow between values, so
+  the change contradicts nothing in the build. It is still a change to
+  specified output and is recorded as one.
+- THREE GUARDS WERE THEMSELVES THE VIOLATION. `test_ai_settings.py`,
+  `test_site_build.py` and `test_splice_consent.py` asserted against a literal
+  `"em dash"` character, so each one contained the thing it banned and a
+  repo-wide check would flag the checks. They now spell it `chr(0x2014)`, as
+  the four other guards and the inline assertion in `test_capture_intent.py`
+  already did.
+
+### Fixed (the IR slot numbering did not match the pedal)
+- `list_captures()` reported twelve slots starting at zero. The vendor's own
+  configuration declares `numOfIrData = 11` and its editor addresses them
+  `IRDATA(1)` to `IRDATA(11)`. The extra region at `0x30000000` is a staging
+  area that appears in neither list and that nothing in BOSS's software
+  writes to, so it was being presented as an empty user slot while every real
+  slot's number ran out by one at the top. Confirmed on the unit: all eleven
+  are occupied, named USER 1 to USER 11. Asking for slot 0 is now refused and
+  says why, rather than quietly resolving to the staging region.
+- Roland addresses carry at 128 per byte, not 256. `addr_offset` does that
+  arithmetic; plain addition produced `0x313000F0`, whose low byte is above
+  0x7F, which `addr_bytes` refused rather than masking away. Found while
+  reading an IR in 240-nibble chunks. Checked against the vendor map: entry
+  3400 sits at `0x00015438`, which is 3399 * 8 in base 128 exactly.
+
+### Added (the IR transfer path, read and write, proven on hardware)
+- The IR-2's IR format is decoded, and it needed no MIDI capture: reading one
+  loaded slot gave all of it. `NAME` is 32 ASCII bytes, `SIZE` is the source
+  filename's length, `FILE` is that filename as nibble pairs, and `DATA` is
+  the samples as big-endian float32, eight nibbles each. Slot USER 1 read
+  back as `V-Type 112 C R-121 Balanced Celestion.wav` with samples
+  `0.005995, 0.017614, 0.052998, 0.105695`, matching the loader's own factory
+  IR 00 to five decimals.
+- A complete IR reads off in about 3 seconds and writes in about 15, every
+  240-nibble chunk read back and compared before the next is sent. Proven by
+  copying a whole IR between regions on the unit and confirming the
+  destination matched the source nibble for nibble.
+- A dropped SysEx reply must not be read as end-of-data: an early dump
+  truncated an IR at 690 of 3400 samples because a timeout ended the loop.
+  Reads retry.
+
+### Still not done
+- Words 3280 to 3353 of the sample array are a trailer that differs per IR
+  and ramps steeply. Until that is understood, ToneCommand can move an IR the
+  pedal produced but must not synthesise one, so `install_capture` still
+  refuses. Guessing it would most likely produce a wrong sound rather than a
+  refusal, which is worse.
+
+### Added (#198: a sentence now reaches the BOSS IR-2)
+- The IR-2 adapter could read and write every parameter and the product
+  still could not drive it. `run_action` resolved a block through the FM9
+  registry and then called `set_param_display`, and the pedal has no blocks
+  and publishes no curve behind its panel markings, so all three action
+  kinds raised. The refusals were correct; the loop was wrong.
+- `NamedParams` is a new capability sub-Protocol (gate `has_named_params`)
+  for a device whose parameters are named rather than addressed by block and
+  which publishes no taper. The FM9 declines it: its parameters live at
+  (block, instance, id) and its registry does publish a taper, so
+  `set_param_display` stays the honest path there.
+- A `set_device_param` action carries a parameter NAME and a WIRE value, or
+  `type_name` for an enum chosen by name. It is validated against the
+  device's own vocabulary, read from the device through `named_params()`, so
+  the planner is told exactly the names and ranges the apply path will check.
+  Out of range is refused before anything is sent, because the IR-2 clamps
+  silently and a clamped write would read back as a success.
+- `devices/ir2/planning.py` gives the pedal its own planner prompt, schema
+  and validator rather than a translation layer over the FM9's. The prompt
+  NAMES what the device does not have (no blocks, no scenes, no grid, no
+  drives, no modulation) instead of staying silent about it, because a model
+  told only what exists will still reach for a delay block. The eleven
+  voicings are listed with the factory cab IR each one ships with, verbatim,
+  since that is what says what a voicing is modelled on.
+- **No taper was invented to make this work.** `set_param_display` still
+  refuses on the IR-2. A made-up display number would land in front of the
+  player at the confirm step, which is the dishonesty the read-back
+  invariant exists to prevent. The wire-value action is what any device
+  without a published curve needs, the Axe-Fx III (#190) included.
+
+### Fixed
+- `GET /api/state` answered 500 with an IR-2 selected, so the page read
+  OFFLINE for a pedal that was plugged in and answering. `snapshot` reads a
+  preset, eight scenes and a block grid, and the IR-2 declines all three. It
+  now reports what the device actually has: named parameters, their values
+  and ranges, and the live patch number. It claims no scenes, because
+  claiming them would be inventing them.
+- The capability audit is nine gates and twenty-two methods, and the
+  `except Exception` audit is 88 blocks. The one added wraps the
+  named-parameter state read and answers 200 with the reason rather than
+  500: the page polls it every second, and a device that cannot be read is
+  an OFFLINE pill, not a broken page.
+
+### Fixed (the intermittent that failed two unrelated PRs today: #181)
+- `test_repoint_reads_back_after_the_settle_window_not_inside_it` raced the
+  wall clock. It sets the simulator's settle window to 0.4 s, writes, then
+  asserts the very next read still returns the OLD value, which holds only if
+  under 0.4 s of real time passes between two Python statements. On a loaded
+  `-n auto` worker it does not, the window closes, the simulator correctly
+  answers the new value, and the test fails for exactly the reason it exists
+  to catch. It passed alone and on an idle machine every time, which is how it
+  survived; CLAUDE.md is explicit that a test which passes on timing is not a
+  pass. Today it failed PR #192 (a two-file Handsoff config change with no
+  Python in it) and PR #194, on both Ubuntu and Windows.
+- `fm9/sim.py` now measures that window against `SETTLE_CLOCK`, defaulting to
+  `time.monotonic`. The product path is unchanged and nothing but a test ever
+  replaces it. The test injects a clock that advances one tick per simulator
+  message, so the product's own settle-and-retry crosses the window where it
+  would on hardware, and both `time.sleep(0.45)` calls are gone.
+- The tick is derived from the window rather than being a second magic
+  number, and the test ASSERTS the headroom it depends on. A first attempt
+  used `READ_BACK_SETTLE` as the tick and failed, because `set_param_ordinal`
+  sends six frames rather than one and leaves exactly two ticks before the
+  window shuts. That was measured, not reasoned about. If the frame count
+  ever changes, the test now fails on that assertion naming the reason
+  instead of further down looking like a behaviour change.
+- A second test proves an unsettled read still returns the old value, so a
+  deterministic clock cannot be quietly tuned until everything passes for the
+  wrong reason. Verified 20 of 20 under `-n auto` with the full suite running
+  alongside as load, which is what the issue asked for.
+- `tests/test_device_picker.py` pinned the exact source line
+  `const DEVICE_SHORT = { fm9: 'FM9', headrush: 'HEADRUSH' };`, which the
+  IR-2 entry changed. Caught by CI rather than locally: the targeted subset
+  run before pushing did not include the one test file named after the
+  feature being changed.
+
+### Fixed (CRITICAL: the whole UI was dead in a browser since 1.4.0)
+- **`ui/index.html`'s script did not parse, so nothing in the page ran.** On
+  2026-09-19, commit `03bc118` pasted `runAxeChange` inside
+  `runArtistInstall`'s `finally` block, leaving that block and its function
+  unclosed. A browser threw `SyntaxError: Unexpected end of input` at the
+  closing `</script>` and executed none of the 7,400 lines: no polling, no
+  link indicator, no buttons, no chat. The page still rendered, because HTML
+  and CSS do not care whether the script parsed, so it looked correct in a
+  screenshot and in the diff. It first shipped in v1.4.0 and every release
+  since carried it: v1.4.0, v1.4.1, v1.5.0, v1.5.1, v1.5.2 and v1.5.3, ten
+  days in all. A user reported it as "I can open it but cannot interact with
+  anything", which was an exact description and was not a platform-specific
+  or device-specific problem: it was every user, on every operating system,
+  since v1.4.0.
+- `tests/test_ui_syntax.py` parses the page script with node on every run and
+  fails loudly rather than skipping on CI. Every existing test read the file
+  as text or drove the server through TestClient, so a whole-file syntax
+  error was invisible to a fully green suite. A brace-counting fallback for
+  machines without node was written and then deleted: it reported an
+  imbalance in a file node parses cleanly, because telling a regex literal
+  from a division sign needs a real tokenizer, and a guard that cries wolf
+  gets muted.
+- The header overlapped once a second device was reachable. With four pills
+  in the row the preset field ran into GIG LOCK by 29px at 1280px wide,
+  measured in a real browser rather than read off the diff. The field now
+  narrows only while the device picker is showing, so a single-device rig
+  keeps the full 420px field and nothing moves for existing users.
+
+### Added (a fourth device: the BOSS IR-2, decoded on hardware)
+- **BOSS IR-2 support.** Plug the pedal in by USB and it appears in the device
+  picker. No environment variable, no port to choose. ToneCommand controls all
+  seven of its parameters: the amp voicing (one of CLEAN, TWN, TWEED, DIAMOND,
+  CRUNCH, BRIT, HI-GAIN, SLDN, BROWN, MODDED, RFIER) plus GAIN, BASS, MIDDLE,
+  TREBLE, LEVEL and AMBIENCE over 0 to 127. `devices/ir2/` carries the codec,
+  the parameter registry, the transport and a simulator; `docs/DEVICES.md` is
+  the new public page for what every supported device can actually do.
+- The protocol was decoded on the unit rather than guessed. Roland addressed
+  SysEx, device 0x10, model `01 05 09`, RQ1 `0x11` to read and DT1 `0x12` to
+  write, four-byte address and size, standard Roland checksum. The frame shape
+  came from BOSS's own IR-2 IR Loader captured with MIDI Monitor's
+  spy-on-destination mode, the same method `kb/HARDWARE_RULES.md` records for
+  FM9-Edit, and `tests/test_ir2_protocol.py` pins the codec against that
+  captured frame byte for byte. The spy was validated with a known-positive
+  control before any silence from it was believed.
+- The IR-2 declares `observes_foreign_writes=True`, which no other device here
+  does: it announces every knob turn and footswitch press unprompted, so
+  `observed_changes()` reports what the player did by hand without polling.
+  Reads were proven to match those pushes byte for byte before
+  `read_path=ReadPath.DEVICE` was claimed.
+- Three refusals earned on hardware rather than assumed. The pedal clamps an
+  out-of-range value silently instead of rejecting it (writing `0x0B` to AMP
+  reads back `0x0A`), which a naive read-back would report as a successful
+  write, so ranges are validated before anything is sent. Its identity reply
+  carries an all-zero revision field, so `firmware_label()` returns empty
+  rather than inventing a version. It publishes no taper behind its panel
+  markings, so `set_param_display` and `get_param_display` refuse instead of
+  converting.
+- Invariant 0 is structural here, not a habit: `devices/ir2/protocol.py`
+  refuses any command that is not RQ1 or DT1 before a frame exists, so no
+  firmware or bootloader operation has a code path out of the process. The
+  twelve IR slots are listed by name but the transfer path is undecoded, so
+  `install_capture` refuses in one line and sends nothing, as the ToneX
+  adapter's does.
+
+### Fixed
+- Device discovery probes the MIDI bus for an IR-2, which made
+  `available_devices()` depend on what is plugged into the machine: the
+  existing ToneX picker test passed in CI, where there is no pedal, and failed
+  on the maintainer's desk, where there is one. An autouse fixture in
+  `tests/conftest.py` now turns the probe off for every test, and the two
+  tests that care about it patch it back on explicitly, so a test opting into
+  hardware is visible and a test accidentally depending on it is impossible.
+- The `except Exception` audit is 87 blocks, 35 re-raising `CapabilityDeclined`
+  first and 52 stating why a decline cannot reach them. The one added block
+  wraps MIDI port enumeration only: a missing binding has to mean "no IR-2
+  here" rather than a failed device list, since discovery runs on every poll of
+  the header.
+
+### Added
+- `tests/test_no_em_dash.py`: one guard over every tracked text file, so a new
+  file is covered by existing rather than by somebody remembering to extend a
+  list. Verified by planting an em dash in a file none of the seven per-phase
+  guards covered.
+- IT FAILS RATHER THAN SKIPS ON ANYTHING IT CANNOT READ. A tracked file that
+  is not valid UTF-8, or is tracked but not a readable file, is reported
+  instead of passed over, because "we could not read it" and "it is clean" are
+  different answers. That immediately surfaced three `.bin` fixtures the
+  first, skipping version had been quietly dropping. Same reason `git` missing
+  raises instead of skipping.
+- THE THIRD-PARTY EXEMPTION IS THE QUOTED REGION, NOT THE FILE.
+  `THIRD_PARTY_NOTICES.md` is scanned; only the fenced block under
+  "Reproduction of that project's NOTICE (as required by Apache-2.0)" is
+  exempt, because Apache-2.0 section 4 requires that NOTICE be reproduced and
+  reproducing it means reproducing it. Excluding the whole file left this
+  project's own prose in it unguarded. A test fails if the heading or fence
+  moves, if the quoted block stops containing one, or if an em dash appears
+  outside it.
+- `config/fm9_catalog.json` is exempt whole, because it is copied verbatim
+  from mcp-midi-control and `config/README.md` says to refresh from upstream
+  rather than hand-edit. A test fails if that stops being true.
+
+- `docs/WINDOWS.md`, the step-by-step Windows guide, is its own page with its
+  own short link to share: **tonecommand.com/windows**. It was the Windows
+  section of `docs/SETUP.md`, which now points at it, so there is one place to
+  send someone who has never opened a terminal. It carries the
+  `UnicodeDecodeError` a user hit before 1.5.3, with both ways out (download
+  again, or `$env:PYTHONUTF8 = "1"` for that window), and it no longer calls
+  Windows untested: the suite runs there on every change.
+
+### Fixed
+- The site's `ROUTES` did not know about the new page, so the README's and
+  SETUP.md's links to `docs/WINDOWS.md` rendered as
+  `.../blob/main/WINDOWS.md`: a path that does not exist, on the two pages
+  most likely to be read by someone looking for it. Two tests in
+  `tests/test_site_build.py` now fail on it: one pairs every short-URL doc
+  with its route, the other builds the site into a temporary directory and
+  checks every repository link it produced against the tree. That second one
+  runs the build itself because `site/dist` is gitignored and CI never builds
+  the site, so a test that read an existing `site/dist` would skip in the one
+  place that gates a merge. `markdown` and `Pygments` moved into the `dev`
+  extra for the same reason: CI installs `.[dev]` only, so a test whose
+  import lived in the `site` extra failed the required check while passing on
+  a developer machine that happened to have it.
+- `docs/SETUP.md` states the Python 3.11/3.12 ceiling, the
+  `TONECOMMAND_MIDI_BACKEND=supriya` way out and the #172 hardware pass again.
+  Moving the Windows walk-through to its own page took those sentences with
+  it, which `tests/test_midi_transport.py` requires that file to carry; they
+  belong under Compatibility rather than inside one platform's guide.
+
+## 1.5.3 (2026-09-22)
+
+### Fixed (a Windows install could not start at all: #184, #186)
+- `Path.read_text()` and `open()` without `encoding=` follow the machine's
+  locale, which is cp1252 on Windows and UTF-8 here. `config/amp_models.json`
+  carries curly quotes (the AC-30 note's "Cool"), whose UTF-8 bytes are
+  undefined in cp1252, so `Registry()` raised `UnicodeDecodeError` at import
+  and the app never started for a user on Python 3.12.10. Every text read and
+  write now names `encoding="utf-8"`: 362 `read_text()`, 88 `write_text(...)`
+  and the five `pathlib` `.open()` sites. Opens that are not text files
+  (`os.open`, `wave.open`, `Image.open`, the urllib opener, MIDI ports) are
+  untouched.
+- `fm9/ai_settings.cliproxy_key()` called `os.getuid()`, which does not exist
+  on Windows, so AI settings raised `AttributeError` there. The uid stays the
+  seed wherever it exists, so a key already baked into a config file on macOS
+  or Linux keeps its value; Windows derives from the account name.
+
+### Added
+- `tests/test_text_encoding.py` fails on any new encoding-less text read or
+  write, proves the shipped config JSON is UTF-8 with at least one file
+  cp1252 cannot decode, and loads the registry with the locale encoding
+  forced to cp1252, which is the reported failure reproduced.
+- CI runs the suite on `windows-latest` as well as `ubuntu-latest`. The
+  matrix runs as the `suite` job and a small `tests` job gates on it, so the
+  one required check on `main` keeps its name. A Linux-only matrix could
+  never have seen this class of bug.
+
+### Known, not fixed here (#186)
+- The settings file and the TONE3000 token file are written `0o600` and
+  re-tightened on save. Windows ignores POSIX modes, so on Windows both are
+  readable by other local accounts until an ACL replaces the mode; the two
+  assertions are skipped there with that reason.
+- `tests/test_planner_grok.py` runs a shebang script as a fake backend, which
+  Windows does not honour, and one HeadRush client test fails on Windows only
+  for reasons not yet established; both are skipped there.
+
+## 1.5.2 (2026-09-21)
+
+### Fixed (the bundled app's CI build died on import, 2026-09-20: #175 follow-up)
+- `numpy` was an optional extra (`audition`) while `fm9/reamp.py`,
+  `capture.py`, `measure.py`, `sound_check.py` and `tone_match.py` import
+  it at module level and `server.py` imports them unconditionally. The
+  bundle workflow installs with `pip install .` and no extra, so the app it
+  froze had no numpy and died on the runner's smoke test; every developer
+  venv here had the extra, which is why nothing noticed locally. numpy is
+  a core dependency now; the `audition` extra stays, empty.
+- `server.py` and `fm9/health.py` import from `tools/`, which was not a
+  packaged package; it is now (with an `__init__.py`), so a wheel carries
+  the two modules the app needs. `tests/test_packaging.py` checks that every
+  repo package the server imports is packaged and that every module-level
+  third-party import is a core dependency; both fail without the fixes.
+- Known, not fixed here: a non-editable `pip install .` still cannot run
+  the server from outside the repo, because `config/`, `ui/` and
+  `recipes/` are repo-root data the wheel does not carry. The supported
+  paths remain the editable install the docs describe and the bundled app
+  (which collects them). Packaging the data directories is filed
+  separately.
+
+### Added
+- A self-contained unsigned macOS `ToneCommand.app` bundle with Python inside,
+  a simulator smoke test, and a tag/manual GitHub Actions packaging workflow.
+  Windows builds, signing, and notarisation remain later chunks.
+
+### Docs
+- `docs/HEADRUSH-HARDWARE-FINDINGS.md` Finding 5: the unit snaps the display
+  value to the published grid and stores the result as float32, so a
+  read-back equals the write only when the display value was already on the
+  grid (#167, #173, #174).
+- AGENTS.md and CLAUDE.md: main is protected and lanes land through a PR
+  (#178); step 2 points at the engine's own `handsoff playbook` before the
+  local KB (#180).
+
+## 1.5.1 (2026-09-20)
+
+### Added (reference tone-match by measurement, 2026-09-20: #105 G6)
+- `fm9/tone_match.py`: both spectra measured the G2 way (the reference at
+  any rate; its loudness is not a target), the build's band deltas named
+  against the reference ("4.6 dB less body than the reference"), and for
+  each band with a gap of at least 1.5 dB one amp knob and a DIRECTION
+  from the `reference_match` table in `config/sound_policy.json` (the FM9
+  amp block's own controls: body to bass, presence to presence, bite to
+  treble, air to high cut, rumble to low cut, low control to depth), as a
+  first step of 1.0 on a knob or 20 Hz on a cut, clamped to the range. The
+  magnitude is never computed: no dB-to-knob calibration has been
+  measured and none is invented; the re-measure loop (G5) verifies the
+  move. Proven with a reference made by EQ-ing the unit's own capture: the
+  proposed directions reverse the EQ.
+- `GET /api/references` lists the references folder
+  (`TONECOMMAND_REFERENCES`, default `~/.tonecommand/references`);
+  `POST /api/tone-match {build, reference}` answers the match and a
+  proposal in the health scan's fix shape (the knob's current value plus
+  the step) for showPlan, so Confirm is the only way on to the unit;
+  MATCH REFERENCE sits beside SOUND CHECK; `tools/measure.py <build>
+  --reference <wav>` prints the same. Both routes read only.
+
+### Added (TONE3000 sign-in, the documented OAuth flow, 2026-09-20: #88 D2)
+- `fm9/tone3000_auth.py`: TONE3000's OAuth 2.0 with PKCE as their API
+  documents it (`api/v1/oauth/authorize` with S256 and state, then
+  `api/v1/oauth/token` for the code exchange and the refresh), the
+  publishable key from `TONE3000_PUBLISHABLE_KEY`, tokens in
+  `~/.tonecommand/tone3000_tokens.json` at mode 0600, refreshed a minute
+  before they expire. The module never logs; HTTP is injected and the
+  default reaches www.tone3000.com only.
+- Routes: `/api/tone3000/login` (the authorize url; one pending state and
+  verifier), `/api/tone3000/callback` (state verified, an error stores
+  nothing, the code exchanged, then back to the app), `/api/tone3000/status`
+  (signed in and expiry, never a token), `/api/tone3000/logout`, and
+  `/api/tone3000/load?tone_id` for TONE3000's `load_tone` flow, which
+  verifies the account's access to a tone and lets the player browse a
+  replacement when it is unavailable. Settings has the SIGN IN / SIGN OUT
+  row; the redirect URI is `http://127.0.0.1:8909/api/tone3000/callback`.
+- Every player-facing TONE3000 fetch runs under the signed-in token:
+  `recipe_capture.key_from_env` prefers it over the secret key; a capture
+  the account cannot reach stays `not_yours` (link, nothing fetched) and
+  now carries `replacement_url`, which the recipes browser logs. Paid or
+  private is what TONE3000 answers to the player's own token.
+
+### Added (catch and propose a fix, human-confirmed, 2026-09-20: #104 G5)
+- `fm9/sound_check.py` `propose(balance, levels)`: each measurable balance
+  finding (G3's intent_target rules, with a baseline) becomes ONE move in
+  the action vocabulary, `set_param` on that scene's `OUTPUT_SCENEn`: the
+  current trim plus the LU needed to reach its target (clean and rhythm on
+  the rhythm median, a lead 2.5 LU above, anything over the cap down to 3),
+  rounded to 0.5 dB, clamped to the trim's -20..20 with the shortfall said
+  and the rulebook's amp-level caveat named. One rhythm median for every
+  target, so moves cannot fight; a scene appears once (the cap rule wins);
+  no baseline or a style finding gets no move. The fixes use the health
+  scan's shape (`how: actions`), so the page hands them to `showPlan` and
+  Confirm and `/api/apply` are the only way anything reaches the unit:
+  nothing here sends.
+- `rounds(state, balance, proposal)`: measure, propose, confirm, re-measure,
+  capped at three rounds; ends clean when nothing measurable remains, or
+  by the cap with "after 3 rounds these remain: ...". One state per loaded
+  preset, reset on a preset change. Proven on the simulator with a fake
+  recorder whose loudness follows the sim's own trims: a confirmed move
+  lands to the dB and round two is clean; a masked scene (the trim does
+  nothing, the amp is the bottleneck) ends by the cap, reported, not
+  chased.
+- `POST /api/sound-check {captures}` measures captures under the captures
+  folder and answers balance, proposal and state; `POST
+  /api/sound-check/remeasure {scenes}` records each scene through the USB
+  path under `routing.temporary` (restored, journaled) and answers the
+  next round; both refuse under GIG LOCK. SOUND CHECK sits under the
+  health scan's findings, with PROPOSE going through the plan path. The
+  live run is the next rig session's.
+
+### Verified against a Core (#167 fix, 2026-09-20)
+- THE SYMPTOM IS GONE ON THE UNIT. `Amp.TremSpeed` at wire 0.25 reported
+  `ok=False` on a Core three hours earlier and reports `ok=True` now, with
+  the displayed value unchanged at `1.48 Hz`. 8 passed, 0 failed.
+- `set_param_display(5.19)` still reports `ok=True`. That request lands ON
+  the grid, so the unit stores it exactly; a uniform tolerance window would
+  have stopped requiring that, and this run is the evidence the prediction
+  did not.
+- The restore warning from the previous run is also gone, and the reason is
+  the model: every value the device HOLDS is the image of a grid point, so
+  writing one back is a fixed point. Five parameters restored, no note.
+
+### Fixed (the read-back is predicted, not tolerated, 2026-09-20: #167)
+- `_write_verified` called a write a failure whenever the unit quantized it.
+  On `Amp.TremSpeed` that was every wire value tested, three for three: the
+  device converts a written wire value to display, snaps the DISPLAY value to
+  the published grid, converts back and keeps float32, so a write it HONOURED
+  read back as a different float.
+- IT NOW PREDICTS WHAT THE UNIT WILL HOLD AND STILL COMPARES EXACTLY.
+  `_expected_read_back` runs the write forward through the unit's own
+  arithmetic; `_write_verified` gains an `expect=` and nothing else changes.
+  There is no tolerance anywhere, so a value the unit discarded still fails.
+  The result carries `held` when the two differ, because a caller that plans
+  against what it wrote would be planning against a number the device never
+  had.
+- THE ANCHOR IS THE EIGHT WRITE/READ PAIRS #167 MEASURED ON A CORE, across
+  Linear and Squared and grids of 1.0, 0.1 and 0.01. The prediction reproduces
+  all eight BIT-EXACTLY. A test comparing the adapter against the simulator
+  would only be self-consistency, because both now use the same vendor table.
+- THE PUBLISHED GRID IS A FLOAT32 AND COST TWO WRONG VERSIONS OF THIS FIX.
+  A grid the vendor wrote as 0.01 arrives as 0.009999999776482582; snapping
+  with that literal puts `Amp.TremSpeed` at 0.33299559354782104 where the unit
+  holds ...62335014343. `tapers.snap_to_grid` recovers the decimal at
+  float32's ~7 significant digits, and lives there rather than in the adapter
+  because the simulator needs the same arithmetic.
+- A prediction that cannot be made - no table, no grid, an unknown curve -
+  falls back to comparing what was sent, which is the behaviour that shipped.
+  The display methods refuse in that situation because a converted number
+  would be a fiction; a write must not, because the unit would have accepted
+  it.
+- NOT because a tolerance is unsafe. That argument does not survive the
+  device: the unit can only hold a grid point, so a half-grid window admits
+  exactly one value. The reasons that do hold: a uniform window would stop
+  requiring an ON-GRID write to read back exactly when the unit returns those
+  exactly; a window needs the curve anyway to map the grid into wire space;
+  and a prediction can report what the unit holds. A mutation replacing the
+  exact comparison with a window still passes this suite, and no test here can
+  tell them apart without simulating a device that violates its own
+  quantization.
+
+### Fixed (the simulator did not quantize, so no test could see #167)
+- `HeadrushSim` stored every write verbatim. The device does not, which is why
+  the suite was green while a real Core reported `ok=False` for writes it had
+  honoured: the double was modelling a device that does not exist.
+- It now converts, snaps and converts back on the way in, and reproduces all
+  eight values a Core held in #167 bit-exactly. One existing test changed:
+  `test_writing_a_display_value_still_verifies_the_wire_value` asserted the
+  sim held `approx(0.5)`, which was asserting the double's fiction.
+
+### Added (HeadRush display conversion, 2026-09-19: #130)
+- `HeadrushAdapter` TAKES AN OPTIONAL CURVE TABLE. `tapers=` is opt-in and
+  defaults to None, so an adapter built the way every existing caller builds
+  one refuses display conversion exactly as before. With a table,
+  `get_param_display` and `set_param_display` work.
+- THE REGISTRY'S REFUSAL IS UNTOUCHED. It describes the API, which still
+  publishes an opaque `normalizeAlgo` and no formula, and `tapers.py` says the
+  refusal "is still correct about the API and is left alone". The adapter is
+  the right place for the other kind of knowledge, because it can carry the
+  provenance with every value.
+- `get_param_display` RETURNS A `DerivedDisplay`, NEVER A BARE FLOAT: value,
+  the unit's own formatting applied, the curve's name, where the maths came
+  from, and `api_readable=False` on every instance. `get_param_wire` returns a
+  plain float because the unit sent that float, and the asymmetry is the
+  point: a converted number must not be loggable or plannable as though the
+  device had reported it.
+- `set_param_display` CONVERTS AND THEN WRITES THROUGH THE SAME VERIFIED PATH,
+  so the read-back still compares wire values. Only the caller's units change.
+- `UnknownTaper` and `NotConvertible` are not caught. An id the table has never
+  seen means the firmware publishes a curve the table was not built against,
+  and scaling linearly anyway would silently mis-read every value of that
+  parameter.
+
+### Verified against a Core (HeadRush display conversion, 2026-09-20)
+- `tools/verify_headrush_display.py` RAN AGAINST A CORE at 5.1.0.2a63755 on a
+  `##HRB` preset: 8 passed, 0 failed. It is the first thing to construct
+  `HeadrushAdapter(..., tapers=tapers.load())` against firmware at all, which
+  every test here does only against the simulator. Transcript and findings in
+  `docs/HEADRUSH-DISPLAY-VERIFICATION-168.md`.
+- WHAT THE SCREEN ROWS ARE. The six readings came from the web editor the unit
+  serves, which the owner attests matches the device - not from the Core's
+  front panel. `tapers.py` was built from that editor's own bundle, so those
+  rows confirm a chain (we reproduce the editor, the editor matches the unit)
+  rather than reading the hardware independently. #130's `hardware_check` rows
+  say "taken off a Core's screen"; these are not those and do not claim to be.
+- #167 REPRODUCED LIVE THROUGH THIS PATH: `Amp.TremSpeed` at wire 0.25
+  reported `ok=False` while displaying the correct `1.48 Hz`. Every earlier
+  observation was through the raw wire API.
+- AND #167 IS NARROWER THAN IT WAS STATED. `set_param_display(5.19)` reported
+  `ok=True`, where this changelog predicted failure: 5.19 is already ON the
+  0.01 grid, so the unit had nothing to snap. The rule is not "a quantized
+  parameter always reports failure" but "a request between grid points does".
+- No wire value can restore such a parameter exactly - writing back the `0.5`
+  `Amp.TremSpeed` held yields `0.5001265406608582`, which displays the same.
+
+### Checked against hardware readings (HeadRush display conversion)
+- NO UNIT WAS TOUCHED BY THE TESTS. The readings are a Core's, recorded in
+  the #130 and #167 sessions (firmware 5.1.0.2a63755, a `##HRB` test preset);
+  what is new here is that the adapter is driven over them. Calling that
+  "verified on hardware" would claim a session that did not happen, so it
+  does not.
+- The six `hardware_check` rows in `config/headrush_tapers.json`, readings
+  taken off a Core's screen, are now a parametrised test: the adapter
+  reproduces all six as formatted text, `75 %` through `1.48 Hz`.
+- THE DEVICE'S OWN ARITHMETIC AGREES WITH THE TABLE. The unit converts a
+  written wire value to display, snaps the DISPLAY value to the published
+  grid, and converts back (#167). Reproducing the float it ends up holding
+  runs the curve forwards and backwards through that quantisation, and it
+  matches to the last bit on `Amp.TremSpeed`, whose curve is Squared. A
+  linear scale cannot produce those floats, which a second test asserts so the
+  first is evidence about this table rather than arithmetic any curve
+  satisfies. This is stronger corroboration than a photographed screen,
+  because a misread digit cannot produce it.
+
+### Changed (third follow-up review, 2026-09-20)
+- Two nits, both UNANIMOUS across the local reviewer's three samples, which
+  is the signal worth acting on from a model whose single-sample findings are
+  usually wrong. `_must_be_continuous`'s docstring said the only thing
+  standing in the way of a selector being converted "would be a test", while
+  the guard it documents is code; it now says what each half does, because
+  the guard is the behaviour and
+  `test_a_selector_is_not_dragged_onto_the_continuous_path` is the warning
+  that fires if the registry-wide fact ever stops being true.
+- `test_a_selector_never_reaches_the_device_to_be_refused` is now
+  `test_the_guards_refuse_before_any_call_reaches_the_device`: it is about
+  the guards running before the transport, not about selectors.
+
+### Fixed (second follow-up review, 2026-09-19)
+- A TEST THAT COULD NOT FAIL FOR THE THING IT WAS NAMED AFTER. The check that
+  the display methods refuse BEFORE touching the device built the plain
+  simulator opener (a stray `_converting(reg, )` passed no kwargs, so the
+  recording opener was never installed) and then skipped its call-count
+  assertion when there was nothing to count. Moving the guard back below the
+  read would have left it green. It now asserts an empty call list on the
+  recording opener unconditionally, on both the read and the write path, and
+  was confirmed to fail with the guard moved.
+
+### Changed (follow-up review, 2026-09-19)
+- THE SELECTOR GUARD MOVED OUT OF THE TEST AND INTO THE METHODS. The first
+  round answered "a selector cannot reach the continuous path" with a test
+  asserting no parameter carries both `options` and a display range. That is
+  a true statement about today's schema and the wrong place for the
+  invariant: a firmware that grew one would have had its ORDINAL run through
+  a 0..1 taper, with an assertion about the schema as the only thing in the
+  way. `_must_be_continuous` refuses a selector by name, in both methods.
+- The guards run BEFORE the device is read, so a spec that was never
+  convertible does not cost a round trip to find that out.
+- `DerivedDisplay.api_readable` is `field(init=False)`. It described the
+  invariant and did not hold it: a caller could construct one claiming the
+  unit said the number. Construction, `replace()` and assignment all refuse.
+- `tapers=` IS CHECKED AT CONSTRUCTION, not merely annotated. The annotation
+  `TaperTable | None` was written up as though it were a runtime guard, which
+  it is not: `HeadrushAdapter(..., tapers=object())` still built and failed
+  later inside a `getattr`. It now raises `TypeError` immediately, because an
+  object that merely answers to `to_display` and `to_wire` would be
+  converting with a curve nobody can name the provenance of.
+- The `_formatted` fix from the first round was unguarded, which is how it
+  got there. A test now pins a device format that cannot apply and asserts
+  the unit survives.
+- `NotConvertible` is asserted on a fabricated spec, and a second test says
+  why that is not a cheat: NO parameter this firmware publishes reaches a
+  non-finite value at either end of its own range, so there is no real one
+  to use. If that ever stops being true, the test fails and names it.
+
+### Changed (review of the display conversion, 2026-09-19)
+- THE METHOD DOCSTRING CLAIMED MORE THAN THE CODE DOES. It said "nothing
+  about the check weakens", which is true and beside the point: the check was
+  already wrong on a quantized parameter (#167), and this is the first API
+  that invites a caller to write in display units, so it is the first one
+  obliged to say so. `set_param_display` now states that `ok` is exact
+  equality against the read-back, that False does not mean the write failed
+  until #167 is fixed, and that `get_param_display` is how to see what the
+  unit actually holds.
+- The module's `WHAT IT DOES NOT PRETEND` contract still said both display
+  methods refuse. A caller who reads the adapter's contract rather than the
+  two methods would have been told the opposite of what the opt-in path does.
+- `DerivedDisplay` IS A FROZEN DATACLASS, NOT A NAMEDTUPLE. A NamedTuple is a
+  tuple, so `got[0]` and `value, *_ = got` handed back exactly the bare float
+  the type exists to withhold, and the test that guarded it (`not
+  isinstance(got, float)`) could never have failed. Indexing and unpacking now
+  raise, and the test asserts that instead.
+- `_formatted`'s fallback for a device format string that will not apply
+  dropped the unit, which the no-format path keeps.
+- The round-trip test asserted `approx(..., abs=1e-9)` while the changelog
+  claimed a match "to the last bit". It is exact, so it now asserts exact
+  equality.
+- Three cases the tests did not reach: a read that came back absent (refused,
+  because 0.0 is a real value on every one of these curves), `NotConvertible`
+  (named as deliberately uncaught and never asserted), and a selector, which
+  cannot be dragged onto the continuous path because no parameter in the
+  registry carries both `options` and a display range - asserted over the
+  whole registry, so it fails if one ever does.
+
+### Known issues
+- `set_param_display` on a parameter the unit quantizes reports `ok=False` for
+  a write the unit honoured. That is #167 and not this conversion: the write
+  path compares the read-back with exact equality, and on `Amp.TremSpeed`
+  every wire value tested reports failure. The conversion is correct and the
+  displayed text is right; the flag is wrong. Fixing it belongs in
+  `_write_verified`.
+
+## 1.5.0 (2026-09-20)
+
+### Added (a MIDI transport seam with a second binding, 2026-09-20: #172)
+- `fm9/midi_transport.py` is the one place MIDI ports are opened.
+  `TONECOMMAND_MIDI_BACKEND` picks the binding: `auto` (default: mido over
+  python-rtmidi when it imports, else supriya-midi), `mido`, or `supriya`;
+  an unavailable backend is refused in one line naming what to install.
+  Both hand the device layer the port shape the simulator already uses
+  (`iter_pending()`, `send(mido.Message)`, `close()`); mido stays as the
+  message class. The supriya adapters open the port by name, enable sysex,
+  size the queue for a 2,100-frame bulk read, and encode sysex, program
+  and control change; proven on a fake port pair with the simulator's
+  core answering behind it, including a status dump, a bulk read and the
+  never-brick guard refusing a frame before any port sees it.
+- pyproject: python-rtmidi for Python below 3.13, supriya-midi 26.9b0 for
+  3.13 and newer, by environment marker. `requires-python` keeps its
+  `<3.13` ceiling until the supriya path has its hardware pass on the unit
+  (#172 REQ-004); a 3.11 or 3.12 install gets the same packages and the
+  same default backend as before. `server.rescan_midi` reloads mido's
+  backend only when mido is the backend, and the once-a-second presence
+  check (`_fm9_port_present`) enumerates through `midi_transport.port_names`
+  so a supriya install reports the unit the same way (review F1.1).
+
+### Added (the measurement ears, 2026-09-20: #101 G2, #102 G3, #103 G4)
+- `fm9/measure.py`, numpy only: a capture is measured only after
+  `validity` passes (too short, digital silence, clipping at the endpoint,
+  a dropout of exact zeros with signal on both sides; lead-in zeros from
+  USB latency are not a dropout), on active windows only. Then the
+  spectrum as band ratios over the six descriptive regions of
+  docs/SOUND-CHECK-DESIGN.md 10.2 (each a dB offset from the whole, so
+  level cancels), a centroid as a secondary number, loudness per ITU-R
+  BS.1770-4 (K-weighting at 48 kHz, 400 ms blocks, absolute and relative
+  gates, integrated LUFS; a -23 dBFS 1 kHz tone reads -23.0, the EBU
+  conformance case) with a short-term distribution and no LRA on a short
+  clip, stereo (L/R correlation, mid/side, inter-channel level, mono
+  fold-down loss) and dynamics (crest, short-term spread). Every result
+  carries the design 3.5 checker contract: status, coverage, evidence,
+  missing facts. `compare` names its baseline in every line.
+- `config/sound_policy.json`, versioned: the ONLY source of enforced
+  numbers. Enforced are the balance rules the rulebook states (rhythm
+  scenes within 1 LU, leads 2 to 3 LU above, no scene more than 4 LU above
+  the rhythm median, cleans not below rhythm) and the definitional mono
+  check (correlation at or above 0.98 within 0.5 dB); style rules are
+  listed and never pass/fail; the acquisition numbers are declared there
+  too. Prose is never parsed. Absolute spectral floors are not enforced
+  (the #50 lesson).
+- `scene_balance` applies those rules against the rhythm scenes' median
+  and says when there is nothing to judge against; `fm9/sound_check.py`
+  `capture_scenes` records the test capture per scene and returns to the
+  origin scene whatever happens (simulator-proven; live proof next rig
+  session). `POST /api/measure` and `POST /api/measure/balance` read
+  captures under the captures folder only and write nothing;
+  `tools/measure.py` prints the same from the terminal.
+- Fixtures: this morning's captures from the unit (the test signal through
+  preset 138 and the noise floor).
+
+### Fixed
+- `capture.record` named files to the second, so scenes captured within
+  one second overwrote each other; the scene is in the name now and a name
+  is never reused.
+
+## 1.4.1 (2026-09-20)
+
+### Fixed (install on Python 3.13 and newer failed with a compiler trace, 2026-09-20)
+- A Windows player on a fresh python.org Python hit "Preparing metadata
+  (pyproject.toml) did not run successfully ... python-rtmidi ... Unknown
+  compiler(s)": python-rtmidi 1.5.8 ships prebuilt wheels for CPython 3.8
+  to 3.12 only, on every platform, so on 3.13 or newer pip builds it from
+  source with meson and needs a C++ toolchain. `requires-python` is now
+  `>=3.11,<3.13`, so pip answers in one line naming the Python it wants;
+  the Windows guide installs 3.12 from the releases list (`py -3.12 -m venv`)
+  and lists the error under "If something goes wrong"; the README says the
+  same for every platform.
+
+### Added (Gate 0 proven on the unit, and the capture method, 2026-09-20: #56, #100 G1)
+- `fm9/reamp.py`: the FM9 as a USB audio device through sounddevice (found
+  by name, 48 kHz and 8 in / 8 out asserted), `replay_and_record` (mono DI
+  on one computer output, the return on named inputs, peak capped at
+  -12 dBFS, ten seconds at most, one run at a time, the device lock held so
+  audio never overlaps a MIDI write) and `distinguish` (silence below
+  -60 dBFS RMS, loopback above 0.98 normalised cross-correlation at any
+  lag, else processed).
+- `fm9/routing.py`: Input 1 Source and Digital Input Source (GLOBAL 72 and
+  73, effect id 1) read through bulk_read; `temporary` applies a change
+  under a journal and restores it in `finally` with a settled, retried
+  read-back (#169's rule), keeping the journal if a restore fails;
+  `restore_outstanding` puts a dead process's change back, and the server
+  calls it the first time it holds the unit (`_restore_routing_journal`
+  inside `get_fm9`, before any other work; a failure is logged and the
+  journal kept). No global is ever written to an ordinal the unit was not
+  observed holding, a journal's 'before' included; the observed table is
+  `config/reamp_observed.json` (Input 1 Source 0 = ANALOG, 1 = DIGITAL;
+  Digital Input Source 1 = AES, 2 = USB), loaded at import
+  (`load_pinned`, `TONECOMMAND_REAMP_OBSERVED` moves it).
+- `fm9/capture.py`: the three capture methods (`test`: 1 kHz at -18 dBFS
+  then a 20 Hz to 20 kHz log sweep, 4 s; `playing`: 6 s, prompted;
+  `silence`: 4 s), `record` writing a 48 kHz stereo WAV plus a sidecar
+  naming the method, channels, rate, preset, scene and routing.
+- `tools/reamp_spike.py`: the Gate 0 steps one at a time (device, routing,
+  observe, replay, restore-test, journal).
+- Proven on the FM9 (firmware 11, macOS, one process holding MIDI and USB
+  audio): device at 48 kHz 8/8; output 5 in, inputs 1/2 out; the return is
+  PROCESSED under DIGITAL/USB and SILENT under ANALOG/AES; routing restored
+  after success, a forced exception and a process restart via the journal;
+  no flash touched. The 0x1F name query is stale for GLOBAL params (labels
+  come from the panel). Not proven: Windows channel map, disconnect
+  mid-change. Written up in docs/SOUND-CHECK-DESIGN.md under Gate 0.
+- The simulator has a GLOBAL block (effect id 1, one row, outside any
+  preset) so routing tests run on it.
+
+### Fixed (the repoint read-back raced the settle window, 2026-09-20: #169)
+- `gallery_install.repoint` wrote a Cab block value and read it back at
+  once, inside the unit's settle window (#12). It passed here and on CI
+  only because parsing a 2,043-frame CABINET bulk read takes about 100 ms
+  on those machines and because the simulator counted the channel query
+  inside `get_param_wire` as a write, refreshing its snapshot; on a faster
+  machine it read the old value every time (reported by @bschmalz81401 on
+  #169 and #168). `repoint` now settles and retries like the verified
+  setters (`_read_back`, 4 x 0.15 s), the simulator's classifier no longer
+  counts a bank or channel QUERY as a write, and a new test widens the
+  settle window to 0.4 s so an unsettled read-back fails on any host.
+  The opening read of `repoint` (the one that decides which channels to
+  touch) settles too: on a slow CI worker it read the block before
+  channel D's last write had landed and skipped that channel's Legacy
+  switch. `tests/test_sim.py::test_bypass_is_per_scene` had the same shape (a
+  bypass query read at once after the write) and now settles, as
+  KNOWN_QUIRKS rule 1 has said since August; rule 3 there records this one.
+
+## 1.4.0 (2026-09-20)
+
+### Added (a recipe uses a capture by reference, 2026-09-20: #153 I10)
+- `fm9/recipe_capture.py`: a recipe may carry one `capture` field
+  (source TONE3000, tone id, model id, page url, licence, the sha256 of
+  the file the sharer had, and `stands_for`, the amp model it builds with
+  otherwise); `serialise` makes one from a .nam and its ids, `validate`
+  refuses in one line any other source, a bad id, an off-site url, a
+  malformed hash, a stand-in not on the amp roster, an extra key, or
+  anything that could be the file itself (bytes, a `data:` URI, a long
+  base64 run). `/api/recipes/save` refuses such a recipe (400) before it
+  is saved or queued.
+- `resolve` answers one of four for the recipient: `available` (the hash
+  is in the library, or the model record and then the file were fetched
+  from www.tone3000.com under the recipient's OWN `TONE3000_SECRET_KEY`
+  and hashed to the recipe's sha256; the bytes go through intake in
+  memory and are never written), `not_yours` (no key, 401, 403 or a
+  private tone: the link, nothing fetched), `missing` (404 or a different
+  file under that id now), `unreachable` (timeout, 5xx, a malformed
+  record, an off-site url). All but the first build with `stands_for` and
+  the line names the amp. Confirmed live against TONE3000's api/v1 on
+  2026-09-20: `/models/<id>` carries `model_url`, `/download` needs the
+  file name, both need the caller's key, and a tone has `is_public` and
+  `license` and no price field.
+- `/api/recipes/plan` takes `known` (the capture library's sha256 list,
+  as intake does) and answers `capture: {status, line, link, sha256,
+  stood_for}`; the recipes browser says a recipe uses a capture and logs
+  the line with the plan. docs/RECIPES.md documents the field.
+
+### Added (installed artist packs as a reference, 2026-09-20: #159 J6)
+- `fm9/installed_packs.py`: every gallery install (#155) is recorded
+  (`~/.tonecommand/installed_packs.json`, `TONECOMMAND_INSTALLED_PACKS` to
+  move it): entry id, artists, year, label, preset name, store slot, cab
+  slots, and EVIDENCE read from the pack's preset as it landed (the amp
+  model with gain, bass, mid, treble, master and presence; the cab; the
+  drives; delay and reverb presence), each record tagged artist, year and
+  `pack file`, with a closed settings shape per kind (an amp record always
+  carries all six knobs, null when unreadable; a cab record its bank and
+  type ordinals; the rest nothing) that `validate_evidence` enforces. `find` resolves an artist phrase with the Artists shelf's
+  rules (whole word, full name first, newest year, two artists is a
+  question); `artist_words` drops possessives and the pack/rig/tone words
+  ("Devin's" is Devin).
+- Compare (#68) takes an installed pack as a source: `pack:Devin
+  Townsend` or the bare name, tried after scenes, snapshots and designs.
+  The server snapshots the edit buffer, selects the pack's slot, refuses in
+  one line if the slot no longer holds the pack's preset, captures, selects
+  your preset back and restores the snapshot; parameter, bypass and channel
+  edits come back, and a block placed or removed unsaved is NAMED in the
+  label ("WAH 1 was placed unsaved and is gone; place it again") rather
+  than silently lost. Refused under GIG LOCK, and refused before any
+  select when the unit does not say which preset is loaded (nowhere to
+  come back to). The unresolved-source line
+  now names installed packs among the kinds it tried.
+- The planner's reference gains an INSTALLED ARTIST PACKS section, read
+  from the record at request time (the static reference stays cached),
+  with a heading that says these are block choices read from the file and
+  not the artist's words.
+- `/api/gift-of-tone/install` answers `installed_pack` (id, label, how
+  many evidence records); a record that cannot be written is said in the
+  line and never fails an install already on flash.
+
+### Added (the Artists gallery, one click installs a pack, 2026-09-19: #155 J2, #164)
+- `fm9/gallery_install.py`: `plan` decides where everything goes from what
+  the unit reports and the two whitelists before anything is written: a
+  cab goes to the bundle map's slot when that slot is in
+  `TONECOMMAND_CAB_SLOTS` and reads `<EMPTY>` (or already holds the cab by
+  name, then it is kept), else to the lowest whitelisted slot that reads
+  `<EMPTY>` (#164); the preset goes to an empty whitelisted store slot
+  when there is one, else to the lowest whitelisted slot (the whitelist is
+  the slots the owner marked safe to overwrite) and the line names the
+  preset it replaced. Refusals are one line: no store slots configured,
+  no free cab slot, effect blocks only, no FM9 preset. `execute` performs it
+  through the existing guarded primitives, in order: cabs
+  (`install_user_cab_slot`, name-verified), the preset into the edit
+  buffer (`FM9.load_preset_buffer`, the dump-plus-rename half split out
+  of `install_preset`, no store), the Cab block repointed there when a cab
+  moved (every `CABINET_TYPEn` on every channel whose bank is USER and
+  whose value is the old slot, read back per channel; each such channel
+  also switched to Legacy type, `CABINET_MODE` = 0, because a
+  pre-Dyna-Cab pack preset loads as Dyna-Cab on firmware 11 and its user
+  IR is never heard otherwise; 0 = Legacy and 1 = Dyna-Cab were pinned by
+  a before/after read of the block around one FM9-Edit save), then ONE
+  `store_preset` and a `select_preset` name read-back. It stops at the
+  first failure and says what landed.
+- Learned on the unit, recorded in kb/PROTOCOL.md: FM9-Edit's Cabs
+  manager lists only cabs FM9-Edit itself wrote; slots written by Cab-Lab
+  or ToneCommand show `<EMPTY>` there even though the unit's own name
+  read returns the name and the IR plays. Do not use that list as a check.
+- `POST /api/gift-of-tone/install {id}`: GIG LOCK 423, the J3 gates 409,
+  effect-blocks-only 409 before any download, fetch and verify 502, the
+  plan's refusals 409, else `{ok, line, store_slot, cabs: [{name, slot,
+  editor, moved_from}], repointed, preset, read_back}`. The Storage
+  drawer has an ARTISTS section: a card per entry the unit can take with
+  one INSTALL button (effect-blocks-only entries say so; no device says
+  installs need the unit); the click shows the line.
+
+### Fixed (test audits caught up with this evening's routes, 2026-09-19)
+- `tests/test_device_handle.py`: `read_user_cab_name` (fn 0x01 sub 0x4B,
+  #155) is listed under FM9_ONLY with its reason; the live verify of #155
+  on main failed on that one orphan.
+- `tests/test_capability_gates.py`: `/api/gift-of-tone/install`,
+  `/api/captures/intake` and `/api/axechange` are in the request table;
+  `api_captures_intake`'s base64 except is in the audit (84 blocks, 35
+  re-raising, 49 unreachable).
+
+### Added (paste an Axe-Change link, 2026-09-19: #160 J7)
+- `fm9/axechange.py`: one detail link (detail.php?preset=<id> on
+  axechange.fractalaudio.com, nothing else accepted), that page's details
+  block read into name, author, product, firmware, setup, description and
+  the rest, shown as one line; a page without the block, or without a
+  Name and a Fractal Product, is "could not read that page" and nothing
+  else. The product is checked against the connected unit and the
+  firmware by major against the unit's label with J3's wording; the
+  preset is fetched from download.php on the same host, validated as a
+  preset file, cached by id, and handed to the guarded install
+  (`/api/install`: whitelist, load, read-back). No crawling, no search,
+  no catalog of Axe-Change. `POST /api/axechange {url}`; the command bar
+  sends a pasted link there and shows the install row.
+
+### Added (bring your own captures, the intake half, 2026-09-19: #149; failure lines: #150)
+- `fm9/nam_intake.py`: one `.nam` file, several, or a folder (walked for
+  `.nam`, anything else skipped by name) go through I1 and come back as
+  one honest line each (what arrived, or the not-on-file version);
+  duplicates by sha256, within the drop or against the library the page
+  remembers, are reported once and never taken in twice; captures of one
+  amp (same gear make and model on file) form a set that maps to channels
+  A to D of one block when four or fewer and to scenes when more, in gain
+  order (clean, the crunch family, hi_gain) when every member carries a
+  tone_type and in file order otherwise; mixed amps stay separate, lone
+  ones are "added to your library, say the word and I'll build with it".
+  `POST /api/captures/intake {files: [{name, data}], known: [sha256]}`
+  answers the records, sets with their mapping, duplicates and the line;
+  the composer accepts dropped `.nam` files and shows the line. Nothing
+  reaches the unit: installing is I4's (#147).
+- `fm9/capture_failures.py`: the five failure paths in one line each that
+  says what was done instead: no suitable capture (the model), too heavy
+  (a lighter variant when offered, else the model; the verdict is I0's,
+  passed in), no NAM support on the unit (the model), gig gate (the
+  existing refusal word for word), read-back mismatch (stop, report,
+  never retry). `guarded_install` runs a plan in order and stops at the
+  first install the unit does not read back, so a build is never left
+  half-applied silently.
+
+### Added (ToneX on the capture primitive, read-only, 2026-09-19: #163)
+- `devices/tonex/`: the pedal on K1's `CaptureSlots`. `frames.py` is the
+  serial frame decoder moved out of `tools/tonex_decode.py` (which now
+  re-exports it): HDLC unstuffing, the X-25 FCS check, the tag walk.
+  `adapter.py` declares `capabilities()` with `plays_captures=True` and
+  `capture_capabilities()` as `('.tmodel',)`, 128 slots, an empty
+  whitelist; `list_captures()` names all 128 programs (bank N, footswitch
+  A/B/C = PC N*3+0/1/2) from the pedal's own 0x0204 preset dumps (name and
+  category); `install_capture` and `remove_capture` refuse in one line
+  naming #27 and invariant 0 before any frame exists. The rest of the
+  device contract is there honestly: reads answer from the frames, every
+  write refuses as read-only before any transport, and there is no method
+  that sends. Frames come through a source: recorded frames in tests
+  (`tests/fixtures/tonex_presets.json` with the 128 factory names and
+  categories plus two raw frames; the full local capture set when
+  present), the pedal's port behind `TONECOMMAND_TONEX_PORT` (read-only,
+  never in tests). `tonex` is a device kind the picker offers only when
+  that or `TONECOMMAND_TONEX_SIM=1` is set.
+- Still open on #163: acceptance 2, the pedal's own list read against the
+  adapter with the ToneX plugged in.
+
+### Fixed (gate audit on main, 2026-09-19)
+- `tests/test_capability_gates.py` had four failures on main since this
+  evening's #156/#157/#158 routes: the three routes are now in the request
+  table, the world fixture serves the local Gift of Tone catalog instead
+  of letting the network tripwire surface as a 500, and
+  `_connected_for_gallery`'s broad except is in the audit (83 blocks, 35
+  re-raising).
+
+### Added (artist names resolve to the catalog, 2026-09-19: #158)
+- `fm9/artist_pack.py`: "sound like Devin Townsend", "give me Devin's rig",
+  "install the Periphery pack", "Steve Vai tones" yield the name, which is
+  resolved against the Gift of Tone catalog deterministically: every word
+  of the phrase must be a whole word of an entry's artists (a full name, a
+  first name alone when one artist carries it, a surname, a band name); a
+  phrase that is an artist's full name beats entries that merely contain
+  its words; two or more candidates is one question naming them; none is
+  `absent` with the line "There is no official Gift of Tone pack for X;
+  building a tone in that style from what I know, which is my
+  interpretation, not their preset."
+- `POST /api/artist-pack {query}` answers resolved (the entry plus a
+  confirmation naming the pack and year), ambiguous (candidates and the
+  question) or absent (the line), over the entries this unit can take, and
+  fetches nothing. The command bar consults it before anything else for an
+  artist-shaped sentence: a resolved pack is shown as an offer with a
+  FETCH button and nothing is downloaded until the player clicks it (then
+  the verified fetch and the per-slot installs, each a click); ambiguous
+  asks in the chat; absent shows the line and sends the sentence on to
+  the planner.
+- Rule 23 in `config/tone_rules.md`: an artist name without their official
+  pack is the planner's interpretation; the summary and preset name say
+  "in the style of" and never "X's pack" or "X's preset".
+
+### Added (Gift of Tone gallery: device gate and verified fetch, 2026-09-19: #156, #157)
+- `fm9/gallery.py` on top of the J1 catalog. Device gate (#156):
+  `entries_for` keeps the entries whose device matrix lists the connected
+  device (the adapter kind `fm9` is the catalog's "FM9"; "All devices"
+  counts), so an Axe-Fx III-only pack is not shown on an FM9;
+  `firmware_gate` compares the unit's own firmware label with the entry's
+  minimum for that device and answers one line when too old, when the
+  unit's label cannot be read, or when the pack has no version for the
+  device; with no device the catalog still browses and one line says
+  installs need the unit. Fetch (#157): `fetch_entry` downloads from the
+  catalog's fractalaudio.com URL only (any other host is refused), hashes
+  the bytes and compares with the catalogued sha256 before anything is
+  opened, caches a match under `TONECOMMAND_CACHE_DIR` or
+  `~/.tonecommand/cache/gift-of-tone/<sha256>.zip` (re-hashed on every
+  read), and answers a fetch failure or a hash mismatch with one line and
+  nothing installed; `unpack` matches zip members to the catalog's
+  contents by exact path and names anything else as unexpected, never
+  handing it on.
+- Routes: `GET /api/gift-of-tone` (device, firmware, the filtered entries
+  with their minimum firmware, how many were hidden, the no-device note)
+  and `POST /api/gift-of-tone/fetch {id}` (the gates, then fetch, verify,
+  unpack, and the catalog-listed presets, cabs and .fasBundle members into
+  the install cache in the `/api/acquire` shape, plus `sha256`, `source`
+  cached or fetched, `verified`, `unexpected`; `.blk` effect blocks are
+  reported as not installable yet). `/api/acquire` now takes the verified
+  catalog path when the artist is catalogued and falls back to the page
+  scrape otherwise. Installs still go through `/api/install` and
+  `/api/install-cab` behind their whitelists; nothing here touches the unit.
+- Tests never touch the network: `tests/conftest.py` replaces the
+  gallery's downloader with one that fails loudly and points the cache at
+  tmp_path (a test that faked only `acquire._download` had pulled a real
+  zip once the catalog path existed).
+
+### Fixed (user-cab installs from bundles, 2026-09-19: #43)
+- Installing a Gift of Tone bundle whose map files its cabs under
+  `Bank="2"` (the Steve Lukather pack) refused to write, so the preset
+  landed with its cab missing. Three things were wrong, all found on
+  hardware. The write layout: FM9-Edit's own write of a cab, captured with
+  MIDI Monitor, puts the slot's low septet first with a 0x10 flag in the
+  high byte (`0A 14 00 10` for U1.0523) and masks every fifth body byte to
+  0x0F; `cabfile.retarget` sent the index bytes the other way round and
+  now reproduces the ten captured frames byte for byte
+  (`tests/test_cab_bank2_capture.py`, body-redacted fixture in
+  `tests/fixtures/`). The address: the FM9 has one flat user-cab list
+  (U1.0001 to U1.1024, 0-based on the wire) and a Bundle-Map's Bank is the
+  Cab block's bank id (2 = USER), Number the slot itself, the same number
+  the file head and the preset's CABINET_TYPE carry; the `(bank-1)*512`
+  arithmetic is gone and any bank other than 2 is refused by name. The
+  proof: the body read (fn 0x19) hangs firmware 12.x and stays off, but
+  fn 0x01 sub 0x4B, which the editor sends after its own write, returns
+  a slot's name at once (`FM9.read_user_cab_name`; ten slots read on the
+  unit, `<EMPTY>` for empty ones), so an install is verified by the unit.
+- `FM9.install_user_cab_slot(raw, slot, expect_name)` is the one path:
+  whitelist by slot (`TONECOMMAND_CAB_SLOTS`, 0-1023; the refusal names
+  what the slot holds now), the captured frames sent one at a time after
+  the unit's fn 0x64 ack, stop on a missing ack, name read before and
+  after; `verified` is True when a cab is there and, if a name was
+  expected (a bundle map's), it matches. `install_user_cab_at(bank,
+  number)` is the Bundle-Map adapter onto it. No install consults the fn
+  0x19 guard any more; the guard stays on `read_user_cab_addr`.
+  `POST /api/install-cab` takes `slot` or the map's `bank`/`number` plus
+  the expected `name`, answers `ok` (a cab is there), `verified` (the
+  name matches), `slot`, `editor` (U1.nnnn), `name_before`, `name_after`;
+  403 outside the whitelist, 422 for a bank the FM9 cannot write. The
+  simulator acks cab frames, decodes the captured head and answers the
+  name read with a body-derived name.
+- Verified on the FM9 (firmware 12.x, 2026-09-19): ToneCommand wrote the
+  Lukather pack's two cabs to U1.0523 and U1.0524, the unit's name read
+  returned both names, and in an A/B in FM9-Edit's Cab block the
+  ToneCommand-written IR sounded the same as the editor's own import of
+  the same file. Known: FM9-Edit shows a cached cab list; use its refresh
+  button to see slots written by anything else.
+- Still open, filed separately: a pack's preset points at fixed slots
+  (the Lukather preset wants U1.0012 and U1.0013, which hold the player's
+  own cabs); moving a pack's cabs to free slots and repointing the preset
+  belongs with the pack gallery (#164, before #155).
+
+### Added (NAM captures and Fractal sources, 2026-09-19: #144, #145, #161, #154)
+- `fm9/nam.py` reads a `.nam` capture file (stdlib json only) into a
+  CaptureRecord: architecture and config summary, the metadata the file
+  carries, `needs_cab` from gear_type (amp, pedal, pedal_amp, preamp and a
+  missing gear_type need a cab; amp_cab, amp_pedal_cab, studio are full rig),
+  `scene_role` from tone_type (clean; overdrive, crunch, fuzz to rhythm;
+  hi_gain to lead). Anything absent is "not on file", never inferred;
+  malformed input is refused with one line.
+- Rule 22 in `config/tone_rules.md`: capture or model, the wording decides,
+  never a setting. `fm9/capture_intent.py` is the deterministic half (whole
+  phrase, word boundary, last phrase wins) and every plan now carries
+  `amp_source` with an honest line; until the FM9 has a NAM block every build
+  is the model and the line says so when a capture was asked for.
+- `catalog/gift_of_tone.json`: all 34 Gift of Tone entries with artists,
+  year, number, kind, Fractal's description, the device matrix as the page
+  states it, the zip URL with sha256 and size, and the contents (presets,
+  cabs, .blk effect blocks, every .fasBundle's bundle map with cab bank and
+  number). Built by `tools/gift_of_tone_catalog.py`; published by the site at
+  `/gift-of-tone.json`; read site-first by `fm9/gift_of_tone.py`. Nothing
+  mirrored.
+- The Fractal sources terms and fetch policy (kb/SITE.md): Axe-Change is never
+  fetched by the tool (its terms grant no download licence); Gift of Tone is
+  pinned URLs fetched at click time.
+
+
+### Changed (verification procedure, review of #134: 2026-09-19)
+- A SAFETY CHECK MUST NOT BE THE THING IT CHECKS FOR.
+  `tools/verify_headrush.py` probed AC4 by calling `deleteRig` and by writing
+  `ModuleType` ordinal 20, the ordinal that killed the engine, to a hardcoded
+  slot that is occupied on a real rig. Both were safe only if the interlock
+  worked, which is the thing under test. The probe is split: the dangerous
+  names and ordinal 20 are asserted as data with nothing called, and the
+  transport behaviour is checked with a method name no device implements and
+  with ordinal 254, which finding 1 measured as harmless, in a slot measured
+  empty on the loaded rig.
+- AC7 IS NOW TRUE. The report claimed print-time redaction while the host was
+  printed unredacted and edited out of the committed transcript afterwards.
+  `Report.record` runs every line through `redact()`, seeded before the first
+  line of output, so a host or rig name arriving inside an exception message
+  cannot reach the transcript either.
+- THE RESTORE RUNS EVEN WHEN A CHECK EXPLODES. `verify()` was called bare, so
+  any exception it did not convert to a FAILED row skipped the reload and left
+  the unit holding the run's writes, possibly chain edits. It is wrapped, the
+  reload is in a `finally`, and a restore that itself fails is reported as a
+  failed check naming what to do rather than passing silently.
+- REFUSAL CHECKS REQUIRE THE RIGHT EXCEPTION. Two checks treated any
+  `Exception` as a pass, so a transport error or a `TypeError` greened AC4 and
+  AC5. `Report.expect_raise` fails on an unexpected type and says which
+  arrived.
+- RIG READ-BACK POLLS INSTEAD OF SLEEPING. Measured over 16 loads, the swap
+  lands 159..679 ms after the call with no predictor: not the rig, and not
+  whether it was just loaded. A fixed settle either flakes at the tail or pays
+  the worst case every time, so `wait_for_rig` polls and returns as soon as the
+  engine has swapped.
+- The topology check requires a real transition rather than always writing
+  routing 1, the scene restore snapshots the scene engaged at entry rather than
+  assuming the first scene-mode switch, `dirty` is reported rather than
+  identity-checked against `False`, and detail strings use `.get` so a missing
+  key cannot raise inside a check.
+
+### Added
+- `tests/test_verify_headrush.py`: the procedure's own guards, which had none.
+  Covers print-time redaction, the typed refusal checks, the opener counter,
+  a failing check not ending the run, the `##HRB` interlock refusing a real
+  rig, and the restore running when `verify` raises. Two fail if the
+  corresponding fix above is reverted.
+
+### Found on hardware (review of #136)
+- A RIG IS NOT LOADED WHEN `loadedName` SAYS IT IS. The name flips 185..332 ms
+  after `loadRig` while the chain is still the PREVIOUS rig's, and the chain
+  keeps being rebuilt for up to a second after that. A write issued in that
+  window races the tail of the load and loses: the unit installs the rig's own
+  stored value over it and the read-back reports a mismatch that is not the
+  writer's fault. This is what the "unexplained" topology transient was.
+  `Routing` itself is fast, read back in 17..38 ms over 14 writes, so a slow
+  write was never the explanation.
+- `wait_for_rig` waits for the name, for the chain to differ from the shape
+  captured BEFORE the load, and for that shape to hold across three reads.
+  Quiescence alone was the first fix and it was wrong: the previous rig's
+  chain is quiet too, and was measured quiet for about a second, so waiting
+  for stillness could succeed on the old chain and return just as early. A
+  chain that legitimately never differs, from reloading a rig or loading one
+  with the same chain, waits out a 2.5 s ceiling instead of failing. Three
+  consecutive full runs pass, where the previous build failed two of five.
+- The same race applies to anything that loads a rig and then writes,
+  `select_preset` included. Reported on #134; the adapter is @monzta1's.
+
+### Changed (review of #136)
+- A REFUSAL MESSAGE REPORTED THE COUNT FROM BEFORE THE CALL. `expect_raise`
+  took `detail_ok` as a formatted string, which is evaluated before the call
+  it describes, so "refused before transport" printed the same opener count
+  whether or not anything went out. It takes a callable now. This is the same
+  uninformative-message class the topology check was just fixed for, and it
+  was reintroduced by an argument's evaluation order.
+- AN UNREADABLE UNIT COUNTED AS A CLEAN ONE. The restore row tested
+  `not dirty_after`, and a failed read returns `None`. Only an explicit false
+  reading counts now, and `discard_edits` raises when the rig does not come
+  back rather than returning quietly.
+- `wait_for_rig` sleeps on the error path. It used to `continue` with no
+  delay, turning a transport blip into a tight spin against a unit that is
+  already struggling.
+- `Ctrl-C` is no longer swallowed. `except BaseException` caught
+  `KeyboardInterrupt` and returned 1, reporting an interrupted run as an
+  ordinary failing one; it restores and re-raises.
+- The redactor is seeded with rig IDS as well as names, which AC7 also
+  promises are absent.
+- The "only transport" check claimed more than an assertion can show from
+  inside the run. It asserts the adapter holds the wrapped client and says so;
+  the single-call-site property is documented, not dressed up as a
+  measurement.
+
+### Verified on hardware
+- #135's `select_preset` fix passes against the Core at 5.1.0.2a63755. The
+  full pass is 36 checks, 0 failed, three runs in a row.
+
+## 1.3.1 (2026-09-19)
+
+### Added (device picker, 2026-09-19: #139, the follow-up #94 left)
+- With more than one device reachable, the header shows a DEVICE pill (amber
+  CHOOSE DEVICE until a choice is made) with a popover listing every reachable
+  device; choosing one goes through `/api/device/select` and a refusal (GIG
+  LOCK, a reviewed plan pending, a kind not here) is shown in the server's own
+  words. `/api/state` carries a `device` block on every answer. The link pill
+  follows the active device by a fixed short-name map, so the FM9 still reads
+  exactly `FM9 · LINKED`, and with one device nothing is rendered at all. A
+  build refused with `ambiguous_device` opens the picker and says "choose a
+  device first". A stale poll can never revert a fresh selection (generation
+  guard).
+
+### Added (the IRCommand seam, 2026-09-19: #137, #138)
+- #137: a library candidate that is already on the FM9 (its file linked to a
+  user cab slot) is `on_rig` and comes first in the listening set, in
+  IRCommand's own order inside each group, and the cab panel gives it
+  AUDITION ON RIG (the real amp path) with PREVIEW kept beside it; the list
+  renders under ON YOUR RIG and IN YOUR LIBRARY (load it with Cab-Lab first).
+  With a measured Current, each measured candidate carries per-feature deltas
+  (low, mid, presence, fizz, brightness, via IRCommand's `/ir/measured`
+  features) and short words for the moves big enough to hear ("tighter low,
+  more presence"). A gear-anchored Current still gets no numbers.
+- #138: the scene's role (`tone_review.infer_role` on the current scene name,
+  never on a whole-rig build) and the guitar's tuning (`fm9/tuning.py`, a
+  deterministic parser over the player's words in IRCommand's vocabulary)
+  travel to `/ir/recommend` as `role=` and `tuning=`, only when known;
+  `cab_selection.hints` reports what IRCommand applied, and the cab note reads
+  "Ranked for a lead scene in drop C", or says the library build ignores the
+  hints when it did not echo them.
+
+### Fixed
+- Two page classes had no CSS rule (`cabgroup` from #137 and `cbuildthis` from
+  the advisory lane); `tests/test_ui_warning.py` caught them in CI. Both are
+  styled now.
+- Cab rows: the reasons and measured moves under a candidate's name were
+  ellipsized with the name and the separator showed as a literal `&middot;`;
+  they now wrap on their own line with a real middle dot.
+
+### Fixed (HeadRush adapter, 2026-09-18: #135, from the #126 hardware pass)
+- `HeadrushAdapter.select_preset()` sent the rig NAME to `loadRig`; the Core
+  answers 504 and loads nothing (found by @bschmalz81401's pass, PR #134). It
+  now resolves a name to the rig id through the parallel `AllRigNames` /
+  `AllRigIds` lists (an id is accepted directly), calls `loadRig(id, "")`,
+  and waits the settle before reading `PresetName` back, since `loadRig`
+  returns before the engine swaps. The simulator gains `loadRig` on
+  `/Evil/API/Rigs`, loading by id and answering 504 for a name, so the path
+  is executed under test: it was the one adapter method nothing had ever run.
+- `SceneActive{n}` is now a measured LATCH (engaging a second scene leaves its
+  flag True and clears the first's); the adapter's comments say so, and
+  `LastScene` stays the success signal because it names the scene.
+
+### Added (HeadRush adapter hardware verification, 2026-09-18: #126, #33)
+- `tools/verify_headrush.py`: the dedicated hardware verification procedure for
+  #126. Runs the #125 adapter against a real Core, one check per acceptance
+  criterion, each tagged with the criterion it serves. Refuses to start unless
+  the loaded rig is a `##HRB` test preset, restores what it touches, and ends by
+  reloading the rig by id so the edit buffer is discarded without storing.
+  Exit status is 0 when every check passes and 1 when any fails, so it can gate.
+- REFUSED BEFORE TRANSPORT IS CHECKED AS SUCH (AC4). Catching an exception
+  proves the adapter raised; it does not prove nothing reached the unit, which
+  is what the criterion asks. The client's opener is wrapped in a counter and
+  the check asserts the count is unchanged across the refused call, for both a
+  non-allowlisted `object-method` and `ModuleType` ordinal 20.
+- `docs/HEADRUSH-VERIFICATION-126.md`: the scrubbed report (AC7). Redaction
+  happens in the script at the point of printing, so the transcript is committed
+  verbatim rather than edited into shape; no rig name, rig id, setlist or preset
+  content appears in either file.
+- THE FIVE-STEP PASS FROM #33 is carried by the same procedure, tagged `#33`
+  rather than `AC` so the ticket's criteria stay separable. All five pass, and
+  both questions left open in that comment now have answers.
+- `SceneActive{n}` IS A LATCH, NOT A PULSE. Measured across a transition,
+  because a flag read back immediately after its own write is equally
+  consistent with both: engaging a second scene leaves the second's flag True
+  and clears the first's. `LastScene` remains the better success signal, so
+  `set_scene` requiring the flag is now an option rather than a defect.
+- ORDINAL 4 IS REPORTED NOT PLACED, AND NOT FALSELY OK. The device accepts the
+  write and silently reverts to 0; the adapter's 0.5 s settle catches it and
+  returns `ok=False`. An immediate read-back would have seen `4` and lied.
+
+### Known issues
+- (Fixed in this release by #135, see "Fixed (HeadRush adapter)" above; kept as
+  the #126 pass reported it.) `HeadrushAdapter.select_preset()` DOES NOT WORK AGAINST HARDWARE. It passes
+  the rig name as `loadRig`'s first argument; the unit answers `504 Gateway
+  Timeout` and loads nothing, where the rig id returns `True` and loads. The
+  method has no test, and `devices/headrush/sim.py` does not implement
+  `loadRig`, so it reached main and 1.3.0 having never been executed against
+  anything. It also reads `PresetName` back with no settle, though `loadRig`
+  returns before the engine swaps. Evidence in
+  `docs/HEADRUSH-VERIFICATION-126.md`; the fix is #125's, reported separately.
+
+### Added (advisory lane, 2026-09-18: #68, #69, #70, #6)
+- ADVISORY MODE, THE DETERMINISTIC HALF. `fm9/advisory.py` reads
+  edit-buffer captures and answers three questions from numbers, never
+  with an action (it imports no executor; its routes have no `actions`
+  key):
+  - compare (#68): every difference between two captures, exhaustively
+    (blocks on one side only, engagement, active channel, amp model, cab,
+    typed families, every parameter on each capture's active channel, raw
+    for uncalibrated ones), narrated in plain lines ("B has more amp gain
+    (7.2 vs 5.5)", "B runs the 4x12 1960B V30 cab, a brighter cab").
+  - close the gap (#69): the moves that take A toward B as advice
+    (block, parameter, from, to, why) plus one sentence the planner can
+    act on; BUILD THIS in the chat sends that sentence to /api/plan like
+    any typed request, through validation and confirm-before-send.
+  - diagnose (#70): muddy, boomy, thin, harsh, fizzy, dark, buried. A
+    curated table of checks against the capture (amp bass/mid/treble/
+    presence/gain/depth, low and high cut, drive engaged, delay and reverb
+    mix, EQ engaged, cab name voice), each answering likely (with the
+    value read and the tone_rules.md rule it rests on), cleared, or not
+    readable; at most three directions to try; an unknown symptom is
+    refused with the list.
+- Routes `POST /api/advise/compare`, `/gap`, `/diagnose`. Sources are
+  `snapshot:a|b|undo`, `scene:N` or a scene name (the tool stands in the
+  scene to capture it and puts the original scene back; nothing else is
+  written) and `design:NAME` (a saved design applied to the current
+  capture, read-only). Comparing two stored presets means comparing their
+  snapshots: selecting another preset would discard the edit buffer,
+  which is the loss undo exists to prevent.
+- The chat routes three question shapes deterministically before the
+  model sees them ("difference between X and Y", "get X closer to Y",
+  "why does my <scene> sound <symptom>"), prepends the measured findings
+  under a fixed heading, and shows them as a card under the reply, so the
+  prose rests on numbers. Ordinary sentences with those words go to the
+  model unchanged; objects must be a scene of the loaded preset, a
+  snapshot slot or a saved design, or the question is not routed.
+- CAB PAIRING IN THE PLANNER REFERENCE (#6, closing). Every amp line
+  carries its guide pairing ("pairs with Fender 4x10 Jensens; DynaCab
+  4x10 Bassguy RI -> factory bank 1 ordinal 194 4x10 Bassguy 57 B") where
+  the sidecar has one, with the factory target only when the DynaCab name
+  resolves in the catalog (24 of 47 do; none are guessed). The reference
+  now says that set_cab is a plannable, read-back-verified write. Growth
+  measured: 741 to 743 lines.
+- The broad-except audit now covers 82 blocks (34 re-raise, 48 unreachable).
+
+## 1.3.0 (2026-09-18)
+
+### Added (HeadRush lane, 2026-09-18: #123, #124, #125, #94)
+- ONE DEVICE-OWNED POSITION (#123). `ChainEditing.place_block(position,
+  effect_id)`: the FM9 passes a `GridPos(row_1based, col_1based)` (or a
+  plain pair) and sends exactly the select-cell and set-cell frames it always
+  sent, asserted against the protocol builders; a rig device passes its slot
+  number and invents no row. Every caller converted; `conformance()` rejects
+  the old row/col shape.
+- A SELECTED DEVICE CONTEXT (#124). `server.DeviceContext(kind, registry,
+  adapter)` pairs exactly one adapter with its own catalog; `get_fm9()` hands
+  out the selected adapter, gated as before, and the module-level `reg`
+  resolves on every access to the selected context's registry, so the
+  seventy-odd validation, planning and snapshot lookups read the right
+  catalog without a parameter threaded through each. The default is the FM9
+  with its lazy connect, unchanged. Tests inject a device through
+  `server.use_device(...)`, never by patching the FM9 class.
+- WHICH DEVICE (#94). `available_devices()` lists what this process can
+  reach (the FM9 always; a HeadRush when `TONECOMMAND_HEADRUSH_HOST` or
+  `TONECOMMAND_HEADRUSH_SIM=1` is set); `GET /api/device` reports it;
+  `POST /api/device/select {kind}` switches the context (423 under GIG
+  LOCK, 409 with a reviewed plan pending, 404 for a kind not here). With
+  more than one device and no choice, `/api/plan` and `/api/plan/stream`
+  answer 409 naming the choices instead of acting on a guess; with one
+  device nothing changes.
+- THE HEADRUSH ADAPTER (#125). `devices/headrush/adapter.py` implements
+  the contract over the committed client, registry and topology table:
+  ten routings by index, fourteen slots by number, tri-state scenes by slot
+  name, bypass through the block's own `On`. Capabilities are the measured
+  ones and each False states why (no store, no modifiers, no installs, no
+  rename measured; chain state unreadable until a rig is loaded).
+  `conformance()` is empty. Every property write goes through one path that
+  reads the value back after a 0.5 s settle (finding 1: ordinal 4 is
+  acknowledged and gone by 0.39 s), and a placement additionally requires
+  the module's object to answer (ordinal 254 sticks with no object).
+  `object-method` is deny-by-default: only `/Evil/API/Rigs loadRig` is
+  reachable; ModuleType 20 (measured engine death) and 254 are refused
+  before transport. `evidence()` names the unit (HeadRush Core,
+  5.1.0.2a63755, 2026-09-15) and the unverified models (Prime, Flex
+  Prime). Continuous parameters are written on the 0..1 wire only:
+  display conversion is refused with the registry's reason, because the
+  curve is an opaque taper id the device never explains (finding 3).
+- The broad-except audit now covers 79 blocks (34 re-raise, 45 unreachable).
+
+### Added (FM9 lane tranche, 2026-09-18: #43, #82, #83, #84, #96, #97, #98)
+- AUDITION BEFORE COMMIT (#83). `POST /api/cab/audition {bank, ordinal}`
+  points the CABINET block at a cab that is already on the unit, in the edit
+  buffer, through the same two discrete writes a plan's `set_cab` makes
+  (`server._select_cab`, now shared by both); `POST /api/cab/audition/end`
+  puts the pre-audition cab back; `GET /api/cab/audition` reports the
+  session. Start is transactional: a write or read-back that does not land
+  restores the original, clears the session and answers 502. A restore that
+  does not land keeps the session OPEN with `last_error` so it can be
+  retried, rather than leaving the unit quietly pointed at the audition cab.
+  Nothing here stores and nothing touches the user-cab wire; the simulator
+  tests assert both from the sent frames. Proven live on the FM9: preset 18
+  read back `1x12 AC-20 DLX MIX`, the audition read back `4x12 1960B V30
+  (RW)`, the end read back the original.
+- NEVER ONE CAB (#82). `server.factory_cab_shortlist()` and
+  `GET /api/cab/shortlist?q=` search the whole factory catalog and return
+  meaningfully different takes: distinct cabinets first (mic and take
+  stripped, split at the family word so `2x12o V30 107 Room_L` and `Room_R`
+  are one cabinet), then further mics of those. A plan whose `set_cab` got
+  nothing from the IR library to be compared against now carries that
+  shortlist as its listening set, the plan's own pick first and marked, so
+  no cab is handed out alone; fewer than two matches says so in `why`.
+- The review's cab panel gives every on-rig row an AUDITION ON RIG button
+  (HEARING NOW on the one playing) and a RESTORE ORIGINAL control that names
+  the cab you had. USE THIS is still the only way a cab enters the build.
+- SCRATCH SLOT CLEANUP (#84). An audition never writes a slot, so there are
+  no leftovers by construction; ending it, starting a new plan, or the
+  device handle being dropped restores the original first. `config/README.md`
+  documents the highest `TONECOMMAND_CAB_SLOTS` entry as the scratch slot for
+  Cab-Lab installs and the lower one(s) as the commit target.
+- REQUEST TENSION, SECOND PASS (#98). `fm9/request_tension.py` gains a
+  synonym layer (punchy/percussive/chunky for tight, smooth/mellow/woolly/
+  muffled for warm, washy/cavernous for wet, bedroom/whisper for quiet,
+  retro/classic for vintage, brutal/chuggy for modern high-gain, and a new
+  bright/sparkly/glassy versus dim/dull/no-top-end pair leaning bright per
+  rule 9). Matching is word-boundary, longest phrase first, one finding per
+  pair, and every term belongs to exactly one pair (checked at import and by
+  test; design review caught `muffled` and `woolly` listed on two pairs).
+  Plan results carry `request_tensions` and the plan stage shows a REQUEST
+  TENSION card above the summary, built from that data rather than from
+  whether the model repeated it.
+- RULES 18, 19 AND 20 (#96, #97) in `fm9/tone_review.py`, all warnings for
+  the reason rule 17 is one: no professional reference data measures them.
+  Rule 18: a voiced clean with no modulation engaged when the request asks
+  for a big/80s/lush/shimmer clean (`review()` now takes the request text).
+  Rule 19: a rhythm or lead with amp MID at or below 2 on the 0-10 scale
+  reads as scooped/thin (`Scene.amp_mid` from `DISTORT_MID`). Rule 20: a
+  utility block (VOLUME, MIXER, LOOPER, sends, IR capture, ...) the plan
+  engages and then sets nothing on, binds no pedal to and picks no channel
+  for is clutter. `FAMILY_CLASS` gains the `utility` class.
+
+### Security (#43)
+- THE fn 0x19 USER-CAB READ IS OFF BY DEFAULT. Measured 2026-09-05 on
+  firmware 12.x: one read disconnected the FM9's MIDI and the unit needed a
+  power cycle. That read was the safety step of every user-cab install
+  (probe the address before writing), so every install inherited the hang.
+  `fm9.device.cab_read_guard()` now refuses as the FIRST statement of both
+  `read_user_cab_addr` and `install_user_cab_at`, before parse, whitelist or
+  any candidate address is tried, so no frame can be built without
+  `TONECOMMAND_ALLOW_CAB_READ=1`. The message names the hang, the recovery,
+  the supported route (48 kHz WAV through the free Cab-Lab 4 into a user
+  slot, then `set_cab`) and the issue; `/api/install-cab` answers it as 409.
+  Bank 2+ addressing itself stays open on #43: it cannot be probed without
+  the read that hangs the unit.
+- The broad-except audit now covers 78 blocks (34 re-raise, 44 unreachable):
+  the six new ones wrap `get_param_wire`/`set_param_ordinal` on
+  `DeviceAdapter`, behind no gate, and `request_tension`, which has no
+  device handle.
+
+### Verified (HeadRush scene model, 2026-09-18)
+- THE SIMULATOR'S SCENE MAPPING IS CORRECT. `devices/headrush/sim.py` models
+  scene slots as `{0: no_change, 1: on, 2: off}`; that constant is on `main`,
+  phases 4 and 5 get written against it, and it had never met a unit. An
+  inverted mapping would have inverted every scene an adapter wrote, with the
+  simulator agreeing all the way down because both share the constant.
+- `Scene{n}_{m}_Mode` publishes no option names, so this is not readable from
+  the schema. 1 and 2 were measured by engaging four scenes and comparing every
+  Mode 1 or 2 slot against that block's own `On`: 38 predictions, none wrong,
+  counted by script after an earlier draft reported the total wrong.
+- 0 was measured in BOTH DIRECTIONS, because one is not enough. A block held ON
+  through a Mode 0 scene shows 0 is not off; on its own it is equally consistent
+  with 0 meaning ON and the scene writing a value the slot already held. So the
+  same block was also turned OFF by hand and held OFF through the same scene,
+  which moved nine other slots each time. Neither alone identifies no_change;
+  together they do. The one-directional version was caught by review.
+- SCENE ACTIVATION IS ON THE API: writing `SceneActive{n} = true` engages scene
+  n and applies its table, provided `ModeNew{n} = 2`. An earlier version of this
+  entry said activation was not available at all, which came from writing
+  `SceneActive` on a blank preset where no switch was in scene mode. The
+  dependency on `ModeNew` was already measured and documented in
+  `bschmalz81401/HeadrushRigBuilder` on 2026-09-07, and was not consulted.
+- The index is CONSISTENT: `ModeNew{n}`, `FootSwitchText{n}`, `SceneActive{n}`
+  and `Scene{n}_{m}_Mode` share one n, and only `LastScene` is zero based at
+  n - 1. An earlier version claimed four different numbers for one scene, with
+  the footswitch index below the SceneActive index. That was wrong, and it
+  rested on a property read taken WHILE a rig was loading: the labels were
+  shifted by one against the settled values and `loadedName` came back empty in
+  the same response. A read during a load can mix rigs, and a scene table is
+  exactly the shape where that is invisible.
+- The simulator models the slot data and not whether a scene is CONFIGURED.
+  Slots exist on every rig including blank ones, so their presence says nothing;
+  `SceneNumberOfStates{n}` and `ModeNew{n}` carry that. Recorded as a gap.
+- `loadRig(<rig id>, "")` on `/Evil/API/Rigs` loads a rig and returns `True`:
+  the first `object-method` call this project has made on hardware. The method
+  surface returns meaningful values rather than only 200 or 504, so an
+  allowlisted method can be verified by its return, which matters given how
+  poorly read-back performed on the ordinal tests.
+
+### Fixed (post-merge corrections, 2026-09-16)
+- A follow-up review of the final state of #127, #128, #129 and #130, after all
+  four merged, found things the first pass could not: the fix commits were
+  themselves unreviewed, and several published numbers had moved.
+- `describe_unreachable()` was BLANKET-CLAIMING that a 404 rules out HeadRush
+  Remote. The measured table is path dependent: with Remote off,
+  `object-properties` and `object-meta` answer 403 but `subtree` answers 404.
+  So the claim was wrong for exactly the endpoint `client.subtree()` uses. It
+  now classifies on the request URL as well as the status, and says how to
+  disambiguate. The test that covered this asserted the overclaim, which is
+  what kept it alive; it is replaced by one test per path shape.
+- Five published strings still said the taper grid was 726 points after it
+  became 990 (`CHANGELOG`, `THIRD_PARTY_NOTICES`, `config/README.md`,
+  `devices/headrush/tapers.py`, and the docstring of the test that asserts 990).
+  The notices one was a false statement about the committed file.
+- The registry's read-only count was wrong in a comment: 893 per object comes
+  from 448 unique metas among those the registry INCLUDES, not from the 491
+  that counts all 161 metas and expands to 936. Different scopes rather than
+  unique versus expanded of one set.
+- `grid` versus format precision is 1840 of the 1880 that publish both, with 40
+  diverging, not 1841 of 1881. `UsedSpace` publishes a format and no grid.
+- `wire_encoding.measured_on` counted `Amp.TremDepth` among the readings that
+  establish the 0..1 wire. It does not: 0 reads as 0 under either scale, so it
+  discriminates nothing. Recorded as a reading that was taken and does not bear
+  on the claim.
+- Two registry docstrings restated findings that had already been withdrawn:
+  one kept the "high pass off" interpretation the generator had dropped, and
+  one said nothing in the schema tells two tapers apart, which stopped being
+  true when `normalizeAlgo` was carried through as `taper_id`.
+- `devices/headrush/sim.py` now shapes an error the way the REAL unit shapes
+  one, MEASURED on a Core rather than reasoned about. Two earlier attempts got
+  it wrong in opposite directions and nothing failed, because nothing asserted
+  it: the first put the whole `SimError` text in the reason slot, so a missing
+  path rendered "HTTP Error 404: 404 no object at ..."; the second used the
+  bare message, which stopped the doubling and still did not match.
+- What the unit sends: `reason` is the standard phrase (`Not Found`), the
+  description is in a JSON body (`{"desc": ..., "reason": ..., "status": ...}`)
+  with `Content-Type: application/json`, and the header object is
+  `http.client.HTTPMessage`, not the `email.message.Message` an earlier fix
+  used because it merely was not None. The body also still carried the doubled
+  prefix the previous entry claimed to have removed.
+- Tests now assert that shape, including that neither the reason nor the body
+  starts with the status. A test that read the description out of
+  `str(error)` was passing only because the sim was wrong, and now reads the
+  body.
+- `describe_unreachable()`'s 404 branch classifies on the ENDPOINT SEGMENT
+  rather than a `"/subtree" in url` substring, and only makes the "this is not
+  Remote" claim for `object-properties` and `object-meta`, the two endpoints it
+  was measured on. `object-method` and an unreadable url now get neither claim
+  and say the behaviour there was not measured.
+
+### Added (HeadRush block and parameter registry, 2026-09-15)
+- `config/headrush_registry.json` plus `tools/build_headrush_registry.py` and
+  `devices/headrush/registry.py` (#122): the committed schema turned into the
+  lookup a planner uses. A block by name or path, its parameters classified
+  into the kinds a caller must treat differently, and the `ModuleType` ordinal
+  that selects it into a chain slot. Generated, deterministic, no hardware.
+- CONTINUOUS VALUES ARE NORMALISED 0..1 ON THE WIRE while the published
+  `minimum`, `maximum` and `format` describe the scale the unit SHOWS.
+  Measured on a Core by writing a value and reading the unit's screen:
+  `Amp.Bass` at wire 0.75 reads 75 %, `Amp.PostGain` at 0.5 reads 0.0 dB on a
+  -12..12 range. The device accepts a write of either 0.75 or 75 without
+  clamping, so nothing on the API discriminates and only the screen settles it.
+- No normalised-to-display conversion is offered, because the device NAMES each
+  curve without describing it. `x-options.normalizeAlgo` is an opaque integer,
+  carried as `taper_id`; the formula behind it is unpublished. Measured off the
+  unit's screen: `Amp.Bass` and `Amp.PostGain` carry no id and are linear,
+  while `Amp.TremSpeed` carries id 5 and is quadratic, reading 1.48 Hz at wire
+  0.25 and 5.19 Hz at wire 0.5 on a published 0.25..20 range where linear would
+  give 5.19 and 10.125. Solving for the exponent at each point gives 2.0023 and
+  1.9993, so that is two independent readings rather than one fitted point.
+  `Parameter.to_display()` exists only to refuse.
+- Absent is NOT treated as meaning identity, though it fits all four readings:
+  four parameters on one block is not a decoding, and ids 6, 8 and 10 have
+  never been read. Unit does not predict taper either, so no per-unit shortcut
+  is available: `C2_Bass_Chorus.Depth` is a percentage carrying id 6. Left open
+  on #126, which needs no human at the hardware because the unit's own web
+  editor renders these values.
+- Every field the device publishes travels verbatim in each parameter's
+  `published` map, including ones nothing here interprets, with `read_only` and
+  the device's own `grid` step alongside. A test proves that set complete
+  against the schema rather than against a list that could fall out of step.
+  This came out of independent review: the first draft kept only the fields it
+  had a use for, so `normalizeAlgo` never reached the registry and the registry
+  then told callers the taper was unpublished while the schema it was generated
+  from was publishing one. 893 read-only properties are now flagged, including
+  `/Evil/Gui.DeviceName`, which a planner could otherwise have offered to
+  rewrite.
+- `RegistryCorrupt` is separate from `SchemaDrift`: a block naming a parameter
+  set the file does not hold is the file disagreeing with itself, which wants a
+  restore, not the regenerate-and-read-the-diff that drift wants.
+- Three roster entries have a `ModuleType` ordinal and no object: `ReValver
+  Amp 2`, `Neural Amp Modeler 2` and `C-Verb 2`. That is the unit's one
+  Capture and one C-Verb per rig rule showing up in its own data, so they are
+  recorded with their ordinals rather than dropped to make the join come out
+  even. Whether writing one of those ordinals is refused, ignored or accepted
+  is a hardware question and is left open on #126.
+- Block CATEGORY is absent rather than inferred: the device has the vocabulary
+  and answers per block by method, and that answer is not in the schema. No
+  FM9 effect or parameter equivalence is recorded either, for the reason
+  `tools/build_headrush_amp_models.py` sets out at length.
+- A property whose name ends in `2` is NOT read as the B half of a doubled
+  block. On `Amp` that is what `Bass2` is, and generalising it would be wrong:
+  `Chain.CanDouble12` is slot twelve and `Vocal_Harmony` carries `On2`, `On3`
+  and `On4` for harmony voices. No rule can tell those apart, so none is
+  applied.
+- `load()` refuses to serve answers derived from a schema the repo no longer
+  holds, and names which of the two causes it is: a firmware bump wants both
+  files regenerated and the diff read, while an unchanged firmware with a
+  changed hash means the schema was hand edited, which #117 says not to do.
+- Objects share parameter sets the way they share metas upstream, 302 objects
+  to 153 distinct sets, stored once and referenced by hash. Without it the
+  derived file was 1.7 MB against the 1.0 MB schema it comes from. The dedup
+  is lossless by check: a hash already holding a different set is refused.
+
+### Fixed (secret scanner, 2026-09-14)
+- `test_secret_key_never_hardcoded` matches the SHAPE of a TONE3000 key rather
+  than its prefix. Matching `t3k_cs_` flagged four places that hold no secret:
+  its own search literal, the generator's docstring, and the two prefix checks
+  that exist to reject the wrong key type. The guard was therefore red from the
+  day it landed, and a secret scanner that is always red is one nobody reads on
+  the day it finds something real (#112). A regex for the prefix plus a body of
+  at least 20 characters clears all four and still catches a planted key, which
+  is proven both ways by two new tests rather than assumed.
+
+### Added (HeadRush simulator and topology model, 2026-09-15)
+- `devices/headrush/topology.py`: the ten signal-path templates as a model. A
+  HeadRush rig is one of three genuinely different shapes, straight,
+  split/rejoin, or two independent paths, and #121 says not to flatten them
+  into an FM9 grid. `role()` says which parallel branch a slot is on;
+  `path_of()` says which independent PATH, which is a different question and
+  the one a dual answers, because every dual reports COMMON on all fourteen.
+- `config/headrush_topologies.json` plus `tools/build_headrush_topologies.py`,
+  marked `api_readable: false` and `provenance: "vendor editor bundle"`. The
+  unit publishes the ten NAMES on `Chain.Routing` and nothing about their
+  shapes: writing each in turn leaves every per-slot property byte-identical
+  (#109). Read out of the vendor's own editor, which is the best available
+  source and is still not the API, and both fields travel onto every
+  `Topology` so nothing downstream can present them as a device read.
+- Dual-path partitions are measured off the editor's slot geometry rather than
+  parsed out of routing names, because the names do not always carry one:
+  `Dual Path 4-10` states a partition and `Dual Straight Path` states nothing.
+  Each records which axis carried the split, and a name that disagrees with the
+  geometry makes the generator refuse rather than pick.
+- `devices/headrush/sim.py`: a HeadRush that exists only in this process, built
+  from the committed schema rather than a handwritten device model, so phases 4
+  and 5 can be reviewed by someone who owns no HeadRush. It implements the
+  injected opener from #116, so the real client code runs against it, and it
+  raises `urllib.error.HTTPError` at that boundary because that is what the
+  Opener contract promises callers and what production throws.
+- Scenes live on the device's own `/Evil/Engine/FootSwitch` properties,
+  `Scene{n}_{m}_Effect` and `Scene{n}_{m}_Mode`, not in a side table. The mode
+  integers carry no names on the device; which is which was measured on a Core
+  and cross-read from its bundle, and is cited rather than inferred.
+- It refuses rather than smooths: an unknown path is a 404 and not a blank
+  object, `object-method` is a 501 recorded in `undecoded` because no method's
+  behaviour is established and #125 gates them behind an allowlist, and
+  `load_rig` says out loud that stored rig CONTENTS are not modelled.
+
+### Fixed (HeadRush unreachable diagnosis, 2026-09-15)
+- `describe_unreachable()` gains a 403 branch and its 404 branch stops blaming
+  the wrong thing. MEASURED by toggling HeadRush Remote on a Core with no
+  reboot (#126): with Remote off, every `object-properties` and `object-meta`
+  path answers **403** and the unit says why in the body, "DataModel: Web
+  access temporarily disabled"; turning it back on restores 200 immediately.
+- A **404** is therefore the case where Remote is demonstrably NOT the problem.
+  It means this firmware has no such path, or the engine is not running: after
+  the crash in the findings report, every `/api/v1` object path returned 404
+  while the unit still served its editor page on `/`.
+- The first version of this branch had it backwards, telling anyone who saw a
+  404 to go check HeadRush Remote. It was built on the editor's own dialog,
+  which names Remote for every connection failure because it is generic advice
+  rather than a diagnosis. It was labelled as inferred, which was honest, and
+  it still pointed operators at the one thing that was fine. One toggle settled
+  it, and the toggle should have come before the advice.
+- Other status codes keep their wording; the existing 504 case is unchanged.
+
+### Added (HeadRush hardware findings, 2026-09-15)
+- `docs/HEADRUSH-HARDWARE-FINDINGS.md`: partial evidence for #126, which cannot
+  be completed until #125 exists, recorded now because one item is a safety
+  finding affecting work in flight.
+- A WRITE OF `ModuleType` ORDINAL 20 WAS FOLLOWED BY ENGINE DEATH on one Core at
+  one firmware. `Neural Amp Modeler 2` is in the device's own roster, in the
+  published range 0..277, and has no object behind it. The write was accepted
+  and echoed back, and `/api/v1` was gone at the next two-second poll; the unit
+  then reloaded itself and asked whether to load the last preset. Bounded
+  deliberately: n=1 for the isolated run, slot 3 on an empty rig, and the
+  timing is a poll bin rather than a measured latency. An earlier mixed
+  sequence that also ended with the API gone is written out rather than counted
+  as a second reproduction, since three writes cannot isolate one.
+- Read-back verification does NOT detect it. The write was acknowledged, the
+  read-back agreed, and the engine died after. That is the part that generalises
+  and it constrains any verified-write built on read-and-compare.
+- ALL THREE unbacked ordinals have now been tested, with their backed siblings
+  as controls, and they do three different things. 4 is acknowledged and then
+  silently reverted to 0 by the device within ~0.4s. 20 takes the unit down.
+  254 sticks and does not crash, but `/Evil/Engine/Patch/C-Verb_2` stays absent
+  while it is placed, so the slot holds a block with no object to address. The
+  three backed siblings (3, 19, 253) all simply stick.
+- SO "UNBACKED" DOES NOT PREDICT A CRASH. The earlier recommendation to refuse
+  all three rested on a class generalised from the one member that had been
+  tried, and the CLASS was wrong; the recommendation itself was conservative,
+  refusing 4 and 254 as a judgement pending measurement rather than claiming
+  they crashed. Revised now that they are measured: refuse 20 on the evidence;
+  no refusal is required for 4, which the device rejects itself, though a
+  prompt read-back is not enough to see that; refuse 254 as well, for the much
+  weaker reason that it occupies a slot with no object to address.
+- Verification needs three different checks, and read-back of the written value
+  is only one of them. 20: no read of the ModuleType catches it, prompt or
+  delayed, because the value is not what went wrong. 4: a prompt read-back
+  reports success for a write the device discards by t+0.39s, but a DELAYED
+  re-read sees 0 and is correct. 254: read-back is correct and stays correct,
+  so this is not a read-back failure at all; what detects it is object presence
+  (`C-Verb_2` is 404 while the block is placed). An earlier version of this
+  entry flattened all three into "read-back does not catch these", which is
+  false for 4 and would send #125 to delayed re-reads for 254, where no re-read
+  of that value can help.
+- Ordinal 19 was tested directly before 4 and 254, same rig, same slot, same
+  protocol, with health sampled every 0.5s: acknowledged, read back, and the
+  unit stayed up for 30s. That pair rules out the reading that the NAM module
+  is dangerous to place. It does NOT support "roster entry with no object" as
+  the class that matters, which the bullet above records as falsified; an
+  earlier version of this entry claimed it did.
+- A previous draft had cleared 19 on the wrong grounds, that the unit rebooted
+  into a rig containing it, which is load-from-disk and not an API write. That
+  had already been published to #125 as settled, and was corrected there.
+- Six readings of continuous parameters taken off the unit's screen are
+  recorded as measurements. The wire takes 0..1 while the published range and
+  format describe what the unit displays, and the device names each curve with
+  an opaque id and no formula. Nothing here decodes those curves; that is its
+  own change with its own provenance.
+
+### Added (HeadRush normalisation tapers, 2026-09-15)
+- `config/headrush_tapers.json` plus `tools/build_headrush_tapers.py` and
+  `devices/headrush/tapers.py`: the eleven curves that convert between the
+  0..1 wire value and the value a HeadRush displays. The device publishes an
+  opaque id (`x-options.normalizeAlgo`) and no formula, which stays true of
+  the API; the formulas are in the web editor the unit serves, so this is the
+  same provenance class as `headrush_topologies.json` and carries
+  `api_readable: false`.
+- NOTHING IS TRANSCRIBED BY EYE. The generator extracts the vendor's own
+  functions, RUNS them under node across 990 points, and commits the results;
+  the Python is tested against those vectors rather than against a reading of
+  the JavaScript. `Db` and `AllenHeathFaderVolume` are exactly the shapes that
+  survive a typo while still returning plausible numbers.
+- Six readings taken off a Core's screen are reproduced exactly, formulas
+  first. The generator writes nothing if they are not, so a bundle whose maths
+  disagrees with hardware fails loudly rather than shipping.
+- `normalizeAlgo: 5` is named `Squared`, independently confirming the quadratic
+  measured on `Amp.TremSpeed`, and an absent id falls back to `Linear` in the
+  vendor's own dispatch.
+- Id 3 (`DelayRatio`) is in the enum and in neither table, so it falls back to
+  Linear and is recorded as `unimplemented`: an id with no implementation and
+  an id implemented as linear are different facts. An id OUTSIDE the enum
+  raises, because a firmware publishing an unseen curve must not be silently
+  scaled as linear.
+- Python and JavaScript disagree at the edges, and the vendor's curves sit on
+  them: `Exponential` on a range whose minimum is at or below zero divides by
+  zero in `log(hi / lo)`, and `Volume` is `log10(0)` at wire 0. These collapse
+  to one typed `NotConvertible` in one place, and a test walks all 990 vectors
+  asserting it refuses at exactly the 51 points the vendor cannot express, no
+  more and no fewer, and that those points are `Exponential` (45) and `Volume`
+  (6). Naming the curves rather than only counting them is the correction:
+  independent review found the first version of this entry blamed
+  `H3ReverbTime`, which never divides at all because `x > fround(0.99)` returns
+  145 first, in the vendor and here alike.
+- The grid straddles the joins in `Db` (0.5) and `AllenHeathFaderVolume` (0.25)
+  with interior samples either side. Both curves are CONTINUOUS at their join,
+  so a sample sitting on it is the same number from either piece and pins
+  nothing: a split transcribed as 0.45 produced zero diffs across the whole
+  earlier grid. Also from review, and the bound is stated rather than
+  overclaimed, since a displacement smaller than the gap to the nearest sample
+  is still not distinguished.
+- The dispatch is now EXTRACTED rather than retyped into the harness, the
+  weakly anchored clamp is checked by behaviour rather than by name, and the
+  extraction regexes have their own test file. Nothing exercised them before,
+  which was the largest untested surface in a change whose whole value is that
+  the extraction is right.
+- The vendor's source text is NOT committed. Names and vectors are facts;
+  minified third-party JavaScript in this repository would be redistributing
+  their code with no licence for it. sha256 prefixes of each extracted
+  fragment are kept so a regeneration is verifiable without carrying the code.
+
+### Fixed (capability gates, 2026-09-15)
+- The runtime obeys the device contract (#111, the second half of #109).
+  `server.py` held a handle typed to `DeviceAdapter` and `Capabilities` said
+  what a device declines, and nothing consulted either: a route could call
+  any of the 16 methods behind the seven capability sub-Protocols and a
+  device that had declined the gate found out on the wire, or one of the 72
+  broad `except Exception` blocks absorbed the failure and the route reported
+  a silent success. `get_fm9()` now wraps the handle once in `GatedDevice`,
+  which checks each gated attribute against the device's declared
+  `Capabilities` on access, with the gate table derived from
+  `CAPABILITY_PROTOCOLS` at import time rather than hand-listed, so a missed
+  call site is impossible rather than unlikely. A decline is its own
+  exception, `CapabilityDeclined(capability, method)`, and one handler turns
+  it into HTTP 409 with `{"refused": true, "capability", "method", "route"}`.
+  Routes whose gated call comes after other writes (rename after select,
+  clear-slot, compose, build-scratch, new-preset, apply) check every gate the
+  request will need up front, before the undo snapshot and before the first
+  write, so a decline arrives with nothing sent.
+- The broad-except audit. Every `except Exception` block in `server.py` is
+  listed by AST identity in `tests/data/broad_except_audit.json` (72 blocks:
+  34 re-raise or convert `CapabilityDeclined` before their handler runs, 38
+  carry a one-line reason a decline cannot reach them), and
+  `tests/test_capability_gates.py` fails on an unlisted block, a stale entry,
+  or an "unreachable" claim over a body that names a gated method. The block
+  the issue named, `_will_lay_template`, keeps three distinct outcomes: a
+  decline propagates to the 409, a device read failure still answers False,
+  and an empty grid answers True. Two re-raises the first pass had put on the
+  wrong `try` (the tone-review block in `_plan_for` and the progress callback
+  in `_apply_for`, instead of the enclosing planner and starting-chain blocks
+  that actually reach the device) were moved to where the JSON said they were.
+- Proof by substitution rather than by a hand-picked case: a sentinel device
+  (`tests/sentinel_device.py`) declines every gate and raises if any of the
+  16 methods is reached; all 83 registered routes are driven through
+  TestClient from a request table the test checks is complete, with the
+  planner backends, the network and the AI settings stubbed and the
+  TONECOMMAND_DEBUG pair driven with the variable unset. No gated method
+  fires, every route that needs a declined gate answers the 409 by name, and
+  every other route answers exactly as it did against the simulator in a
+  baseline run. The same run on a recording sentinel asserts ARCHITECTURE.md
+  invariants 1, 2, 5 and 6 survive gate insertion: a decline arrives with
+  zero device writes at both method and wire level, a plan without its
+  reviewed revision transmits nothing, no route can reach a firmware or
+  bootloader message, the undo snapshot precedes the first write, and Pedal 1
+  is never bound or cleared.
+
+### Added (share this error, 2026-09-14)
+- Settings gains a SHARE THIS ERROR panel (#108). Until now a failure left the
+  player with nothing to hand over: the scrubbed local log from #107 existed
+  but had no way out, and the two planner-failure paths in `server.py` were
+  not even writing to it, so "errors are logged locally" was unused
+  infrastructure. Both paths now call `diagnostics.log_error`, and a new
+  `GET /api/diagnostics/share-package` returns the scrubbed package (title,
+  body, pre-filled GitHub issue URL, entry count) without making any network
+  call, proven by a test that patches `urlopen`, `webbrowser.open` and
+  `socket.create_connection` to fail if touched. In the drawer the first click
+  only fetches and shows the whole scrubbed body for reading; a second button,
+  which is not on screen until then, is the single code path that opens the
+  issue URL in a new tab, and a test parses the inline script to prove it.
+  Nothing is posted until the player presses Submit on GitHub. No telemetry.
+
+### Added (HeadRush grounding, 2026-09-14)
+- `config/headrush_amp_models.json`: every HeadRush amp-model ordinal mapped to
+  the real amplifier the manufacturer says it emulates. 101 ordinals across the
+  `Amp` and `ReValver Amp` blocks, 100 described, 1 recorded as unattributed.
+  Generated by `tools/build_headrush_amp_models.py` from two artifacts that are
+  themselves generated: the vendor's published model list, and the device's own
+  self-description fetched over its HTTP API, which is what supplies the
+  ordinals. Same move as #2 for FM9 amps and #14 for cabs.
+- Grounding data needs no adapter, no device handle and none of the contract
+  work in #109, which is why #33 put it first. It documents what a second
+  device's roster means whether or not an adapter ever follows.
+- The one ordinal the vendor does not describe is stored as `model: null` with
+  a reason rather than omitted or inferred, and the generator REFUSES to build
+  when an ordinal has neither a catalog entry nor a declared absence. Measured
+  against `config/amp_models.json`, fuzzy matching would fill those gaps with
+  confident nonsense: Vox AC30 onto AC15 at 0.80, Fender Dual Showman onto
+  Bassman at 0.73. A grounding file that is confidently wrong is worse than one
+  that is short.
+- No cross-map to the FM9 roster. Both catalogs name real amplifiers, so a
+  pivot looks like string matching and is not: exact matching after
+  normalisation finds 4 of 100. Cross-device translation needs a
+  human-confirmed mapping and is its own piece of work.
+
+### Security
+- **A clarifying question could ship alongside actions anyway.** The prompt
+  already told the planner "actions must be empty when clarification is
+  set", but nothing in code enforced it, so a model that ignored the
+  instruction could return both: the UI would show the question in the
+  conversation while still proposing the actions for confirm/send.
+  `fm9/planner.py`'s `_validate` now forces `actions = []` whenever
+  `clarification` is truthy, unconditionally (#72).
+- **An open-ended, undecided message went straight to the build path.**
+  `requestRoute()` (ui/index.html) only ever classified a first-contact
+  message as `source`, `build`, or `modify`; a message with no explicit
+  build/change trigger yet ("not sure what I want", "any ideas?") fell into
+  `modify` and was sent straight to the planner instead of the
+  conversation. `requestRoute()` now recognises open-ended phrasing and
+  routes it to chat first (#71).
+
+### Added
+- **Never a bare amp+cab preset.** config/tone_rules.md's own "bland test"
+  (rule 14) is now a real, enforced gate rather than prose a build could
+  quietly fail: `fm9/tone_review.py` rule 16 fails a scene the plan leaves
+  with zero engaged effects and no boost, `bland_test_passed` rides on the
+  plan result, and the UI will not let CONTINUE TO CONFIRM proceed past it
+  (#96).
+- **Every build leaves an EQ fine-tune handle.** `tone_review.py` now
+  tracks PEQ/GEQ engagement and warns when a build leaves no engaged EQ
+  block anywhere, so a player is nudged toward a real post-build
+  adjustment handle. A warning rather than a hard fail, the same call
+  already made for rule 10's lead margin (issue #65): several presets in
+  the professional reference pack gig fine with no EQ block at all (#97).
+- **Conflicting requests get named, not silently resolved.** A curated,
+  deterministic table (`fm9/request_tension.py`) recognises tonal
+  descriptor pairs that genuinely pull in opposite directions on an FM9
+  ("tight" vs "warm/dark", "dry" vs "ambient", ...), each with a documented
+  lean cited to a specific tone_rules.md rule, and surfaces the tension in
+  the planner's context for that request instead of letting one reading
+  win with no explanation (#98).
+- **Retrieval over the full cab catalog.** The planner's static reference
+  only ever carried a curated, deduped slice of bank 3 (issue #45); the
+  other ~2,200 factory cab entries across banks 0 and 1 were invisible to
+  it no matter what a player asked for. `full_cab_catalog_search`/
+  `cab_retrieval_context` (server.py) search the whole catalog on demand
+  and append a match to that turn's context only when the request actually
+  names something the curated list doesn't carry (#6).
+- **Flanger/phaser/wah are marked "no source found", not silently absent.**
+  Issue #5's own gate is "if no usable reference exists for a family,
+  report that and stop for that family, never guess"; before this, an
+  unmapped family just wasn't in `config/effect_type_models.json`, which
+  looked identical to "nobody checked yet". `unmapped_no_source` now
+  records the reason per family, and the planner reference states it by
+  name (#5).
+- **Local, secret-scrubbed error logging.** `fm9/diagnostics.py` logs
+  structured JSON-lines entries to a local, per-machine file, scrubbed on
+  write against Anthropic/generic API-key and Bearer-token shapes and
+  `*_API_KEY`/`*_TOKEN`/`*_SECRET`-style assignments, pruned to a 14-day
+  retention window. The module makes no network call of any kind, so
+  nothing is uploaded anywhere by default (#107, Epic H).
+- **Voluntary "share this error".** `package_for_sharing()` builds a
+  pre-filled GitHub issue (title, body, URL) from the scrubbed local log
+  for a player to review; it never sends anything itself, only a click on
+  the URL does (#108, Epic H).
+
+### Changed
+- **The device contract stopped being decorative, so a second device can
+  finally be written against it.** ToneCommand declared a `DeviceAdapter`
+  Protocol and a `Capabilities` mechanism whose whole purpose was to let a
+  device say what it cannot do, and then consulted neither at runtime:
+  `server.py` did not import `Capabilities` at all, and `conformance()`
+  checked the FM9 against a contract derived from the FM9, since `SimFM9` is a
+  factory returning a real `FM9`. Passing therefore proved self-consistency,
+  not portability. Measured on the way in: routes reached 35 distinct names on
+  the device across 96 call sites, 24 of them absent from the 14-method
+  contract, three of those private. `fm9/adapter.py` now promotes the five
+  that were plain asymmetries (`get_param_display` had a setter and no getter,
+  `scan_slots` is the bulk form of `slot_name`, plus `set_params_batch`,
+  `scene_name` and `firmware_label`), and puts the rest behind five capability
+  sub-Protocols (`ChainEditing`, `Modifiers`, `FileInstall`, `Renaming`,
+  `SceneSlots`) because `typing.Protocol` cannot express a conditionally
+  required member and requiring them of every adapter would force a device to
+  implement a grid it does not have. `conformance()` now also checks the
+  gates, so declaring a capability you cannot honour fails instead of
+  surfacing when a user tries it. `tests/stub_device.py` is a second,
+  structurally distinct implementation that opts into some sub-Protocols and
+  declines others. Runtime enforcement of the gates is #111.
+- **Chain control is ranked, not a boolean.** `edits_chain: bool` was true
+  for the FM9 and for a HeadRush while describing operations that share almost
+  nothing, which is the same defect as `has_scenes: bool` and was caught by
+  @bschmalz81401 before it shipped (#109). `Topology` is now ranked the way
+  `ReadPath` is, so `min()` across a plan's devices gives the weakest link:
+  `FIXED` has no say, `SELECTED` chooses from an enumerated set, `CONSTRUCTED`
+  draws arbitrary connections. He measured the difference on a HeadRush Core
+  at fw `5.1.0.2a63755`: there are no cables on that device at all, the chain
+  is fourteen linear slots, and topology is one integer picked from ten
+  prebuilt routings. Writing all ten and reading the chain back left every
+  slot byte-identical, so the unit publishes the routing names and never their
+  shapes, which is why `TopologySelection` promises enumerate, name and
+  choose, and deliberately does not promise to describe. `connect_cells` moved
+  to `ChainWiring`, gated on `CONSTRUCTED` and absent below it rather than
+  present and refusing, because on a device that picks prebuilt routings the
+  primitive does not exist. `splice_block`, `plan_splice`, `find_donor_slot`
+  and `read_grid` left the contract at any flag level: splice is a workaround
+  for two FM9 facts (no free pass-through cell before the amp, cables reaching
+  only the next column) and `GridCell` is FM9 geometry, so behind a flag every
+  future adapter would have had to answer a question it does not have.
+- **Scene state is tri-state and slots are addressed by name.** Measured on
+  HeadRush hardware by @bschmalz81401 (#33): `has_scenes: bool` was true for
+  both devices and described almost nothing they share. `NO_CHANGE` is what
+  makes scenes composable, and a boolean model has to invent "absent means no
+  change", which loses the difference between a slot nobody touched and one
+  deliberately left alone; matching slots by index re-points a scene at the
+  wrong block the moment a chain is reordered. The FM9 declares
+  `composable_scene_slots=False` and implements none of `SceneSlots`, because
+  it stores bypass and channel per scene and has no wire encoding for "leave
+  this slot alone". Declining is the honest answer. In the same pass
+  `reads_by_slot` split into `reads_slot_names` and `reads_slot_state`, which
+  a HeadRush answers differently, and `split_transport` became
+  `observes_foreign_writes`, naming what callers need to know rather than the
+  mechanism.
+- **`server.py` holds a device handle instead of the FM9 class.** The accessor
+  and all 11 helper annotations plus the module global named the concrete
+  class, so the indirection existed in name only. Private reach-through is
+  gone too: the tempo action called `fm9._send` with a frame it built itself
+  and now calls a public `FM9.set_tempo`, and the `/api/state` poll path read
+  the private `_channels` cache when `b.channels_supported`, the value that
+  cache is built from, was already in scope. The one remaining private access
+  is in the `TONECOMMAND_DEBUG=1` endpoint and is allowlisted by name.
+- **The persistent 152px hero emblem is now a full-screen loading splash at
+  520px.** The header logo bump to 64px (below) still read as too small
+  against the ask to make the site's logo genuinely big, and a nav icon
+  can only grow so far before it fights the sticky header for space. The
+  fix moved the "big logo" moment to where it actually works: a full-screen
+  splash (site/build.py, site/theme.css `#splash`) shows the emblem at up
+  to 520px, centered, once per browser session, then fades to reveal the
+  page beneath. It skips instantly on a repeat visit in the same session
+  (sessionStorage), on the first click/key/tap (site/fx.js), and outright
+  under `prefers-reduced-motion`; the fade-out is plain CSS so it still
+  resolves even with JS disabled. Replaces the `.mark` pulse entirely.
+- **The header logo grew from 40px to 64px.** It is the one logo visible on
+  every page of tonecommand.com, and at 40px it read as a mini icon next to
+  the wordmark instead of a real logo. site/build.py's shared header
+  template now renders it at 64px; the sticky header absorbs the extra
+  height without any other layout change.
+- **The emblem is back, loud and clear, at the top of the site.** The
+  nam9000-style redesign replaced the hero's mark with the interface
+  screenshot and left the logo as a 36px header icon, easy to miss. A large
+  glowing version (site/build.py, .mark) now opens the page above the
+  tagline, pulsing gently in the site's own cyan and purple; the header icon
+  grew to 40px too.
+- **Dropped the "if you have to switch to FM9-Edit, we have already lost"
+  line from docs/INTERFACE.md.** It carried the 0.3.0 release's framing
+  forward as a present-tense rule, but the premise behind it (that FM9-Edit
+  destroys the edit buffer) was tested afterward and found wrong, see
+  "Running beside FM9-Edit" in docs/SETUP.md. What is still true stays:
+  every panel is a control surface, not a readout.
+- **"Humans in command" opens with the case for it, not just the rule.**
+  Everyone braces for machines to take over; they already did, and every
+  guitarist has spent decades learning a device's language to operate it.
+  ToneCommand inverts that: the machine learns yours. The existing safety
+  prose (no autonomous mode, blast radius, "ears: pending, always") now
+  follows as the proof the reversal is safe, instead of standing alone.
+
+### Added
+- **`config/headrush_schema.json`, the unit's own self-description, committed
+  (#33 phase 2).** Generated by `tools/build_headrush_schema.py` from
+  `GET /api/v1/subtree/` through the phase 1 client, never hand edited. A
+  HeadRush Core at fw `5.1.0.2a63755` answers with **309 objects**, which reduce
+  to **161 distinct metas**, and the file stores each meta once under a content
+  hash with a path map beside it. That dedup is lossless and deliberately not a
+  twin-specific transform, because the sharing is not only twins: ten groups are
+  not `base`/`base_2` pairs at all. The largest is ten paths spanning **five**
+  model families, `Green_JRC-OD`, `Greener`, `K_Drive`, `S1_Drive` and
+  `Slab_O_Meat`, all sharing one meta; `Black_Wah`/`Shine_Wah` and
+  `Amp_Clone`/`Pedal_Clone` are others. Different models, identical parameter
+  surfaces, which means a parameter set is not an identity for a model and
+  phase 4 must not treat it as one. That sentence is derived from the data
+  rather than typed, which is how the five families were noticed: the
+  hand-written version of it said two. **Property values are not
+  committed.** The subtree response carries the owner's live rig state beside
+  the schema, which is preset data `AGENTS.md` says not to commit, so values are
+  dropped and an explicit allowlist carries back the four that are device
+  capability rather than owner state: the 278-entry `ModuleTypes` roster that
+  `Chain.ModuleType{n}` indexes into, the two block-category vocabularies, and
+  the firmware string. 9055 property values were present and 4 were kept. The
+  generator refuses rather than guesses, exiting non-zero and writing nothing if
+  the firmware cannot be read or a roster is absent or the wrong shape, because
+  a snapshot missing its roster still looks complete while having lost the only
+  thing that says what a slot holds. Completeness is pinned by a test, not just
+  self-consistency: a snapshot that dropped two thirds of the tree still agreed
+  with itself in every other check. It also corrects the record: this API does
+  **not** mark twins. #109 said the `_2` objects carry `"twin": true`; no meta
+  in the file has any such field, and the only "twin" in it is the cabinet name
+  `California Twin 212 Combo`. `object-meta` was also compared against
+  `subtree` by hand and came back byte-identical for the same path; that one is
+  recorded as a hand measurement rather than something the suite re-checks.
+  That flag is in the editor bundle, not on the API. The measured sentences in
+  the artifact's own `notes` are computed from the tree being written, so a
+  regeneration on new firmware cannot leave the previous unit's numbers sitting
+  beside the new data.
+- **`devices/headrush/client.py`, the HeadRush transport (#33 phase 1).** HTTP
+  and mDNS only: the unit self-describes over unauthenticated HTTP on port 80
+  (`subtree`, `object-meta`, `object-properties` read and write,
+  `object-method`, and a `ws://` change feed), so there is no protocol to
+  reverse engineer and this layer is small. It knows nothing about
+  ToneCommand, which a test pins by parsing its imports: no `DeviceAdapter`,
+  no `Capabilities`, no effect ids, no `validate_action`. Nothing calls it
+  yet, on purpose. Three device facts measured on a HeadRush Core, fw
+  `5.1.0.2a63755` (#109), are what the module mostly consists of, and each
+  reads as an indistinguishable connection failure when it is got wrong: the
+  unit publishes both an A and an AAAA record and which one the resolver
+  returns varies by process, so a link-local answer falls back to the hostname,
+  because a zone has no spelling `urllib` accepts in an http URL (`getaddrinfo`
+  does return the scope, unlike Node's `lookup`, and the module says so rather
+  than repeating the Node fact); a
+  `*.local` name costs about 5 s per lookup against about 130 ms of real work,
+  so the name is resolved once and reused, and the first lookup asks for IPv4
+  alone because the dual-family query waited 5008 ms to return an A record it
+  already had; and writes answer `200` with an EMPTY BODY, so parsing a reply
+  as JSON throws on every `PUT`. Failures are classified by exception type and
+  errno rather than message text, which is what keeps the unit's own `504` on
+  a wrong-argument method call from being reported as a device that is not
+  answering. Resolver and HTTP opener are both injected, so the whole file is
+  tested with no unit on the network and no new runtime dependency: resolution
+  is `socket.getaddrinfo`, which is what the measurements were taken through,
+  and HTTP is `urllib.request`, as every other runtime HTTP path in this repo
+  already is. Writes remain immediate and unguarded at this layer; the
+  `object-method` allowlist is phase 4's deliberate decision, per #33.
+- **A recipe can cite a real NAM Architecture 2 (A2) capture as its tone
+  target (#18).** NAM A2 (TONE3000 + NAM's creator, launched June 2026) is
+  becoming a cross-vendor capture interchange format, and issue #18 asked
+  ToneCommand to speak it as data first: a recipe's new optional
+  `tone_target` (`{"source": "TONE3000", "capture_id": ..., "note": ...}`)
+  names the real capture a build approximates, honest about the direction
+  of the approximation: on an A2-capable device the capture IS the tone, on
+  the FM9 the recipe's own steps are the grounded approximation.
+
+  A citation is only as honest as what backs it, so `config/nam_capture_models.json`
+  is a new facts-only grounding sidecar (fm9/grounding.py's existing
+  envelope), harvested for real from TONE3000's own API by
+  `tools/build_nam_captures.py`: real title, the capture author's own
+  stated gear identity, creator and verification status, usage signals,
+  licence and a checkable URL. TONE3000 exposes no per-capture accuracy
+  metric (checked directly against their API), so the sidecar says that
+  rather than inventing one; ranking captures by evidence is future work,
+  this pass only refuses a citation that is not real. `tools/replay_recipe.py`
+  rejects an ungrounded `capture_id` before a device or simulator ever
+  connects, and `service/worker.js`'s public recipe-submission gate accepts
+  the same well-formed shape a stranger might submit. New example:
+  `recipes/mesa-mark-v-a2-reference.json`, citing FM9's own grounded "USA MK
+  V Green" (Mesa Boogie Mark V clean) against a real capture of that same
+  amp.
+- **Current is the permanent A side of the cab comparison, and you can
+  choose a B.** The panel used to have a B side and no A: three candidates
+  you could preview, and no way to hear or see the cab they were being
+  compared against except as a sentence. Current is now a row of its own,
+  previewable when it is one of your own IRs and honest about having nothing
+  to play when it is not.
+
+  Each alternative that is actually on the FM9, in a slot you have linked,
+  carries USE THIS. Choosing one is an edit to the plan and goes through the
+  same path an edited number does: the server re-validates it and mints a
+  fresh digest, so Confirm cannot arm against the plan you were shown before
+  the change. A candidate that is only a file in your library says so rather
+  than offering a slot that does not exist.
+
+### Fixed
+- **Installing an IR into a linked slot kept the old file's provenance.**
+  Protecting a link across a rename created this: the install path is a
+  rename call, so writing different audio into a linked slot left the old
+  `source` and `digest` in place. The file on disk was untouched, the digest
+  still matched, and the slot went on anchoring "x dB from current" against a
+  capture it no longer contained. An install and a rename are now different
+  calls, because they mean different things.
+- **A cab's display name could become a hard search constraint.** A measured
+  user slot has no gear identity, and the preserve fallback ended at the
+  slot's name, so one labelled "Soldano SLO30 - Emil Rohbe" excluded every
+  Mesa, Marshall, Orange and Friedman in the library before ranking, and
+  reported the label back as if it were gear. A measured anchor constrains
+  with its curve, which is better evidence than a guess at the words.
+- **An unreadable cab target was hidden whenever any row came back.** The
+  panel showed the reason only on an empty list, and a name-fragment match
+  usually returns rows, so filename coincidences were presented as the
+  answer. Those rows are now labelled as name matches, not alternatives.
+- **A blank preservation question vanished on the wire**, which the library
+  read as "apply the constraint unconditionally", so a build with an empty
+  prompt filtered on the loaded cab and reported preserving nothing. An
+  older library that cannot be asked at all now says so instead of being
+  read as a no.
+- **A user cab installed from a Fractal `.syx` could never be linked**: the
+  file search was filtered to `.wav`, which excluded exactly the format the
+  installer writes.
+
+### Added
+- **Link a user-cab slot to the file it holds.** The `measured` comparison
+  state has existed, been tested, and been unreachable by any route the
+  product offers: every install path writes a bare display name, and the
+  whole `/api/user-cabs` surface had no client in the page at all. So a
+  player with thousands of analysed IRs and one of their own cabs loaded was
+  permanently told "nothing is loaded to compare against", with no way to fix
+  it. The cab panel now offers the fix where it reports the problem: search
+  your library by name, pick the file, and the slot becomes a real reference.
+
+  The player picks. Searching by name and taking the top hit is ranking, and
+  ranking cannot establish identity: two captures of one product share every
+  token, so the best match can be plausible and wrong. A link is refused
+  rather than recorded when it cannot be stood behind, because a slot that
+  claims an anchor and produces no comparison is worse than no link. And the
+  reply says what a link does not prove: nothing can read the IR back off the
+  FM9, so the device side is your word.
+
+### Fixed
+- **Renaming a linked slot threw the link away.** `set_name` overwrote the
+  whole entry with a bare string, so typing a nicer name silently stopped the
+  slot being an anchor and said nothing.
+
+- **A measured anchor was never asked to keep the cab.** Only a gear-anchored
+  Current received the preserve constraint, so "keep the same cab, just
+  darker" against one of your own IRs got curve proximity and nothing else.
+  The nearest curve in the library can be a different size with a different
+  speaker; "keep the same character" is a claim about the gear, not about a
+  distance.
+- **The model's words could switch on a hard constraint.** The preservation
+  question was the prompt, the model's summary and the model's `cab_need`
+  concatenated, so a summary containing "similar" preserved the cab for a
+  player who never asked. Only the player's words decide now.
+- **A stale IR service silently dropped preservation.** It took two requests,
+  and a 404 on the first came back as "not asked for" while the second
+  answered normally, producing candidates that look fine and ignored the
+  constraint. It is one request now, and it cannot half-succeed.
+- **An orphan measurement could forge a measured anchor.** `features.json`
+  outlives the catalogue it was built from, so a row can survive a rescan
+  that dropped the file. Library membership and the presence of a curve are
+  now both required.
+- **Review hid a listening set it had been given.** The panel returned early
+  whenever a plan had no cab action, no amp-voice change and no readable
+  loaded cab. The planner may name a cab target without choosing an asset, so
+  that plan carries a real listening set and showed nothing.
+- **The panel claimed an algorithm that had not run.** A measured Current
+  always said "ranked by least change" even when the request named no
+  direction and ordinary scoring decided the order.
+
+- **The cab search ran on words no gear matcher could read.** Retrieval fired
+  BEFORE the planner, on the player's raw prompt, so "steve vai lead tone"
+  scored 0.07 and handed the planner a Soldano SLO30 capture. That is where
+  the Soldano actually came from: the planner's own prompt, not the review
+  panel. When a request does not parse into gear, the planner is now told
+  what the library CONTAINS (counts, speakers, cabinets, mics) and asked to
+  name the cab in gear terms; the real ranked search then runs afterwards on
+  that translation, where it works. A request that does parse is unchanged.
+- **The one property that decides how a cabinet sounds was dropped.** The
+  roster records bank 3 slot 42 as a V30 in its `group` field, but the anchor
+  emitted only "4x12 RECTO SM57", which parses to a size, a brand and a mic
+  and no speaker. Preserving that cab could not reject a Greenback. The
+  speaker now reaches the constraint.
+- **An empty cab panel gave no reason.** A dead IR service, an unparseable
+  request and a genuinely empty shelf all arrived as the same silent empty
+  list, which reads as "cabs were never considered". Each now says which one
+  happened, and an unparseable request is never reported as an empty shelf.
+- **Programming errors still hid as an absent service.** Only `TypeError` was
+  separated; `AttributeError`, `KeyError`, `IndexError` and `ValueError` were
+  still reported as "the IR library did not answer".
+
+- **Review never showed the cab reasoning it was given.** The plan built a
+  constrained listening set on the server and the Review panel ignored it,
+  running its own unconstrained `/api/ir/recommend` on the player's raw
+  words instead: no reference cab, no preserve constraint, no gear
+  translation. That is why a "steve vai" build came back offering a Soldano
+  SLO30 capture. Review now renders `cab_selection`, and says which of the
+  three anchor states it is entitled to claim.
+- **`measured` could be forged.** A user-cab slot became a measured anchor,
+  licensing numeric "x dB from current" claims, on the strength of a
+  recorded path that merely existed. A record naming `/etc/hosts` with a
+  wrong digest came back measured. It now requires the file's bytes to match
+  the digest recorded when it was linked, and IRCommand to hold a measured
+  curve for that exact path. A library that is off or down means
+  gear_anchored, never assumed.
+- **Preservation never fired.** "Keep the same character" was read from
+  `result["request"]`, which nothing ever set, so it returned `""` on every
+  real call and preservation only worked if the model happened to echo the
+  word in its own summary. The prompt is now carried onto the result before
+  the selector runs, and so is `whole_rig`, which was set one line too late
+  and let a whole-rig build preserve the cab it was replacing.
+- **A gain word ranked cabs.** `clean` was declared amp-only and was also a
+  character rule and a genre token, so it went on rewarding Greenbacks and
+  clean-tagged rows through two paths the exclusion never covered. An IR is
+  linear: no cab is clean. Amp-only words are now subtracted from character
+  and genre as a set, so the next overlap cannot repeat it.
+
+### Changed
+- **The preservation cue list has one home.** ToneCommand kept its own copy
+  of "keep / same / similar" in `server.py` under a comment saying the
+  matcher was authoritative. It was not, it was duplicated. IRCommand's
+  parser is asked over a new `/ir/intent` endpoint, so a cue added there
+  works here on the next request.
+
+- **The amp and cab audition list was invisible in manual mode.** The manual
+  inspector is a fixed panel stacked at 90; the audition popover, also fixed
+  so a long name cannot widen it, sat at 40 and rendered behind the sliders.
+  Pressing the amp or cab name looked like nothing happened, on exactly the
+  screen whose point is auditioning by typing. Found by re-shooting the
+  README on the live rig. A test now pins the popover above the inspector.
+
+### Changed
+- **Every interface screenshot re-taken on the current UI**, live from a
+  connected FM9: the full page, both auditions, the effects panel with its
+  bypass and modifier badges and P2 buttons, the blast radius (scene rail
+  plus the WHAT WILL CHANGE card), and a health scan. The full-page shot is
+  the PLAN stage of a real request through the real planner, proposed and
+  not sent. `tools/readme_shots.py` reproduces them. The graphic EQ shot comes from preset 12, found by stepping the unit
+  through all 512 presets and reading each chain: 33 carry a GEQ block.
+
+### Added
+- **tonecommand.com.** The project has a home that is not a GitHub README.
+  `site/build.py` generates the whole site from what the repository already
+  says (README, docs, changelog, screenshots, `recipes/`), so the site can
+  never drift from the repo, and a workflow republishes it on every push to
+  main, which keeps the recipe gallery current as the share service publishes
+  new recipes. Hosted on Cloudflare Pages, free tier. Recipes are also served
+  as JSON at `/recipes/index.json` and `/recipes/<name>.json` with CORS open,
+  and the app now reads the shared catalogue from there first, falling back
+  to the GitHub contents API (and its 60-requests-an-hour cap) only when the
+  site is unreachable. The share service answers on share.tonecommand.com;
+  the workers.dev address still works.
+
+### Security
+- **The IR bridge could be pointed at any address.** `fm9/ir_service.py` fetched
+  whatever URL it was given, from inside the user's network, and the response
+  was fed into the planner's prompt. That is both a server-side request forgery
+  primitive and a way for a hostile endpoint to put text in front of the model.
+  Loopback only now, validated when saved AND again at use, because the config
+  file and the environment variable can both be edited outside the UI. Redirects
+  are refused rather than followed off-host, and recommendation text is fenced,
+  newline-stripped, bracket-neutralised and length-capped so a crafted filename
+  cannot forge an instruction line. `TONECOMMAND_IR_ALLOW_REMOTE=1` is the
+  deliberate escape hatch (#53).
+
+### Added
+- **The cab search can hear.** IRCommand now measures every cab IR once,
+  offline, so `darker`, `brighter`, `more body` and `tighter` are real
+  directions rather than words hunted in filenames, and can be answered
+  relative to the cab you are on. The review shows match quality in words, the
+  measured brightness, and how far a candidate sits from your current cab
+  (#61, #63).
+- **Blend advisor.** Which of your own IRs combine well with one another, and
+  the sub-millisecond alignment each blend needs. On a real library, blending a
+  Soldano capture with a V30 4x12 gives +2.19 dB with nothing cancelling at
+  +0.271 ms, where the same pair unaligned reads -3.95 dB with 44.7% of the
+  band cancelling. Take the shortlist into Cab-Lab, apply the shift, install
+  the result as one cab (#62).
+- **Previews say how they were made.** Every rendered candidate carries a
+  fidelity grade. This renderer uses a fixed synthetic DI and a generic
+  saturation stage, so it says `Representative preview`, never "heard in your
+  rig", and the grade travels with the audio so the UI cannot overstate it.
+  Fractal `.syx` and factory cabs read `ON RIG ONLY`, since their IR body
+  cannot be rendered at all (#59).
+- **Audition integrity is a contract, not a convention.** Same source, same
+  drive, same level, same length, and a seeded DI so repeat renders are
+  identical. That is what makes a set of previews a fair comparison of cabs
+  rather than three unrelated auditions (#57).
+
+### Changed
+- **Cab previews are loudness matched, not peak matched.** Every candidate now
+  renders to the same RMS level rather than the same peak, so none of them wins
+  a comparison by being louder. Measured on three real library IRs, peak
+  matching left a 2.15 dB spread in actual level; it is now 0.00 dB. A render
+  that would clip is scaled down and says so, rather than presenting a broken
+  match as a fair one. `GET /api/ir/audition` reports the achieved level and
+  whether the match held.
+- **An empty tone review no longer poses as a pass.** A plan is a delta, so any
+  parameter it does not set is unknown and its check is skipped. One green
+  result therefore meant three different things: nothing wrong, nothing
+  checkable, or no scene role inferred. Reviews now report coverage, and the UI
+  says `no issues in the N checks I could run`, or says plainly that nothing
+  could be checked (#54).
+- **Review and Send now refer to the same plan.** Editing a value in Review
+  used to mutate the browser's own copy after the server had validated it, so
+  Confirm could show guidance for a plan that no longer existed. An edit is now
+  a new revision: it re-validates server-side, returns fresh findings, and mints
+  a new digest. Send names the digest it believes it is sending and is refused
+  if it does not match what the server approved (#55).
+- **Read-back no longer claims more than it proves.** The device layer said
+  `verified by read-back`, which reads as confirmation of sound. It now says
+  `read back on the unit`. A new proof vocabulary keeps sent, read back, sound
+  checked, closer to target, your pick and kept strictly separate, and nothing
+  can be called closer to target without a measurement. `Better` belongs to the
+  player and is never asserted by the system (#58).
+- **A guided correction may not send without a recovery snapshot.** A failed
+  snapshot still lets a manual edit through, since the player asked for it and
+  can hear the result. A correction the system proposed from a measurement is
+  refused instead (#60).
+- **Hear the cab before you commit it.** REVIEW now shows the cab the build
+  lands on, plus alternatives from your own library, each with a PLAY button and
+  a drive selector (clean / crunch / lead / high-gain). Previews render in the
+  browser from a synthetic DI: `GET /api/ir/audition`. The chain is DI ->
+  saturation -> cab, deliberately in that order, because an IR cannot contain
+  distortion and auditioning a high-gain cab with a clean source misrepresents
+  it. Only WAV IRs render; Fractal `.syx` and factory cabs say ON RIG ONLY,
+  since their IR body is an encoded device format this codebase does not decode.
+  Reading is fenced to the IR library by `ir_service.safe_ir_path` (symlinks
+  resolved before the containment test), so the endpoint cannot be turned into
+  an arbitrary file read (owner, 2026-09-07).
+- **The planner now talks about the cab it picked.** When IRCommand is on, the
+  best matches from your own library are passed into the planner's context, so a
+  build says which IR it found and why it suits the amp and era instead of
+  discussing cabs in the abstract. Silent no-op when IRCommand is unset, and a
+  failing lookup can never take a build down.
+
+### Changed
+- **tone_rules 3a: an IR cannot contain distortion.** New rule spelling out that
+  an impulse response is a linear snapshot, so there is no "driven IR" or "clean
+  IR", and a cab must never be justified by the gain it was captured at. Builds
+  now use ONE cab for the whole preset, since scenes differ by gain, drive, EQ
+  and level, all upstream of the cab. The single exception is a clean scene,
+  which is cab-dominated and may take its own brighter channel: at most two
+  cabs, never one per scene.
+- **Optional IRCommand cab-recommendation bridge, off by default.** A new
+  Settings > IR SERVICE field points ToneCommand at a local IRCommand service
+  (a separate local tool that catalogues and matches your own IR library). Empty
+  means off and nothing changes: factory cabs, no IR step, no network. When set,
+  ToneCommand can ask IRCommand for the best cab IR for a tone. `GET
+  /api/ir/status` and `GET /api/ir/recommend`, both no-ops when unset; the client
+  never raises, so a missing or broken service can never break a build. The url
+  saves like the tone folder and the `TONECOMMAND_IR_SERVICE` env var pins it for
+  operators (owner, 2026-09-07).
+
+## 1.2.2 (2026-09-06)
+
+### Changed
+- **A bad release can no longer break the updater.** Before it will restart, an
+  update now proves the new code actually loads (imports and builds the app) in
+  a throwaway check. If the pull, the reinstall, or that check fails, the
+  checkout is reverted to the version that was already running and the failure
+  is reported, so the working server is never stopped for code that has not been
+  shown to start. If a restart somehow does not come back, the page shows a
+  plain recovery step instead of a blank error (owner, 2026-09-06).
+
+## 1.2.1 (2026-09-06)
+
+### Changed
+- **Updating is now fully hands-off.** The update button lives in the banner
+  AND in Settings, both show a progress bar, and the app pulls, reinstalls, and
+  **restarts itself** so the player never touches the terminal. The restart is
+  graceful (never a hard kill) and releases the FM9's MIDI port first, so it
+  cannot leave a poisoned port; the browser watches a per-launch boot token and
+  reloads onto the new version on its own once the fresh server answers (owner,
+  2026-09-06).
+
+## 1.2.0 (2026-09-06)
+
+### Added
+- **Version awareness and one-click updates.** Settings shows the running
+  version and a CHECK FOR UPDATES button. On launch the app asks GitHub for the
+  latest release (cached, silent when offline) and, when it is behind, shows a
+  banner with the new version, a release-notes link, and the exact upgrade
+  commands for the player's OS. On a clean checkout on the main branch it also
+  offers a one-click UPDATE button that runs `git pull` and the reinstall for
+  you. It never pulls or restarts on its own, is blocked during gig lock, and
+  refuses a checkout with local changes or on another branch, so a live FM9
+  session is never yanked out from under you. `TONECOMMAND_VERSION_OVERRIDE`
+  reports a chosen version so the update flow can be exercised on demand
+  (owner, 2026-09-06).
+
+### Changed
+- **Install docs make all three OSes unmissable.** The README Install section
+  now shows macOS, Windows and Linux with visible commands instead of hiding
+  Windows behind a link, and SETUP.md gains a proper Linux section (owner,
+  2026-09-06).
+- **A rulebook guardrail so a delay never hides the note again.** From a live
+  SLO build where the delay ran so wet the dry note was inaudible: the dry must
+  always be heard, a pedal on a wet mix must never reach a dry-killing value,
+  effects bypass Thru not Mute, and never claim a structure you do not build
+  (owner, 2026-09-06).
+
+## 1.1.0 (2026-09-06)
+
+A full visual redesign of the interface, and the review stage is now editable.
+
+### Added
+- **Inline value editing in Review.** Every numeric parameter with a published
+  range is now an editable field in the AFTER column. Type a new value and it
+  lights amber the moment it differs from the plan; on commit it clamps to the
+  block's real min and max, and an "edited" chip resets it to the planned value.
+  The number you set is exactly what the confirmed send transmits, through the
+  same read-back-verified path, so the plan is a starting point you can dial in,
+  not a take-it-or-leave-it (owner, 2026-09-06).
+- **Prev/next preset arrows.** The preset field is wider so a full name reads,
+  and flanking arrows step the loaded preset on the FM9 without opening the list
+  (owner, 2026-09-06).
+
+### Changed
+- **A rack/HUD redesign of the whole interface.** The five-stage flow (Request,
+  Plan, Review, Confirm, Send) is now a row of angled hexagon step-tabs with an
+  icon each, lit on the active stage and turning to a green check once a stage is
+  done. Machined panels, a brushed faceplate and footer, a labelled command
+  shelf, and the signal chain shown by default, centred and enlarged so it uses
+  the full width instead of hugging the left. The layout, the scene rack, the
+  review table and the confirm gate are the same ones as before, reskinned; no
+  functionality was removed, and the full test suite stayed green throughout
+  (owner, 2026-09-06).
+- **Holds up on a short desktop.** On a low screen the live signal chain yields
+  its space so a populated Review list is never squeezed to nothing (owner,
+  2026-09-06).
+
+## 1.0.0 (2026-09-05)
+
+First stable release. ToneCommand builds a gig-ready, multi-scene FM9 preset
+from one sentence, you review and confirm every parameter change, and it lands
+on the hardware verified by read-back. Everything below shipped into 1.0.0.
+
+### Added
+- **One-tap +Create: a blank canvas, always ready.** A single button lays a
+  fresh starter rig on a free slot, or clears the loaded edit buffer on a full
+  unit, so there is always somewhere to build. It blinks while it works and
+  focuses the composer when the canvas is ready. Blocked in gig mode, refused
+  cleanly when there is nowhere to build. GitHub #44 (owner, 2026-09-05).
+- **Both expression pedals, bound by name.** "Put global volume on Pedal 1 and
+  wah on Pedal 2" now works for either onboard pedal, not just Pedal 2. Pedal 1
+  was decoded on hardware (source ordinal 10) and productionized behind a
+  bind-pedal action, with a full modifier bind that survives store and reload;
+  unbind understands both pedals. All thirteen shipped FM9-AI presets were
+  audited and normalized to Pedal 1 = global volume, Pedal 2 = effects. GitHub
+  #11 (owner, 2026-09-05).
+- **Pick a cabinet by name in a build.** "Put a 4x12 V30 on the rhythm" is a
+  first-class planner action now, so a build chooses the cab instead of leaving
+  the template default. GitHub #45 (owner, 2026-09-05).
+- **A prebuilt starter template, laid in one pass.** A from-empty build lays the
+  whole chain it almost always wants (input, drive, amp, cab, delay, reverb,
+  output) left to right at once, extras bypassed until a tone calls for them,
+  so no cell slides and no block splices in one at a time. Laid and verified on
+  the real unit every build, never a stored file that could drift. GitHub #47
+  (owner, 2026-09-05).
+- **A bounded repair pass.** When a planned action fails verification, the
+  planner gets one scoped chance to correct it instead of the build stalling.
+  GitHub #39 (owner, 2026-09-05).
+- **A health scan after every structural build.** The moment a build lands, a
+  scan flags a dead or duplicated scene so a clone that came back wrong is
+  caught immediately, not at soundcheck. GitHub #51 (owner, 2026-09-05).
+
+### Changed
+- **Faster, more reliable verification.** Same-block parameter writes are sent
+  as one burst and confirmed in a single bulk read instead of one round-trip
+  each, with any straggler retried through a displayed write, so nothing is
+  ever written blind. The slow, timing-fragile part of a build is gone (owner,
+  2026-09-05).
+- **A tone rulebook the planner reads on every build, dialed in by ear.** The
+  clean/distorted loudness balance was set on real hardware: clean amps make far
+  less raw output so their level runs hot while distorted scenes run well below,
+  a 25 to 30 dB spread for equal perceived loudness. Cleans ship loud, leads
+  out-saturate the rhythm, no scene ships silent, and the four-amp-channel hard
+  limit is stated so the planner never promises a fifth amp voice. Validated by
+  a cold cross-genre metalcore build (owner, 2026-09-05).
+
+### Added
+- **Compose a preset from parts of other presets.** Clone a whole tone into a
+  new slot, then pull the delay from one preset, the reverb from another, the
+  amp from a third: "copy BT Marco Sfogli into slot 21, but take the delay
+  from <A> and the reverb from <B>". Every source is read first, then the new
+  preset is assembled and stored once, respecting the store whitelist. This is
+  a better path to an artist tone than guessing parameters from scratch, and
+  it came straight out of the Marco Sfogli experiment, where the pro preset's
+  clean delay was a full stereo setup no guess would reproduce. Underneath is
+  copy-effects, which lifts named blocks (delay, reverb, any family) from one
+  reference preset onto the current build wire for wire. Both copy settings and
+  bypass; the signal-chain order is not moved yet (owner, 2026-09-04).
+
+### Changed
+- **A cleaner, less cluttered UI for a non-technical player.** Scene names now
+  read in full across a full-width row with the signal chain stacked below and
+  hidden by default (a "View signal chain" button reveals it). Less jargon (the
+  chain legend and prompt hint are plain language), crisp SVG icons in the
+  footer instead of emoji, a single settings gear (AI settings open from the
+  "using <model>" tag), sliders gain -/+ nudge buttons and open expanded for
+  precise tweaks, and the conversation starts fresh on every reload. Several
+  overlaps were fixed (a scene "will change" marker is now a dot, not text over
+  the name; the confirm-stage warning no longer overlaps its checkbox; the
+  build-progress panel no longer shows the prompt through it) (owner,
+  2026-09-04).
+- **A loudness guardrail in the tone rulebook.** Perceived scene volume is the
+  whole gain stage, not just the amp level: parallel wet blocks sum, a boost
+  stacks on the amp, and no scene may be more than ~4 dB louder than the rhythm
+  scenes. Came from a build whose two lead scenes stacked a boost and four
+  parallel wets and came out painfully loud (owner, 2026-09-04).
+
+### Added
+- **Both new features now have a natural-language front door, tested end to
+  end on hardware.** Reorder and scene-aware copy existed only as API
+  endpoints, with no way for a person typing a prompt to reach them. Now:
+  reorder is a first-class planner action, so "put the delay before the
+  reverb" plans a reorder and applies it (verified live: the planner emitted
+  the reorder, the grid read back delay before reverb, path alive); and "copy
+  the delay and reverb from the Periphery tone" routes through a new
+  copy-effects NL parser (server-side and unit-tested) that reads the source
+  and effects out of the sentence and runs the scene-aware copy (verified
+  live: 668 settings written, 0 failed). The parse defaults to delay and
+  reverb when no effect is named, and says so (owner, 2026-09-04).
+- **A test report generated from a real suite run, offline, not a hand-typed
+  page.** tools/gen_test_report.py runs pytest with junitxml and renders an
+  HTML report whose every number comes from that run; if the suite is red, the
+  page is red. Writes to a local folder, source junit.xml beside it. Replaces a
+  report whose figures were typed by hand and had drifted (owner, 2026-09-04).
+- **Reorder a block into the correct signal-chain order.** "Put the delay
+  before the reverb", "drive before the amp": the planner adds blocks and
+  copy/compose lifts them, but nothing moved them, so a faithful copy of an
+  ambient tone could land delay after reverb. Reorder moves one block relative
+  to another on the same row and proves Input->Output still walks before
+  calling it done; a move it cannot cable correctly (cross-row, over a gap, or
+  into a cross-row feed) is refused by name, never guessed. Reuses the splice
+  and settle-aware verify already proven on hardware. Round-trip
+  hardware-confirmed on a real eight-block preset row (owner, 2026-09-04).
+
+### Changed
+- **Builds match the amp to each scene's role, and spend effort where the
+  tone actually lives.** The planner picked one amp family and moved the gain
+  knob from clean to lead. It now puts a clean-voiced amp on clean scenes and
+  a high-gain amp on lead/rhythm scenes (on their own channels), and weights
+  its voicing by role: a clean signal is nearly linear so the cabinet carries
+  it, while distortion is the amp's to make so a lead's gain structure and
+  sustain carry the feel and no cab can fake it. Learned by comparing a blind
+  ToneCommand build to a pro artist preset, which used a different amp per
+  scene role under captured IRs (owner, 2026-09-04).
 - **Sending shows a progress bar, not a wall of actions.** The send used to
   stream every one of a hundred-plus writes past the player ("Sending 113 of
   129: AMP 1 DISTORT_MASTER"). It now shows a filling bar and a percentage,
   with a "show details" toggle that reveals the per-action log for when
   something looks wrong (owner, 2026-09-04).
+
+### Fixed
+- **Scene-aware copy now lands each effect on the right scene, not the wrong
+  one.** A channel-for-channel copy is scene-blind: two presets map scenes to
+  channels differently, so copying an artist tone put its lead delay on the
+  clean scene. The scene-aware path copies what the source did on scene N onto
+  the target's scene N. The first cut had a subtle bug hardware caught: FM9
+  parameters live per channel, not per scene, so when several target scenes
+  shared a channel a per-scene write loop had each later scene overwrite the
+  earlier one, and a two-scene copy came back 10/10 instead of 10/20. The fix
+  is the only decomposition the device's data model allows: copy the channel
+  parameters once each, then copy the per-scene channel and bypass assignments.
+  Hardware-confirmed, with a CI regression guard that models per-scene channels
+  (the sim cannot). GitHub #48 (owner, 2026-09-04).
 
 ## 0.9.0 (2026-09-04)
 
@@ -1113,6 +4667,7 @@ assuming every method works everywhere.
   Control Change by the shared SendGuard, and the pedal's serial
   control port is opened read-only, since firmware and bootloader
   traffic travels over that kind of channel on an undecoded device.
+
 ### Fixed (AI settings review round two, 2026-08-24)
 - Selecting Auto clears a `PLANNER_BACKEND` pin instead of being unable to
   override one. A stored backend of `""` used to be indistinguishable from

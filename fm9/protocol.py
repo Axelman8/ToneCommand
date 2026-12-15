@@ -25,6 +25,9 @@ from dataclasses import dataclass
 
 MFR = (0x00, 0x01, 0x74)
 MODEL_FM9 = 0x12
+#: #212: from preset files (docs/HARDWARE-VALIDATION.md: III 0x10, FM3 0x11,
+#: FM9 0x12), not yet seen live from an FM3.
+MODEL_FM3 = 0x11
 
 # Official (Rev 1.4 PDF)
 FN_BYPASS = 0x0A          # id id dd; dd: 0 engaged, 1 bypassed, 7F query
@@ -523,12 +526,30 @@ EMPTY_SLOT_NAME = "<EMPTY>"     # the FM9's own marker for an unused slot
 # the same 512 slots 1..512, so anything a human reads needs +1. Verified on
 # hardware: wire 0 is '59 Bassguy', which FM9-Edit lists as 001, and a chain
 # built at wire 386 appears in FM9-Edit as 387.
+#
+# #308: the FM3 does not. Its front panel shows wire 0 as 000 (fw 13.00, a
+# tester's unit), so the offset belongs to the connected device. The device
+# handle sets it when it connects (FM9.EDITOR_OFFSET); 1 until then.
 PRESET_COUNT = 512
+FM9_EDITOR_OFFSET = 1
+_editor_offset = FM9_EDITOR_OFFSET
+
+
+def set_editor_offset(offset: int) -> None:
+    """What the connected unit adds to a wire number to show it (0 or 1)."""
+    global _editor_offset
+    if offset not in (0, 1):
+        raise ValueError(f"editor offset must be 0 or 1, not {offset!r}")
+    _editor_offset = offset
+
+
+def editor_offset() -> int:
+    return _editor_offset
 
 
 def editor_number(wire_preset: int) -> int:
-    """Wire preset number as FM9-Edit and the front panel show it."""
-    return wire_preset + 1
+    """Wire preset number as the connected unit's front panel shows it."""
+    return wire_preset + _editor_offset
 
 
 def slot_label(wire_preset: int) -> str:
@@ -672,4 +693,80 @@ def parse_status_dump(data: list[int]) -> list[BlockStatus] | None:
         eid = decode14(body[i], body[i + 1])
         dd = body[i + 2]
         out.append(BlockStatus(eid, bool(dd & 1), (dd >> 1) & 0x07, (dd >> 4) & 0x07))
+    return out
+
+
+# --- #212: what may reach an FM3 ------------------------------------------
+#
+# Exact forms only: the reads, plus the two writes proven on a real FM3
+# (#40: block bypass and channel, edit buffer only). Exact forms only, all from the official Rev 1.4 spec except the firmware
+# query (community, Axe-Fx II heritage, a read). Nothing from the editor
+# protocol (fn 0x01): the FM9's own "get parameter" is a typed SET of 0.0,
+# which on an FM3, whose parameter map differs (#40), could write.
+
+def _scene_arg(v: int) -> bool:
+    return v == 0x7F or 0 <= v <= 7
+
+
+def fm3_allowed(frame: list[int]) -> bool:
+    """True when `frame` (F0 ... F7) is one of the forms an FM3 may receive."""
+    if len(frame) < 8 or frame[0] != 0xF0 or frame[-1] != 0xF7:
+        return False
+    if tuple(frame[1:4]) != MFR or frame[4] not in (MODEL_FM9, MODEL_FM3):
+        return False
+    body = frame[1:-2]
+    if checksum(body) != frame[-2]:
+        return False
+    fn, payload = frame[5], frame[6:-2]
+    if fn == FN_PATCH_NAME:
+        return len(payload) == 2
+    if fn in (FN_SCENE_NAME, FN_SCENE):
+        return len(payload) == 1 and _scene_arg(payload[0])
+    if fn == FN_BYPASS:
+        # 0x7F queries; 0 engage / 1 bypass is the documented write, proven
+        # on an FM3 (fw 13.00) by write and read-back on two blocks (#40).
+        return len(payload) == 3 and payload[2] in (0, 1, 0x7F)
+    if fn == FN_CHANNEL:
+        # 0x7F queries; 0-3 (A-D) is the documented write, proven the same
+        # way (#40).
+        return len(payload) == 3 and payload[2] in (0, 1, 2, 3, 0x7F)
+    if fn in (FN_STATUS_DUMP, FN_FIRMWARE):
+        return payload == []
+    if fn == FN_TEMPO_BPM:
+        return payload == [0x7F, 0x7F]
+    if fn == FN_BULK_READ:
+        # #40: the whole-block read, a read only; the FM3 answers it in its
+        # own parameter order (fm9/fm3_map.py).
+        return len(payload) == 2
+    if fn == FN_PARAM:
+        return _fm3_knob_write(payload)
+    return False
+
+
+def _fm3_knob_write(payload: list[int]) -> bool:
+    """#40: the knob write (sub 0x52, a value 0..1) for one of the FM3
+    settings measured on a real unit, at the FM3's own parameter id. Proven
+    by write, read-back and restore on a real FM3 (tools/fm3_param_write.py,
+    2026-11-22). Every other sub, block or setting stays refused."""
+    from fm9 import fm3_map
+    if len(payload) != 15 or tuple(payload[0:2]) != SUB_SET_CONTINUOUS:
+        return False
+    if any(payload[11:15]) or payload[10] > 0x0F:
+        # the fifth septet carries only the float's top four bits
+        return False
+    words = fm3_map.WRITABLE_WORDS.get(decode14(payload[2], payload[3]))
+    if not words or decode14(payload[4], payload[5]) not in words:
+        return False
+    value = decode_f32_septets(payload[6:11])
+    return 0.0 <= value <= 1.0
+
+
+def readdress(frame: list[int], model: int) -> list[int]:
+    """The same frame addressed to another model of the family, checksum
+    recomputed. A no-op when it already carries `model`."""
+    if frame[4] == model:
+        return list(frame)
+    out = list(frame)
+    out[4] = model
+    out[-2] = checksum(out[1:-2])
     return out

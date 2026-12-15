@@ -33,6 +33,7 @@ from __future__ import annotations
 
 import copy
 import struct
+import time
 from types import SimpleNamespace
 
 from . import protocol as p
@@ -156,6 +157,9 @@ def _default_preset(number: int, reg: Registry) -> dict:
     }
 
 
+GLOBAL_EID = 1        # system settings, effect id 1 (#66)
+
+
 class SimState:
     def __init__(self, reg: Registry | None = None):
         self.reg = reg or Registry()
@@ -164,6 +168,12 @@ class SimState:
         self.empty_slots: dict[int, str] = dict(SIM_EMPTY_SLOTS)
         self.buffer = self._load(0)
         self.scene = 1
+        # System settings (effect id 1, #66): one row, not part of any
+        # preset, so a preset select leaves it alone. Zeroed, as the
+        # hardware's are not: the spike (#56) reads real values on the unit.
+        n_global = 1 + max((pid for (f, pid) in self.reg.params if f == "GLOBAL"),
+                           default=0)
+        self.globals: list[int] = [0] * n_global
         self.cursor = 0          # internal grid cursor (cell index)
         self.selected = False    # was a cell-select received since last insert
 
@@ -180,6 +190,8 @@ class SimState:
 
     # -- helpers --
     def block_param(self, eid, pid, ch=None):
+        if eid == GLOBAL_EID:
+            return self.globals[pid] if pid < len(self.globals) else None
         ch = self.buffer["scenes"][self.scene].get(eid, {}).get("channel", 0) if ch is None else ch
         rows = self.buffer["params"].get(eid)
         if rows is None or pid >= len(rows[0]):
@@ -187,6 +199,10 @@ class SimState:
         return rows[min(ch, len(rows) - 1)][pid]
 
     def set_block_param(self, eid, pid, wire, ch=None):
+        if eid == GLOBAL_EID:
+            if pid < len(self.globals):
+                self.globals[pid] = max(0, min(65534, int(wire)))
+            return
         ch = self.buffer["scenes"][self.scene].get(eid, {}).get("channel", 0) if ch is None else ch
         rows = self.buffer["params"].get(eid)
         if rows is not None and pid < len(rows[0]):
@@ -196,17 +212,21 @@ class SimState:
 class SimFM9Core:
     """Consumes protocol frames, mutates SimState, emits response frames."""
 
-    def __init__(self, state: SimState | None = None):
+    def __init__(self, state: SimState | None = None, model: int = p.MODEL_FM9):
         self.st = state or SimState()
+        # #212: the unit answers frames addressed to its own model and
+        # ignores the rest, which is how an FM3 treats an FM9 frame.
+        self.model = model
 
     def handle(self, frame: list[int]) -> list[list[int]]:
         d = frame[1:-1]                        # strip F0/F7 -> mido-style data
-        if list(d[:3]) != list(p.MFR) or d[3] != p.MODEL_FM9:
+        if list(d[:3]) != list(p.MFR) or d[3] != self.model:
             return []
         fn = d[4]
         body = d[5:-1]                          # strip checksum
         h = getattr(self, f"_fn_{fn:02x}", None)
-        return h(body) if h else []
+        replies = h(body) if h else []
+        return [p.readdress(r, self.model) for r in replies]
 
     # ---- preset install (0x77/0x78/0x79 dump receive) --------------------
     # The write direction is hardware-unverified everywhere, this simulator
@@ -258,17 +278,29 @@ class SimFM9Core:
         return [p.envelope(0x64, [0x79, 0x00, 0x0A])]
 
     # ---- user-cab (IR) install and read-back (0x19, 0x7A/0x7B/0x7C) ------
+    # The write head's index layout and the per-frame ack are the captured
+    # FM9-Edit behaviour (issue #43, 2026-09-19): head `lo, 0x10|hi, 00,
+    # tag`, and the unit answers fn 0x64 `<fn> 00` to every cab frame.
+    def _cab_ack(self, fn):
+        return [p.envelope(0x64, [fn, 0x00])]
+
     def _fn_7a(self, b):
-        self._cab_install = {"slot": ((b[0] & 0x7F) << 7) | (b[1] & 0x7F),
+        from . import cabfile
+        slot = cabfile.head_index(list(b))
+        if slot is None:                 # not the captured layout: no ack
+            self._cab_install = None
+            return []
+        self._cab_install = {"slot": slot,
                              "tag": b[3] if len(b) > 3 else 0x10,
                              "chunks": []}
-        return []
+        return self._cab_ack(0x7A)
 
     def _fn_7b(self, b):
         pending = getattr(self, "_cab_install", None)
-        if pending is not None:
-            pending["chunks"].append(list(b))
-        return []
+        if pending is None:
+            return []
+        pending["chunks"].append(list(b))
+        return self._cab_ack(0x7B)
 
     def _fn_7c(self, b):
         pending = getattr(self, "_cab_install", None)
@@ -279,10 +311,10 @@ class SimFM9Core:
             self.user_cabs = {}
         self.user_cabs[(pending["slot"], pending["tag"])] = pending["chunks"]
         self.undecoded.add(
-            "user-cab install (0x7A/0x7B/0x7C write direction, model-byte "
-            "rewrite, slot addressing) is not hardware-verified; verify by "
-            "reading the cab back on a real unit")
-        return []
+            "user-cab install: the frames match FM9-Edit's captured write "
+            "byte for byte (#43) but the unit's own read-back is unsafe on "
+            "firmware 12.x; verify in FM9-Edit's cab manager or by ear")
+        return self._cab_ack(0x7C)
 
     def _fn_19(self, b):
         # A cab read ALWAYS answers: an empty slot answers with an all-0x7F
@@ -377,7 +409,9 @@ class SimFM9Core:
     # ---- bulk read ----
     def _fn_1f(self, b):
         eid = p.decode14(b[0], b[1])
-        if 3 <= eid <= 34:                       # modifier slots are readable
+        if eid == GLOBAL_EID:                    # system settings, one row
+            flat = list(self.st.globals)
+        elif 3 <= eid <= 34:                     # modifier slots are readable
             flat = list(self.st.buffer["modifiers"][eid - 2])
         else:
             rows = self.st.buffer["params"].get(eid)
@@ -395,8 +429,34 @@ class SimFM9Core:
         return frames
 
     # ---- editor protocol ----
+    @staticmethod
+    def cab_name_for(chunks) -> str:
+        """The name the simulator answers for an installed cab. A real unit
+        reads it out of the IR body, which is opaque to us (compressed or
+        encrypted, measured 2026-09-07), so the sim derives a stable name
+        from the body instead; tests expecting a match compute the same."""
+        import hashlib
+        h = hashlib.sha1(bytes(v & 0x7F for c in chunks for v in c))
+        return "IR-" + h.hexdigest()[:8].upper()
+
+    def _fn_01_4b(self, b):
+        """User-cab name by slot, the read FM9-Edit makes after a write
+        (captured 2026-09-19): the two slot bytes sit at b[7:9] in the head
+        layout; the answer packs the 32-byte name after 14 bytes."""
+        from . import cabfile
+        slot = cabfile.head_index(list(b[6:8]))
+        stored = getattr(self, "user_cabs", {}).get((slot, 0x10)) \
+            if slot is not None else None
+        name = self.cab_name_for(stored) if stored else p.EMPTY_SLOT_NAME
+        field = name.encode("ascii", "replace")[:p.NAME_FIELD_LEN]
+        field = field.ljust(p.NAME_FIELD_LEN, b"\x00")
+        return [p.envelope(0x01, [0x4B, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0,
+                                  *p.pack_chunked(field)])]
+
     def _fn_01(self, b):
         sub = (b[0], b[1])
+        if b[0] == 0x4B:
+            return self._fn_01_4b(b)
         if sub == (0x09, 0x00):
             return self._set_discrete(b)
         if sub == (0x52, 0x00):
@@ -419,7 +479,10 @@ class SimFM9Core:
                                       0x1A, 0x79, 0x65, 0x76, 0x03,
                                       0, 0, 0, 0])]
         if sub == (0x28, 0x00):
-            self.st.buffer["name"] = self._unpack_name(b)
+            # The unit keeps 31 usable characters of a PRESET name and reads it
+            # back with trailing spaces stripped (#246, 2026-10-09). Scene names
+            # are not measured, so they stay as sent.
+            self.st.buffer["name"] = self._unpack_name(b)[:31].rstrip()
             return []
         if sub == (0x2B, 0x00):
             self.st.buffer["scene_names"][b[4] + 1] = self._unpack_name(b)
@@ -430,6 +493,19 @@ class SimFM9Core:
             snap["number"] = slot
             self.st.presets[slot] = snap
             self.st.buffer = _copy_buffer(snap)
+            # #162: a stored preset that names a capture slot (integer field
+            # `capture_slot` on the buffer) references it; anything else, or
+            # a malformed value, references nothing.
+            store = getattr(self.st, "capture_store", None)
+            if store is not None:
+                store.unreference_preset(slot)
+                held = snap.get("capture_slot")
+                if isinstance(held, int) and not isinstance(held, bool):
+                    store.reference_capture(held, slot)
+                elif held is not None:
+                    # Ignored, and said so in the sim's diagnostic channel.
+                    self.undecoded.add(
+                        f"preset {slot}: capture_slot {held!r} is not an integer; no reference recorded")
             return []
         return []
 
@@ -607,6 +683,18 @@ WRITE_SUBS = {0x09, 0x52, 0x28, 0x2B, 0x26, 0x30, 0x32, 0x35}
 READ_SUBS = {0x2E, 0x1F}
 SETTLE = 0.08          # hardware settle window: reads inside it see OLD state
 
+#: The clock that window is measured against (#181). Injectable because the
+#: test proving "a read inside the window sees the old value" otherwise races
+#: the scheduler: under `-n auto` more than SETTLE seconds can pass between a
+#: write and the very next statement, the window closes, the simulator
+#: correctly answers the new value, and the test fails for the reason it
+#: exists to catch. It passed alone and on an idle machine every time, which
+#: is how it survived. CLAUDE.md is explicit that a test which passes on
+#: timing is not a pass, so the test owns the clock instead.
+#:
+#: The product path is unchanged: nothing but a test ever replaces this.
+SETTLE_CLOCK = time.monotonic
+
 
 def _classify(d):
     """'write' | 'read' | None for a mido-style frame body."""
@@ -618,7 +706,11 @@ def _classify(d):
             return "read"
         return None
     if fn in (0x0A, 0x0B):
-        return "write" if len(body) >= 3 else "read"
+        # bank/channel: [eid14, value] sets, [eid14, 0x7F] queries. Counting
+        # the query as a write refreshed the settle snapshot on every
+        # get_channel, which hid an immediate read-back after a write
+        # whenever ~100 ms happened to pass first (#169, the repoint test).
+        return "write" if len(body) >= 3 and body[2] != 0x7F else "read"
     if fn == 0x0C:
         return "write" if (body and body[0] != 0x7F) else "read"
     if fn == p.FN_TEMPO_BPM:
@@ -659,18 +751,17 @@ class _SimOut:
 
     def send(self, msg):
         if msg.type == "sysex":
-            import time as _time
             frame = [0xF0, *msg.data, 0xF7]
             d = frame[1:-1]
             kind = _classify(d) if len(d) > 5 else None
-            now = _time.monotonic()
+            now = SETTLE_CLOCK()
             if kind == "write":
                 self._note_undecoded(d)
                 # hardware applies writes asynchronously: snapshot the
                 # pre-write state so reads inside the settle window see it
                 if now >= self.core._snapshot_expire:
                     self.core._snapshot = _copy_buffer(self.core.st.buffer)
-                self.core._snapshot_expire = now + SETTLE
+                self.core._snapshot_expire = now + getattr(self.core, 'settle_window', SETTLE)
                 for resp in self.core.handle(frame):
                     self.inp.queue.append(SimpleNamespace(type="sysex", data=resp[1:-1]))
                 return
@@ -702,4 +793,64 @@ def SimFM9(registry: Registry | None = None) -> FM9:
     outp = _SimOut(core, inp)
     dev = FM9(registry=core.st.reg, ports=(inp, outp))
     dev.sim_core = core   # exposed for test assertions
+    # #162: the sim plays captures through an in-memory store, so Epic I's
+    # intake and build work is testable before the FM9 has a NAM protocol.
+    from fm9.captures import CaptureStore
+    dev.capture_store = CaptureStore(slots=8, formats=(".nam",))
+    core.st.capture_store = dev.capture_store
+    return dev
+
+
+def sim_from_reading(registry: Registry | None, cells, status) -> FM9:
+    """#247: a simulator whose loaded preset copies a unit's reading: its raw
+    grid cells (row, col, effect id as the grid reports it, pass-through,
+    cable mask) and its status dump (each block's bypass and channel), so a
+    plan's structural changes can be rehearsed through the same device code
+    before anyone confirms them. Parameters are zero: the rehearsal is about
+    where blocks go, not how they sound."""
+    dev = SimFM9(registry)
+    # A rehearsal, not an emulation of timing: the twin applies writes at
+    # once (no emulated settle window) and the device layer does not wait.
+    # Both or neither: a twin that still emulated the window would answer a
+    # read inside it with the old state and fail plans that land.
+    dev.sim_core.settle_window = 0.0
+    dev.settle_scale = 0
+    st = dev.sim_core.st
+    reg = st.reg
+    grid = {}
+    for c in cells or []:
+        cell = _Cell(c.effect_id, is_shunt=bool(c.is_shunt))
+        cell.cable_in_mask = int(c.cable_in_mask or 0)
+        grid[(c.row + 1, c.col + 1)] = cell
+    blocks = {b.effect_id: b for b in status or []}
+    params = {}
+    for eid in blocks:
+        fam = next((f for f, (base, count) in EFFECT_ID_BASE.items() if base <= eid < base + count), None)
+        n_params = 1 + max((pid for (f, pid) in reg.params if f == fam), default=0)
+        params[eid] = [[0] * n_params for _ in range(4 if eid not in (37, 42) else 1)]
+    state = {eid: {"bypassed": bool(b.bypassed), "channel": int(b.channel)} for eid, b in blocks.items()}
+    st.buffer = {
+        "number": st.buffer.get("number", 0), "name": "rehearsal",
+        "scene_names": {s: f"Scene {s}" for s in range(1, 9)},
+        "grid": grid,
+        "scenes": {s: {eid: dict(v) for eid, v in state.items()} for s in range(1, 9)},
+        "params": params,
+        "modifiers": {s: [0] * 25 for s in range(1, 33)},
+        "tempo": 120,
+    }
+    st.scene = 1
+    return dev
+
+
+def SimFM3(registry: Registry | None = None):
+    """#212: an FM3 backed by the simulator, answering only frames addressed
+    to the FM3's model byte. Its block complement is the FM9's here, which
+    the read-only FM3 never relies on: it reads names, scenes and the status
+    dump, nothing that depends on the parameter map."""
+    from fm9.device import FM3
+    core = SimFM9Core(SimState(registry), model=p.MODEL_FM3)
+    inp = _SimIn()
+    outp = _SimOut(core, inp)
+    dev = FM3(registry=core.st.reg, ports=(inp, outp))
+    dev.sim_core = core
     return dev

@@ -1,0 +1,220 @@
+[project]
+logo = "docs/img/logo.png"
+name = "fm9-tone"
+status_file = "handsoff-status.json"
+acceptance_file = "handsoff-acceptance.json"
+event_log = "handsoff-events.jsonl"
+verification_log = "handsoff-verifications.jsonl"
+
+[workflow]
+max_design_rounds = 3
+max_review_rounds = 3
+stall_minutes = 10
+require_live_verification = true
+# Pilot instruction 2026-09-19: no approval clicks in this repo; the independent
+# design and implementation reviews and the live verification still gate every run.
+deployment_requires_explicit_approval = false
+require_design_approval = false
+
+[execution]
+# These waivers are deliberate for a solo, unattended project. Since the rule
+# landed, configuration load refuses a waiver on any profile but dogfood, so
+# declaring it here is what makes the existing [workflow] waivers legal. Before
+# this, every Handsoff command on this project refused at config load.
+profile = "dogfood"
+
+[agents]
+architect = "host"
+supervisor = "host"
+implementer = "codex"
+reviewer = "codex"
+
+[models]
+architect = "default"
+supervisor = "default"
+implementer = "default"
+reviewer = "default"
+
+[checks]
+# Shell commands the supervisor actually runs via `handsoff_supervisor.py verify`.
+# Each criterion's evidence should point at one of these having run, not a
+# free-text claim. Example: commands = ["pytest tests/ -q", "npm test"]
+commands = [
+  "TONECOMMAND_SIM=1 .venv/bin/python -m pytest tests/test_fm3_readonly.py tests/test_report_bus.py tests/test_device_picker.py -q",
+  "TONECOMMAND_SIM=1 .venv/bin/python -m pytest tests/test_fm3_interface.py -q",
+  "TONECOMMAND_SIM=1 .venv/bin/python -m pytest tests/test_tone3000_auth.py -q -k 'pkce or url or exchange or refresh or store'",
+  "TONECOMMAND_SIM=1 .venv/bin/python -m pytest tests/test_tone3000_auth.py -q -k 'route or callback or status or logout'",
+  "TONECOMMAND_SIM=1 .venv/bin/python -m pytest tests/test_tone3000_auth.py -q -k 'fetch or entitle or replacement or ui'",
+  "TONECOMMAND_SIM=1 .venv/bin/python -m pytest tests/test_tone_match.py -q -k 'match or delta or direction'",
+  "TONECOMMAND_SIM=1 .venv/bin/python -m pytest tests/test_tone_match.py -q -k 'route or plan or ui or cli'",
+  "TONECOMMAND_SIM=1 .venv/bin/python -m pytest tests/test_sound_check_fix.py -q -k 'propose or move or clamp'",
+  "TONECOMMAND_SIM=1 .venv/bin/python -m pytest tests/test_sound_check_fix.py -q -k 'round or remeasure or cap'",
+  "TONECOMMAND_SIM=1 .venv/bin/python -m pytest tests/test_sound_check_fix.py -q -k 'route or plan or ui'",
+  "TONECOMMAND_SIM=1 .venv/bin/python -m pytest tests/test_midi_transport.py -q -k 'select or seam or sim'",
+  "TONECOMMAND_SIM=1 .venv/bin/python -m pytest tests/test_midi_transport.py -q -k 'supriya or fake or sysex'",
+  "TONECOMMAND_SIM=1 .venv/bin/python -m pytest tests/test_midi_transport.py -q -k 'pyproject or docs or cap'",
+  "TONECOMMAND_SIM=1 .venv/bin/python -m pytest tests/test_measure.py -q -k 'valid or spectrum or band'",
+  "TONECOMMAND_SIM=1 .venv/bin/python -m pytest tests/test_measure.py -q -k 'loud or balance or policy'",
+  "TONECOMMAND_SIM=1 .venv/bin/python -m pytest tests/test_measure.py -q -k 'stereo or dynamics or width'",
+  "TONECOMMAND_SIM=1 .venv/bin/python -m pytest tests/test_measure.py -q -k 'route or scenes or cli'",
+  ".venv/bin/python -m pytest tests/test_reamp.py -q -k 'device or channel or replay'",
+  "TONECOMMAND_SIM=1 .venv/bin/python -m pytest tests/test_reamp.py -q -k 'routing or restore or journal'",
+  ".venv/bin/python -m pytest tests/test_reamp.py -q -k 'capture or method'",
+  "TONECOMMAND_SIM=1 .venv/bin/python -m pytest tests/test_installed_packs.py -q -k 'record or find or listing'",
+  "TONECOMMAND_SIM=1 .venv/bin/python -m pytest tests/test_installed_packs.py -q -k 'compare or source'",
+  "TONECOMMAND_SIM=1 .venv/bin/python -m pytest tests/test_installed_packs.py -q -k 'evidence or reference'",
+  "TONECOMMAND_SIM=1 .venv/bin/python -m pytest tests/test_recipe_capture.py -q -k 'serial or validate or refuse'",
+  "TONECOMMAND_SIM=1 .venv/bin/python -m pytest tests/test_recipe_capture.py -q -k 'resolve or recipient'",
+  "TONECOMMAND_SIM=1 .venv/bin/python -m pytest tests/test_recipe_capture.py -q -k 'route or plan or save'",
+  ".venv/bin/python -m pytest tests/test_axechange.py -q -k 'parse or markup'",
+  "TONECOMMAND_SIM=1 .venv/bin/python -m pytest tests/test_axechange.py -q -k 'device or route or install'",
+  "TONECOMMAND_SIM=1 .venv/bin/python -m pytest tests/test_gallery_install.py -q -k 'order or line or relocate'",
+  "TONECOMMAND_SIM=1 .venv/bin/python -m pytest tests/test_gallery_install.py -q -k 'whitelist or refuse or blocks'",
+  ".venv/bin/python -m pytest tests/test_gallery_install.py -q -k 'page or ui'",
+  ".venv/bin/python -m pytest tests/test_nam_intake_set.py -q -k 'intake or mapping or duplicate'",
+  ".venv/bin/python -m pytest tests/test_nam_intake_set.py -q -k 'route or ui'",
+  ".venv/bin/python -m pytest tests/test_capture_failures.py -q",
+  ".venv/bin/python -m pytest tests/test_tonex_adapter.py -q -k 'list or capabilities'",
+  ".venv/bin/python -m pytest tests/test_tonex_adapter.py tests/test_capability_gates.py -q -k 'install or gate or no_write'",
+  ".venv/bin/python -m pytest tests/test_artist_pack.py -q -k resolve",
+  ".venv/bin/python -m pytest tests/test_artist_pack.py -q -k 'route or absent or bar'",
+  ".venv/bin/python -m pytest tests/test_gallery.py -q -k device",
+  ".venv/bin/python -m pytest tests/test_gallery.py -q -k 'firmware or no_device'",
+  ".venv/bin/python -m pytest tests/test_gallery.py -q -k 'fetch or cache'",
+  ".venv/bin/python -m pytest tests/test_gallery.py -q -k 'unpack or route or acquire'",
+  ".venv/bin/python -m pytest tests/test_cab_bank2_capture.py -q",
+  ".venv/bin/python -m pytest tests/test_cab_read_guard.py tests/test_cab_bank2_install.py -q",
+  ".venv/bin/python -m pytest tests/test_nam_captures.py -q -k scanner",
+  "TONECOMMAND_SIM=1 .venv/bin/python -m pytest tests/test_capability_gates.py -q",
+  ".venv/bin/python -m pytest tests/test_capability_gates.py -q -k audit",
+  ".venv/bin/python -m pytest tests/test_device_handle.py::test_routes_do_not_reach_into_private_device_methods -q",
+  "TONECOMMAND_SIM=1 .venv/bin/python -m pytest tests/test_capability_gates.py -q -k invariant",
+  ".venv/bin/python -m pytest tests/test_diagnostics.py -q",
+  ".venv/bin/python -m pytest tests/test_headrush_client.py -q",
+  ".venv/bin/python -m pytest tests/test_headrush_amp_models.py tests/test_grounding_envelope.py -q",
+  ".venv/bin/python -m pytest tests/test_headrush_schema.py -q",
+  "TONECOMMAND_SIM=1 .venv/bin/python -m pytest tests/test_cab_audition.py -q",
+  "TONECOMMAND_SIM=1 .venv/bin/python -m pytest tests/test_cab_audition.py -q -k cleanup",
+  "TONECOMMAND_SIM=1 .venv/bin/python -m pytest tests/test_cab_shortlist.py -q",
+  "TONECOMMAND_SIM=1 .venv/bin/python -m pytest tests/test_cab_read_guard.py -q",
+  ".venv/bin/python -m pytest tests/test_tone_review.py -q -k rule18",
+  ".venv/bin/python -m pytest tests/test_tone_review.py -q -k rule19",
+  ".venv/bin/python -m pytest tests/test_tone_review.py -q -k rule20",
+  ".venv/bin/python -m pytest tests/test_request_tension.py -q",
+  ".venv/bin/python -m pytest tests/test_validation.py -q -k conformance",
+  "TONECOMMAND_SIM=1 .venv/bin/python -m pytest tests/test_opaque_position.py -q",
+  "TONECOMMAND_SIM=1 .venv/bin/python -m pytest tests/test_device_context.py -q",
+  "TONECOMMAND_SIM=1 .venv/bin/python -m pytest tests/test_device_select.py -q",
+  ".venv/bin/python -m pytest tests/test_headrush_adapter.py -q",
+  ".venv/bin/python -m pytest tests/test_headrush_adapter.py -q -k readback",
+  ".venv/bin/python -m pytest tests/test_headrush_adapter.py -q -k allowlist",
+  ".venv/bin/python -m pytest tests/test_headrush_adapter.py -q -k evidence",
+  ".venv/bin/python -m pytest tests/test_headrush_sim.py tests/test_headrush_topology.py -q",
+  "TONECOMMAND_SIM=1 .venv/bin/python -m pytest tests/test_advisory.py -q",
+  "TONECOMMAND_SIM=1 .venv/bin/python -m pytest tests/test_advisory.py -q -k compare",
+  "TONECOMMAND_SIM=1 .venv/bin/python -m pytest tests/test_advisory.py -q -k gap",
+  "TONECOMMAND_SIM=1 .venv/bin/python -m pytest tests/test_advisory.py -q -k diagnose",
+  "TONECOMMAND_SIM=1 .venv/bin/python -m pytest tests/test_advisory.py -q -k chat",
+  ".venv/bin/python -m pytest tests/test_advisory_separation.py -q",
+  ".venv/bin/python -m pytest tests/test_grounding_reference.py -q",
+  "TONECOMMAND_SIM=1 .venv/bin/python -m pytest tests/test_cab_seam.py -q",
+  "TONECOMMAND_SIM=1 .venv/bin/python -m pytest tests/test_cab_seam.py -q -k on_rig",
+  "TONECOMMAND_SIM=1 .venv/bin/python -m pytest tests/test_cab_seam.py -q -k hints",
+  ".venv/bin/python -m pytest tests/test_tuning.py -q",
+  "TONECOMMAND_SIM=1 .venv/bin/python -m pytest tests/test_device_picker.py -q",
+  ".venv/bin/python -m pytest tests/test_nam_intake.py -q",
+  ".venv/bin/python -m pytest tests/test_capture_intent.py -q",
+  ".venv/bin/python -m pytest tests/test_gift_of_tone_catalog.py -q",
+  "scripts/no-test-kb-note.sh",
+  "TONECOMMAND_SIM=1 .venv/bin/python -m pytest tests/test_packaging.py -q -k 'root or spec'",
+  "TONECOMMAND_SIM=1 .venv/bin/python -m pytest tests/test_packaging.py -q -k 'smoke or port'",
+  ".venv/bin/python -m pytest tests/test_packaging.py -q -k 'workflow or docs'",
+  "TONECOMMAND_SIM=1 .venv/bin/python -m pytest tests/test_device_catalog.py -q -k 'catalog or recognise or nothing_sent'",
+  "TONECOMMAND_SIM=1 .venv/bin/python -m pytest tests/test_device_catalog.py -q -k 'state or stream'",
+  "TONECOMMAND_SIM=1 .venv/bin/python -m pytest tests/test_device_catalog.py -q -k 'card or page'",
+  ".venv/bin/python -m pytest tests/test_packaging.py -q -k 'subpackage or catalog'",
+  "TONECOMMAND_SIM=1 .venv/bin/python -m pytest tests/test_device_handle.py tests/test_capability_gates.py tests/test_ui_warning.py tests/test_device_picker.py tests/test_ui_syntax.py tests/test_ir2_adapter.py tests/test_ir2_product_loop.py -q",
+  ".venv/bin/python -m pytest tests/test_shard.py -q",
+  ".venv/bin/python -m pytest tests/test_packaging.py -q -k 'install_kind or refuse or setup_doc'",
+  "TONECOMMAND_SIM=1 .venv/bin/python -m pytest tests/test_owner_only.py tests/test_ai_settings.py tests/test_tone3000_auth.py -q",
+  ".venv/bin/python -m pytest tests/test_planner_grok.py tests/test_headrush_client.py -q",
+  "TONECOMMAND_SIM=1 .venv/bin/python -m pytest tests/test_text_size.py tests/test_device_catalog.py -q",
+  "TONECOMMAND_SIM=1 .venv/bin/python -m pytest tests/test_fm3_readonly.py -q -k 'model or guard or refuse'",
+  "TONECOMMAND_SIM=1 .venv/bin/python -m pytest tests/test_fm3_readonly.py -q -k 'state or select or plan or catalog or page'",
+  "TONECOMMAND_SIM=1 .venv/bin/python -m pytest tests/test_report_bus.py -q",
+  ".venv/bin/python -m pytest tests/test_riggraph.py -q",
+  "TONECOMMAND_SIM=1 .venv/bin/python -m pytest tests/test_rig_extract.py -q",
+  "TONECOMMAND_SIM=1 .venv/bin/python -m pytest tests/test_rig_explain.py -q -k 'explain or correct or route'",
+  "TONECOMMAND_SIM=1 .venv/bin/python -m pytest tests/test_rig_explain.py -q -k 'page or ui'",
+  "TONECOMMAND_SIM=1 .venv/bin/python -m pytest tests/test_describe.py tests/test_device_handle.py tests/test_capability_gates.py tests/test_ui_warning.py tests/test_ui_syntax.py -q",
+  "TONECOMMAND_SIM=1 .venv/bin/python -m pytest tests/test_device_handle.py tests/test_capability_gates.py tests/test_ui_warning.py tests/test_device_picker.py tests/test_ui_syntax.py tests/test_device_catalog.py tests/test_diagnostics.py tests/test_midi_transport.py tests/test_ir2_product_loop.py -q",
+  "TONECOMMAND_SIM=1 .venv/bin/python -m pytest tests/test_rig_image.py -q -k 'image or confine or temp'",
+  "TONECOMMAND_SIM=1 .venv/bin/python -m pytest tests/test_rig_image.py -q -k 'route or link or ready'",
+  "TONECOMMAND_SIM=1 .venv/bin/python -m pytest tests/test_rig_image.py -q -k 'page'",
+  ".venv/bin/python -m pytest tests/test_rigcompile.py -q",
+  "TONECOMMAND_SIM=1 .venv/bin/python -m pytest tests/test_rig_build.py -q -k 'brief or mode or blocker or store'",
+  "TONECOMMAND_SIM=1 .venv/bin/python -m pytest tests/test_rig_build.py -q -k 'fidelity'",
+  "TONECOMMAND_SIM=1 .venv/bin/python -m pytest tests/test_rig_build.py -q -k 'page'",
+  "TONECOMMAND_SIM=1 .venv/bin/python -m pytest tests/test_rig_compare.py -q -k 'compare'",
+  "TONECOMMAND_SIM=1 .venv/bin/python -m pytest tests/test_rig_compare.py -q -k 'route'",
+  "TONECOMMAND_SIM=1 .venv/bin/python -m pytest tests/test_capability_gates.py tests/test_device_handle.py -q",
+  "TONECOMMAND_SIM=1 .venv/bin/python -m pytest tests/test_rig_compare.py -q -k 'page'",
+  "TONECOMMAND_SIM=1 .venv/bin/python -m pytest tests/test_ui_syntax.py tests/test_chat.py -q",
+  "TONECOMMAND_SIM=1 .venv/bin/python -m pytest tests/test_rig_targets.py -q -k 'compile or target or faithful'",
+  "TONECOMMAND_SIM=1 .venv/bin/python -m pytest tests/test_rig_targets.py -q -k 'build or brief or fidelity'",
+  "TONECOMMAND_SIM=1 .venv/bin/python -m pytest tests/test_rig_build.py tests/test_ir2_product_loop.py -q",
+  "TONECOMMAND_SIM=1 .venv/bin/python -m pytest tests/test_rig_targets.py -q -k 'page or readback'",
+  "TONECOMMAND_SIM=1 .venv/bin/python -m pytest tests/test_ui_syntax.py -q",
+  "TONECOMMAND_SIM=1 .venv/bin/python -m pytest tests/test_updates.py -q",
+  "TONECOMMAND_SIM=1 .venv/bin/python -m pytest tests/test_cli_stdin.py -q",
+  "TONECOMMAND_SIM=1 .venv/bin/python -m pytest tests/test_planner_grok.py tests/test_planner_backends.py -q",
+  "TONECOMMAND_SIM=1 .venv/bin/python -m pytest tests/test_rig_targets.py -q",
+  "TONECOMMAND_SIM=1 .venv/bin/python -m pytest tests/test_transport_pass.py -q",
+  "TONECOMMAND_SIM=1 .venv/bin/python -m pytest tests/test_transport_pass.py -q -k packaging",
+  "TONECOMMAND_SIM=1 .venv/bin/python -m pytest tests/test_rig_compare.py -q",
+  "TONECOMMAND_SIM=1 .venv/bin/python -m pytest tests/test_rig_rackfx.py -q",
+  "TONECOMMAND_SIM=1 .venv/bin/python -m pytest tests/test_rig_rackfx.py -q -k 'name or rename'",
+  "TONECOMMAND_SIM=1 .venv/bin/python -m pytest tests/test_rig_rackfx.py -q -k 'tempo or tally'",
+  "TONECOMMAND_SIM=1 .venv/bin/python -m pytest tests/test_rig_placement.py -q -k 'anchor'",
+  "TONECOMMAND_SIM=1 .venv/bin/python -m pytest tests/test_rig_placement.py -q -k 'rig'",
+  "TONECOMMAND_SIM=1 .venv/bin/python -m pytest tests/test_rig_placement.py -q -k 'fit or dry'",
+  "TONECOMMAND_SIM=1 .venv/bin/python -m pytest tests/test_report_255.py -q -k 'message'",
+  "TONECOMMAND_SIM=1 .venv/bin/python -m pytest tests/test_fm3_interface.py tests/test_report_bus.py -q",
+  "TONECOMMAND_SIM=1 .venv/bin/python -m pytest tests/test_report_255.py -q -k 'report or unreadable'",
+  "TONECOMMAND_SIM=1 .venv/bin/python -m pytest tests/test_report_255.py -q -k 'describe'",
+  "TONECOMMAND_SIM=1 .venv/bin/python -m pytest tests/test_report_255.py -q -k 'grid or ghost'",
+  "TONECOMMAND_SIM=1 .venv/bin/python -m pytest tests/test_device_handle.py tests/test_capability_gates.py tests/test_rig_placement.py -q",
+  "TONECOMMAND_SIM=1 .venv/bin/python -m pytest tests/test_report_255.py -q -k 'binding or fm3_port or pair'",
+  "TONECOMMAND_SIM=1 .venv/bin/python -m pytest tests/test_fm3_interface.py tests/test_fm3_port_api.py -q",
+  "TONECOMMAND_SIM=1 .venv/bin/python -m pytest tests/test_device_discovery.py -q -k 'watch'",
+  "TONECOMMAND_SIM=1 .venv/bin/python -m pytest tests/test_device_discovery.py -q -k 'tonex'",
+  "TONECOMMAND_SIM=1 .venv/bin/python -m pytest tests/test_device_discovery.py -q -k 'usb or unknown or card'",
+  "TONECOMMAND_SIM=1 .venv/bin/python -m pytest tests/test_ddlp_probe.py -q",
+  "TONECOMMAND_SIM=1 .venv/bin/python -m pytest tests/test_device_catalog.py tests/test_capability_gates.py tests/test_device_handle.py -q",
+  "TONECOMMAND_SIM=1 .venv/bin/python -m pytest tests/test_rig_fourcable.py -q",
+  "TONECOMMAND_SIM=1 .venv/bin/python -m pytest tests/test_rig_multirig.py -q",
+  "TONECOMMAND_SIM=1 .venv/bin/python -m pytest tests/test_device_discovery.py -q -k windows",
+  "TONECOMMAND_SIM=1 .venv/bin/python -m pytest tests/test_riggraph.py tests/test_rigcompile.py tests/test_rig_rackfx.py tests/test_rig_explain.py tests/test_describe.py tests/test_rig_extract.py -q",
+  "TONECOMMAND_SIM=1 .venv/bin/python -m pytest tests/test_version_badge.py -q",
+]
+# Commands that verify the deployed system. Phase 8 is blocked until these
+# run successfully after deployment approval. This app has no hosted server;
+# "deployed" means pushed to origin/main, which is what a user's local
+# install pulls. Live proof is: the pushed commit's own files, run for real
+# through the actual replay tool (simulator device, not a mock of the tool).
+live_commands = [
+  "git fetch origin",
+  "git diff --quiet HEAD origin/main -- server.py fm9/adapter.py fm9/device.py tests/test_device_handle.py",
+  "TONECOMMAND_SIM=1 .venv/bin/python -m pytest tests/test_device_handle.py -q",
+  "TONECOMMAND_SIM=1 .venv/bin/python -m pytest tests/test_validation.py tests/test_modifiers.py -q",
+]
+# Per-command timeout. A hanging check is killed and recorded as exit 124
+# rather than hanging the Supervisor indefinitely.
+timeout_seconds = 600
+
+[agent_budget]
+architect = 120000
+supervisor = 40000
+implementer = 160000
+reviewer = 100000
+followup_design = 100000

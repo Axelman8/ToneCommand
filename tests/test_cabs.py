@@ -16,7 +16,7 @@ import server
 from fm9 import acquire, cabfile, protocol as p
 from fm9.sim import SimFM9
 
-UI = (Path(__file__).resolve().parent.parent / "ui" / "index.html").read_text()
+UI = (Path(__file__).resolve().parent.parent / "ui" / "index.html").read_text(encoding="utf-8")
 
 
 def make_cab(model=0x10, chunks=8, chunk_len=1282):
@@ -46,7 +46,9 @@ def test_retarget_rewrites_model_and_slot_with_valid_checksums():
     cf = cabfile.parse(make_cab(model=0x10), "U1-x.syx")
     frames = cabfile.retarget(cf, 4)
     assert all(f[4] == p.MODEL_FM9 for f in frames)
-    assert ((frames[0][6] << 7) | frames[0][7]) == 4
+    # the captured FM9-Edit head layout (#43): low septet, 0x10 | high
+    assert frames[0][6:8] == [0x04, 0x10]
+    assert cabfile.head_index(frames[0][6:-2]) == 4
     assert all(p.checksum(f[1:-2]) == f[-2] for f in frames)
 
 
@@ -68,6 +70,9 @@ def test_the_cab_family_is_not_on_the_main_send_surface():
 @pytest.fixture
 def client(monkeypatch):
     monkeypatch.setenv("TONECOMMAND_CAB_SLOTS", "0-15")
+    # The fn 0x19 read is off by default since #43 (it hangs fw 12.x); the
+    # simulator is the one place it is safe, so these tests opt in.
+    monkeypatch.setenv("TONECOMMAND_ALLOW_CAB_READ", "1")
     monkeypatch.setattr(server, "_fm9", SimFM9(server.reg))
     monkeypatch.setattr(server, "_gig_mode", {"on": False})
     monkeypatch.setattr(server, "_install_cache", {})
@@ -81,14 +86,14 @@ def _stage(client, raw):
     return digest
 
 
-def test_install_ir_and_read_back_byte_identical(client):
+def test_install_ir_and_the_unit_names_the_slot(client):
     h = _stage(client, make_cab())
     out = client.post("/api/install-cab",
-                      json={"hash": h, "bank": 1, "number": 1,
+                      json={"hash": h, "slot": 0,
                             "filename": "U1-Cab_Test.syx"}).json()
     assert out["ok"] is True
-    assert out["bank"] == 1 and out["number"] == 1
-    assert "byte-identical" in out["detail"]
+    assert out["slot"] == 0 and out["editor"] == "U1.0001"
+    assert "verified by the unit" in out["detail"]
     assert any("user-cab install" in u
                for u in server._fm9.sim_core.undecoded)
 
@@ -137,7 +142,7 @@ def test_a_purchased_bundle_installs_preset_and_cabs_where_the_map_says(
     import io
     import zipfile
     from tests.test_install import make_file
-    monkeypatch.setenv("TONECOMMAND_CAB_SLOTS", "512-1023")   # bank 2
+    monkeypatch.setenv("TONECOMMAND_CAB_SLOTS", "64-127")     # slot 72 in it
     monkeypatch.setattr(server, "_preset_cache", {"slots": None})
     buf = io.BytesIO()
     with zipfile.ZipFile(buf, "w") as z:
@@ -159,8 +164,15 @@ def test_a_purchased_bundle_installs_preset_and_cabs_where_the_map_says(
     assert out["ok"] is True and out["read_back"] == "BT Test"
     cab = client.post("/api/install-cab", json={
         "hash": d["cabs"][0]["hash"], "bank": 2, "number": 72,
-        "filename": "cabs/BT_Cab_01.syx"}).json()
-    assert cab["ok"] is True and "byte-identical" in cab["detail"]
+        "filename": "cabs/BT_Cab_01.syx", "name": d["cabs"][0]["label"]}).json()
+    # Bank 2 is the USER bank, Number 72 is slot 72 (U1.0073): sent as
+    # FM9-Edit sends it, acked frame by frame, and the unit's name read
+    # says a cab is there (#43). The simulator cannot know the cab's name
+    # (it is inside the opaque body), so `verified` stays false here; on
+    # hardware the name matched the bundle map's.
+    assert cab["ok"] is True and cab["slot"] == 72
+    assert cab["editor"] == "U1.0073"
+    assert cab["verified"] is False and "expected 'BT_Cab_01'" in cab["detail"]
 
 
 def test_a_bundle_for_another_device_is_refused():

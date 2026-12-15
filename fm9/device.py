@@ -12,8 +12,9 @@ from dataclasses import dataclass
 
 import mido
 
+from . import cabfile
 from . import protocol as p
-from .adapter import Capabilities, ReadPath
+from .adapter import Capabilities, GridPos, ReadPath, Topology
 from .registry import Registry, ParamSpec
 from .safety import sysex_guard
 from .signal_path import scene_alive
@@ -77,14 +78,14 @@ def get_store_slots_spec() -> tuple[str, str]:
     path = store_slots_path()
     if path.exists():
         try:
-            got = json.loads(path.read_text())
+            got = json.loads(path.read_text(encoding="utf-8"))
             if isinstance(got, dict) and isinstance(got.get("slots"), str):
                 return got["slots"], "app"
         except (json.JSONDecodeError, ValueError, OSError):
             pass          # a corrupt file must not silently widen anything
     env_file = Path(__file__).resolve().parent.parent / ".env"
     if env_file.exists():
-        for line in env_file.read_text().splitlines():
+        for line in env_file.read_text(encoding="utf-8").splitlines():
             if line.strip().startswith("TONECOMMAND_STORE_SLOTS="):
                 return line.split("=", 1)[1].strip(), ".env"
     return "", "unset"
@@ -98,7 +99,7 @@ def set_store_slots_spec(raw: str) -> tuple[str, str]:
         raise PermissionError(
             "TONECOMMAND_STORE_SLOTS is pinned in the environment; change it "
             "there rather than in the app")
-    store_slots_path().write_text(json.dumps({"slots": raw.strip()}, indent=1))
+    store_slots_path().write_text(json.dumps({"slots": raw.strip()}, indent=1), encoding="utf-8")
     return get_store_slots_spec()
 
 
@@ -120,7 +121,7 @@ def get_cab_slots() -> set[int]:
     if not raw:
         env_file = Path(__file__).resolve().parent.parent / ".env"
         if env_file.exists():
-            for line in env_file.read_text().splitlines():
+            for line in env_file.read_text(encoding="utf-8").splitlines():
                 if line.strip().startswith("TONECOMMAND_CAB_SLOTS="):
                     raw = line.split("=", 1)[1].strip()
                     break
@@ -185,6 +186,61 @@ def _parse_slots(raw: str) -> set[int]:
     return {n for n in slots if 0 <= n <= 511}
 
 
+#: Issue #43, measured 2026-09-05 on firmware 12.x: a single fn 0x19 user-cab
+#: read DISCONNECTED the FM9's MIDI and the unit needed a power cycle to come
+#: back. Ordinary reads immediately before it were fine. The read is off by
+#: default at the transport layer: refused before any frame is built. Since
+#: 2026-09-19 no install needs it: the write is FM9-Edit's own captured
+#: layout, acked per frame, and the slot's name is read back with fn 0x01
+#: sub 0x4B, the read the editor itself makes (read_user_cab_name).
+CAB_READ_FLAG = "TONECOMMAND_ALLOW_CAB_READ"
+CAB_READ_REFUSED = (
+    "user-cab read (fn 0x19) is disabled: on firmware 12.x it disconnects the "
+    "FM9's MIDI and the unit needs a power cycle to recover (issue #43). "
+    "Installs do not need it: a .syx cab goes in through /api/install-cab "
+    "and is verified by the unit's own name read; a WAV goes in through "
+    "Fractal's Cab-Lab 4 (free) at 48 kHz, then select the slot from here. "
+    "Set " + CAB_READ_FLAG + "=1 only to investigate on a unit you are "
+    "prepared to power cycle."
+)
+
+
+#: The Cab block's bank id for the player's own IRs (0 FACTORY 1, 1 FACTORY
+#: 2, 2 USER, 3 LEGACY, 4 SCRATCHPAD), the bank a Bundle-Map means by Bank=2.
+USER_CAB_BANK_ID = 2
+
+
+def cab_read_guard() -> None:
+    """Refuse the fn 0x19 read unless the operator opted in. First statement
+    of every entry point that could lead to it, so nothing is built or sent
+    before the check."""
+    import os
+    if os.environ.get(CAB_READ_FLAG, "").strip() != "1":
+        raise RuntimeError(CAB_READ_REFUSED)
+
+
+@dataclass
+class CabInstall:
+    """What install_user_cab_slot did. `verified` is True only when the
+    unit's own per-slot name read (fn 0x01 sub 0x4B, the read FM9-Edit
+    makes after its writes) shows a cab in the slot afterwards and, when
+    the caller named the cab it expected (a bundle map does), that name.
+    `note` is the one-line account for the API and the UI."""
+    cf: object
+    slot: int
+    verified: bool
+    note: str
+    name_before: str | None = None
+    name_after: str | None = None
+    acks: int = 0
+    landed: bool = False      # the unit reports a cab in the slot afterwards
+
+    @property
+    def editor(self) -> str:
+        """As FM9-Edit lists it: one flat bank, 1-based."""
+        return f"U1.{self.slot + 1:04d}"
+
+
 @dataclass
 class SetResult:
     ok: bool
@@ -193,8 +249,30 @@ class SetResult:
     display_after: float | str | None
 
 
+def _settle(dev, seconds: float) -> None:
+    """Wait for the unit to settle, scaled by the handle's settle_scale (1 by
+    default, so a stand-in object without the attribute waits in full; a
+    rehearsal twin sets 0, #247)."""
+    scale = getattr(dev, "settle_scale", 1.0)
+    if scale:
+        time.sleep(seconds * scale)
+
+
 class FM9:
-    def __init__(self, registry: Registry | None = None, port_hint: str = "fm9",
+    #: #212: what this class talks to. An FM3 is the same family through the
+    #: same code, addressed with its own model byte (FM3 below).
+    LABEL = "FM9"
+    PORT_HINT = "fm9"
+    #: #308: what the front panel adds to a wire preset number. 1 on the FM9.
+    EDITOR_OFFSET = p.FM9_EDITOR_OFFSET
+
+    #: #247: how long this handle waits for the unit to settle, as a
+    #: fraction of each wait. 1 for every real device; a rehearsal twin
+    #: (fm9.sim.sim_from_reading) sets 0, since the simulator answers at once.
+    settle_scale: float = 1.0
+
+
+    def __init__(self, registry: Registry | None = None, port_hint: str | None = None,
                  ports=None):
         """`ports=(inp, outp)` injects transport objects (used by fm9.sim for
         hardware-free testing); default discovers the real FM9 over mido."""
@@ -202,12 +280,20 @@ class FM9:
         if ports is not None:
             self.inp, self.outp = ports
         else:
-            ins = [n for n in mido.get_input_names() if port_hint in n.lower()]
-            outs = [n for n in mido.get_output_names() if port_hint in n.lower()]
-            if not ins or not outs:
-                raise FM9NotFound("FM9 MIDI ports not found; is it connected and powered on?")
-            self.inp = mido.open_input(ins[0])
-            self.outp = mido.open_output(outs[0])
+            # Issue #172: the transport picks the binding (python-rtmidi
+            # through mido, or supriya-midi on a Python it has no wheel for)
+            # and hands back the same port shape the simulator uses.
+            from fm9 import midi_transport
+            try:
+                if self.PORT_HINT == "fm3":
+                    self.inp, self.outp = midi_transport.open_ports("fm3", exact_name=port_hint)
+                else:
+                    self.inp, self.outp = midi_transport.open_ports(port_hint or self.PORT_HINT)
+            except midi_transport.TransportError as e:
+                raise FM9NotFound(str(e))
+        # Before the first frame below: a model that restricts what it sends
+        # wraps the port here, so no path in this class can go around it.
+        self.outp = self._wrap_output(self.outp)
         # per-effect channel info, refreshed from status dumps
         self._channels: dict[int, int] = {}
         self._current_channel: dict[int, int] = {}
@@ -219,10 +305,16 @@ class FM9:
         self._drain()
         if self.current_preset() is None:
             self.close()
+            if self.PORT_HINT == "fm3":
+                from fm9 import midi_transport
+                raise FM9NotFound(midi_transport.fm3_connection_failure("silent"))
             raise FM9NotFound(
-                "FM9 port opened but the device did not answer a preset-name "
+                f"{self.LABEL} port opened but the device did not answer a preset-name "
                 "query. Either it is still booting, FM9-Edit is running, or a "
                 "zombie process is holding the MIDI port (ps aux | grep python).")
+        # #308: only once the unit answered, so a failed connect to one model
+        # cannot renumber the presets of another that is still in use.
+        p.set_editor_offset(self.EDITOR_OFFSET)
 
     # What the FM9 can actually answer. Every field here is backed by
     # hardware sessions, not by the manual: SysEx reads answer on the same
@@ -231,15 +323,61 @@ class FM9:
     # reads back before reporting.
     CAPABILITIES = Capabilities(
         read_path=ReadPath.DEVICE,
-        split_transport=False,
-        reads_by_slot=True,
+        observes_foreign_writes=False,
+        reads_slot_names=True,
+        reads_slot_state=True,
         verifies_writes=True,
         has_scenes=True,
         stores_presets=True,
+        topology=Topology.CONSTRUCTED,   # arbitrary cables, drawn by the caller
+        has_modifiers=True,
+        installs_files=True,
+        can_rename=True,
+        # False on measurement, not on omission. The FM9 stores bypass and
+        # channel PER SCENE, so every scene fully determines every block and
+        # there is no wire encoding for "leave this slot alone". Claiming the
+        # capability and swallowing a NO_CHANGE write would be the exact
+        # dishonesty Capabilities exists to prevent (#109, #33).
+        composable_scene_slots=False,
+        # #162: no capture protocol on this firmware (Epic I, I0 waits on
+        # Fractal shipping the NAM block for the FM9). The sim overrides this
+        # with an in-memory store so Epic I can be built against the primitive.
+        plays_captures=False,
     )
 
+    def _wrap_output(self, outp):
+        """The FM9 sends through its port as opened."""
+        return outp
+
     def capabilities(self) -> Capabilities:
-        return self.CAPABILITIES
+        caps = self.CAPABILITIES
+        if getattr(self, "capture_store", None) is not None:
+            from dataclasses import replace
+            return replace(caps, plays_captures=True)
+        return caps
+
+    # -- #162 capture-slot primitive -----------------------------------------
+    # Backed by `capture_store` when one is attached (the sim), else the
+    # honest no-captures answer. The real FM9 backend arrives with I4.
+
+    def _captures(self):
+        store = getattr(self, "capture_store", None)
+        if store is not None:
+            return store
+        from fm9.captures import NoCaptures
+        return NoCaptures()
+
+    def capture_capabilities(self):
+        return self._captures().capture_capabilities()
+
+    def list_captures(self) -> list:
+        return self._captures().list_captures()
+
+    def install_capture(self, record, raw: bytes, slot: int):
+        return self._captures().install_capture(record, raw, slot)
+
+    def remove_capture(self, slot: int):
+        return self._captures().remove_capture(slot)
 
     def __enter__(self):
         return self
@@ -322,7 +460,7 @@ class FM9:
                     raise RuntimeError(
                         f"device rejected fn 0x{fn:02X}: "
                         f"{RESULT_CODES.get(code, f'result 0x{code:02X}')}")
-            time.sleep(0.005)
+            _settle(self, 0.005)
         return None
 
     # --- official surface ---
@@ -472,7 +610,7 @@ class FM9:
         bank, pc = divmod(preset, 128)
         self.outp.send(mido.Message("control_change", control=0, value=bank))
         self.outp.send(mido.Message("program_change", program=pc))
-        time.sleep(0.4)
+        _settle(self, 0.4)
         return self.current_preset()
 
     # --- editor protocol (community, fw 11.x) ---
@@ -512,7 +650,7 @@ class FM9:
                     continue
                 if p.is_fractal(data, p.FN_BCAST_END):
                     return values if head and len(values) >= head[1] else values or None
-            time.sleep(0.002)
+            _settle(self, 0.002)
         return values or None
 
     def read_grid(self, timeout: float = 2.0):
@@ -520,15 +658,18 @@ class FM9:
         return self._request(p.build_request_grid_layout(), p.parse_grid_layout,
                              timeout)
 
-    def place_block(self, row_1based: int, col_1based: int, effect_id: int):
+    def place_block(self, position, effect_id: int):
         """Place a block (or 0 to clear) at a grid cell. Edit buffer only.
+        `position` is a GridPos or a plain (row_1based, col_1based) pair:
+        the FM9's geometry behind the contract's opaque position (#123).
         Sends the cell-select first; without it the insert lands on the
         device's internal cursor instead of the target cell."""
+        row_1based, col_1based = GridPos(*position)
         self._drain()
         self._send(p.build_select_grid_cell(row_1based, col_1based))
-        time.sleep(0.05)
+        _settle(self, 0.05)
         self._send(p.build_set_grid_cell(row_1based, col_1based, effect_id))
-        time.sleep(0.3)
+        _settle(self, 0.3)
 
     def send_preset_file(self, syx_bytes: bytes) -> bool:
         """Send a .syx preset dump (0x77/0x78/0x79 chain addressed to the
@@ -549,8 +690,8 @@ class FM9:
         self._drain()
         for m in msgs:
             self._send(m)
-            time.sleep(0.06)
-        time.sleep(1.0)
+            _settle(self, 0.06)
+        _settle(self, 1.0)
         return True
 
     def store_preset(self, slot: int):
@@ -571,32 +712,17 @@ class FM9:
                 f"slots are {p.slot_set_label(allowed)}")
         self._drain()
         self._send(p.build_store_preset(slot))
-        time.sleep(1.5)
+        _settle(self, 1.5)
         return self.current_preset()
 
-    def install_preset(self, raw: bytes, slot: int, name: str | None = None):
-        """Send a validated preset file to a whitelisted slot.
-
-        The recipe is the official editor's own store path (Ghidra-decoded
-        upstream): the file's frames verbatim, header retargeted to `slot`.
-        When `name` is given, the embedded preset name is replaced first
-        and the footer refolded, so the slot ends up carrying the owner's
-        chosen name. The host-to-device direction is hardware-UNVERIFIED
-        territory, so the caller must verify by reading the slot's name
-        back; this method only transmits. Same whitelist, same refusals,
-        as store_preset: this writes flash.
+    def load_preset_buffer(self, raw: bytes, name: str | None = None):
+        """Dump a validated preset file into the EDIT BUFFER, rename it there
+        when `name` is given, and stop: nothing is stored. This is the first
+        half of install_preset, split out (#155/#164) so a caller can change
+        the loaded preset (repoint its Cab block) and then store exactly
+        once. Volatile only; the whitelist is checked at store time.
         """
         from fm9 import presetfile
-        allowed = get_store_slots()
-        if not allowed:
-            raise PermissionError(
-                "installing is disabled: no store slots configured. Set "
-                "TONECOMMAND_STORE_SLOTS (env or .env) with slots on YOUR "
-                "unit that are safe to overwrite")
-        if slot not in allowed:
-            raise PermissionError(
-                f"install to slot {p.slot_label(slot)} refused: configured "
-                f"store slots are {p.slot_set_label(allowed)}")
         pf = presetfile.parse(raw)          # re-validated at this boundary
         # FM9-Edit's own recipe, captured on the wire 2026-09-03: a sub 0x27
         # "prepare", then the preset dumped into the EDIT BUFFER (header
@@ -612,18 +738,44 @@ class FM9:
         for frame in frames:
             self.install_guard.check(frame[5])
             self._send_await_dump_ack(frame)
-        time.sleep(0.3)
+        _settle(self, 0.3)
         # Rename via the device's OWN name command on the buffer (not by
         # patching the file body: rewriting the name in the dump and
         # recomputing the footer produced a body the device rejected, so
         # the slot stored empty). The dump populated the buffer; rename it,
-        # then store.
+        # then the caller stores.
         if name and name.strip():
             self._send(p.build_rename_preset(name.strip()[:32]))
-            time.sleep(0.3)
+            _settle(self, 0.3)
             pf.name = name.strip()[:32]     # so verification expects this
+        return pf
+
+    def install_preset(self, raw: bytes, slot: int, name: str | None = None):
+        """Send a validated preset file to a whitelisted slot.
+
+        The recipe is the official editor's own store path (Ghidra-decoded
+        upstream): the file's frames verbatim, header retargeted to `slot`.
+        When `name` is given, the embedded preset name is replaced first
+        and the footer refolded, so the slot ends up carrying the owner's
+        chosen name. The host-to-device direction is hardware-UNVERIFIED
+        territory, so the caller must verify by reading the slot's name
+        back; this method only transmits. Same whitelist, same refusals,
+        as store_preset: this writes flash. load_preset_buffer then one
+        store (sub 0x26).
+        """
+        allowed = get_store_slots()
+        if not allowed:
+            raise PermissionError(
+                "installing is disabled: no store slots configured. Set "
+                "TONECOMMAND_STORE_SLOTS (env or .env) with slots on YOUR "
+                "unit that are safe to overwrite")
+        if slot not in allowed:
+            raise PermissionError(
+                f"install to slot {p.slot_label(slot)} refused: configured "
+                f"store slots are {p.slot_set_label(allowed)}")
+        pf = self.load_preset_buffer(raw, name)
         self._send(p.build_store_preset(slot))   # fn 0x01 sub 0x26, allowed
-        time.sleep(1.5)                     # let flash settle before reads
+        _settle(self, 1.5)                     # let flash settle before reads
         return pf
 
     def _send_await_dump_ack(self, frame, timeout: float = 2.0):
@@ -643,7 +795,7 @@ class FM9:
                 d = list(msg.data)
                 if len(d) > 5 and d[4] == 0x64 and d[5] == want:
                     return d
-            time.sleep(0.002)
+            _settle(self, 0.002)
         return None                         # proceed; the read-back is the judge
 
     def install_user_cab(self, raw: bytes, slot: int, filename: str = ""):
@@ -655,7 +807,6 @@ class FM9:
         had) and the slot addressing are UNVERIFIED on hardware until the
         first live install; callers verify via read_user_cab.
         """
-        from fm9 import cabfile
         allowed = get_cab_slots()
         if not allowed:
             raise PermissionError(
@@ -669,9 +820,7 @@ class FM9:
                 f"IR install to user cab {slot + 1} (index {slot}) refused: "
                 f"configured cab slots are "
                 f"{sorted(allowed)[0]}-{sorted(allowed)[-1]}")
-        cf, _idx, _tag = self.install_user_cab_at(raw, 1, slot + 1,
-                                                  filename)
-        return cf
+        return self.install_user_cab_slot(raw, slot, filename).cf
 
     def read_user_cab_addr(self, idx: int, tag: int, timeout: float = 4.0):
         """Request the user cab at (idx, tag) back via fn 0x19.
@@ -679,8 +828,10 @@ class FM9:
         Returns (head_payload, chunk_payloads) when the device answered,
         else None. An empty slot still ANSWERS (all-0x7F body per the
         upstream capture), which is what makes read-probing a destination
-        safe and conclusive before any write.
+        safe and conclusive before any write. Not on firmware 12.x, where
+        the read itself hangs the port (issue #43): see cab_read_guard.
         """
+        cab_read_guard()
         req = p.envelope(0x19, [(idx >> 7) & 0x7F, idx & 0x7F, tag & 0x7F])
         self.cab_guard.check(req[5])
         self._drain()
@@ -701,81 +852,164 @@ class FM9:
                 elif data[4] == 0x7C:
                     done = True
                     break
-            time.sleep(0.005)
+            _settle(self, 0.005)
         if head is None and not chunks:
             return None
         return (head or [], chunks)
 
-    #: How a (bank, number) shown by the editor might encode on the wire.
-    #: Candidate A: the head tag carries the bank (0x10 = bank 1). B: a
-    #: flat index across 512-slot banks under the captured 0x10 tag.
-    #: NEITHER is assumed: the device is read-probed and only an encoding
-    #: it answered for is ever used to write. See install_user_cab_at.
-    @staticmethod
-    def _cab_addr_candidates(bank: int, number: int):
-        yield (number - 1, 0x10 + (bank - 1))
-        yield ((bank - 1) * 512 + (number - 1), 0x10)
+    #: Why an install that was acked but whose name did not read back as
+    #: expected is reported unverified. One line, as the API shows it.
+    CAB_NAME_MISMATCH = ("the unit accepted every frame but the slot's name "
+                         "reads back differently; check it in FM9-Edit's "
+                         "cab manager (refresh its list) or audition it")
 
-    def probe_cab_encoding(self, bank: int, number: int):
-        """The (idx, tag) this device actually answers for (bank, number).
+    def read_user_cab_name(self, slot: int, timeout: float = 1.5) -> str | None:
+        """The name the unit holds for flat user-cab `slot`, or None when
+        it did not answer. fn 0x01 sub 0x4B with the same two slot bytes
+        as the write head: captured from FM9-Edit right after its write
+        (issue #43, 2026-09-19), decoded to the cab's name, and read on
+        hardware for ten slots at once with no hang; an empty slot answers
+        `<EMPTY>`. Safe where fn 0x19 is not."""
+        if not 0 <= slot <= cabfile.MAX_SLOT:
+            raise ValueError(f"user cab slot {slot} is out of range")
+        req = p.envelope(0x01, [0x4B, 0, 0, 0, 0, 0,
+                                *cabfile.head_index_bytes(slot),
+                                0, 0, 0, 0, 0, 0, 0])
 
-        Read-only. Raises PermissionError-free RuntimeError when nothing
-        answers, so callers never fall through to a guessed write.
-        """
-        for idx, tag in self._cab_addr_candidates(bank, number):
-            got = self.read_user_cab_addr(idx, tag, timeout=2.0)
-            if got is not None:
-                return idx, tag
-        raise RuntimeError(
-            f"the device did not answer a read for user cab bank {bank} "
-            f"number {number} under any known addressing; refusing to "
-            "write blind")
+        def want(d):
+            if len(d) > 21 and d[4] == 0x01 and d[5] == 0x4B:
+                raw = p.unpack_chunked(list(d[6:-1])[14:], p.NAME_FIELD_LEN)
+                return raw.split(b"\x00")[0].decode("ascii", "replace")
+            return None
+        return self._request(req, want, timeout=timeout)
 
-    def install_user_cab_at(self, raw: bytes, bank: int, number: int,
-                            filename: str = ""):
-        """Send a validated IR to user-cab (bank, number), as the editor
-        numbers them. Whitelisted flat as (bank-1)*512+(number-1); the
-        destination is read-probed first and the write uses only the
-        addressing the device itself answered for; verified by callers via
-        read_user_cab_addr comparing byte-for-byte.
-        """
-        from fm9 import cabfile
-        if bank < 1 or number < 1:
-            raise ValueError("bank and number are 1-based, as FM9-Edit "
-                             "shows them")
-        flat = (bank - 1) * 512 + (number - 1)
+    def _await_ack(self, fn: int, timeout: float = 1.0) -> bool:
+        """True once the unit answers fn 0x64 `<fn> 00` for the frame just
+        sent (captured: FM9-Edit gets one per cab frame, within 10 ms)."""
+        deadline = time.time() + timeout
+        while time.time() < deadline:
+            for msg in self.inp.iter_pending():
+                if msg.type != "sysex":
+                    continue
+                got = p.parse_multipurpose(list(msg.data))
+                if got is not None and got[0] == fn:
+                    return got[1] == 0
+            _settle(self, 0.002)
+        return False
+
+    def _send_cab_frames(self, frames: list[list[int]]) -> int:
+        """Send a retargeted cab dump one frame at a time, each after the
+        previous one's ack. A missing or non-zero ack stops the send right
+        there, so the unit never receives a body for a head it refused."""
+        self._drain()
+        acked = 0
+        for i, frame in enumerate(frames):
+            self.cab_guard.check(frame[5])
+            self.outp.send(mido.Message("sysex", data=frame[1:-1]))
+            if not self._await_ack(frame[5]):
+                raise RuntimeError(
+                    f"the unit did not acknowledge cab frame {i + 1} of "
+                    f"{len(frames)} (fn 0x{frame[5]:02X}); stopped there, "
+                    f"{acked} frame(s) were accepted before it")
+            acked += 1
+        return acked
+
+    def _cab_whitelist_check(self, slot: int) -> None:
+        if not 0 <= slot <= cabfile.MAX_SLOT:
+            raise ValueError(f"user cab slot {slot} is out of range "
+                             f"(0 to {cabfile.MAX_SLOT}, FM9-Edit's U1.0001 "
+                             f"to U1.{cabfile.MAX_SLOT + 1})")
         allowed = get_cab_slots()
         if not allowed:
             raise PermissionError(
                 "IR installs are disabled: no user-cab slots configured. "
-                "Set TONECOMMAND_CAB_SLOTS (env or .env) with flat indices "
-                "(bank 1 = 0-511, bank 2 = 512-1023), choosing cabs on "
-                "YOUR unit that are safe to overwrite")
-        if flat not in allowed:
+                "Set TONECOMMAND_CAB_SLOTS (env or .env) with 0-based slots "
+                "(FM9-Edit's U1.0001 is 0), choosing cabs on YOUR unit that "
+                "are safe to overwrite")
+        if slot not in allowed:
+            holds = self.read_user_cab_name(slot)
+            held = (f"; it holds {holds!r} now" if holds
+                    and not p.is_empty_slot_name(holds) else
+                    "; it is empty now" if holds else "")
             raise PermissionError(
-                f"IR install to user cab bank {bank} number {number} "
-                f"(flat index {flat}) refused: it is outside "
-                "TONECOMMAND_CAB_SLOTS")
+                f"IR install to user cab slot {slot} (FM9-Edit U1."
+                f"{slot + 1:04d}) refused: it is outside "
+                f"TONECOMMAND_CAB_SLOTS{held}")
+
+    def install_user_cab_slot(self, raw: bytes, slot: int, filename: str = "",
+                              expect_name: str | None = None) -> CabInstall:
+        """Send a validated IR to flat user-cab `slot` (0-based; FM9-Edit's
+        U1.0001 is 0) and read the slot's name back.
+
+        The frames are FM9-Edit's own captured layout (issue #43); each is
+        sent only after the unit acked the previous one; nothing here
+        consults cab_read_guard or sends fn 0x19 (that read hangs firmware
+        12.x and stays behind read_user_cab_addr's guard). verified is
+        True when the name read back afterwards is a cab (not <EMPTY>) and,
+        when the caller expects one, that name.
+        """
+        self._cab_whitelist_check(slot)
         cf = cabfile.parse(raw, filename)   # re-validated at this boundary
-        idx, tag = self.probe_cab_encoding(bank, number)
-        frames = cabfile.retarget(cf, idx, tag=tag)
-        self._drain()
-        for frame in frames:
-            self.cab_guard.check(frame[5])
-            self.outp.send(mido.Message("sysex", data=frame[1:-1]))
-            time.sleep(0.03)
-        time.sleep(1.0)
-        return cf, idx, tag
+        before = self.read_user_cab_name(slot)
+        frames = cabfile.retarget(cf, slot)
+        acks = self._send_cab_frames(frames)
+        _settle(self, 0.2)          # the unit took ~120 ms to ack the tail
+        after = self.read_user_cab_name(slot)
+        landed = bool(after) and not p.is_empty_slot_name(after)
+        verified = landed and (expect_name is None or after == expect_name)
+        where = f"user cab slot {slot} (U1.{slot + 1:04d})"
+        if verified:
+            note = f"{where} now reads {after!r}: verified by the unit"
+        elif after is None:
+            note = (f"{where}: every frame acked but the unit did not answer "
+                    "the name read; check it in FM9-Edit's cab manager")
+        else:
+            note = (f"{where} reads {after!r}"
+                    + (f", expected {expect_name!r}" if expect_name else "")
+                    + f": {self.CAB_NAME_MISMATCH}")
+        return CabInstall(cf, slot, verified, note, before, after, acks,
+                          landed)
+
+    def install_user_cab_at(self, raw: bytes, bank: int, number: int,
+                            filename: str = "",
+                            expect_name: str | None = None) -> CabInstall:
+        """A Bundle-Map destination: `Bank` is the Cab block's bank id and
+        `Number` the 0-based slot in it. On the FM9 the only writable bank
+        is 2, USER, one flat list of 1024 (verified 2026-09-19: the preset's
+        CABINET_TYPE carries the same number, and a Number of 0 exists in
+        the Gift of Tone catalog). Anything else is refused by name."""
+        if int(bank) != USER_CAB_BANK_ID:
+            raise ValueError(
+                f"cab bank {bank} is not the FM9's user bank: a bundle map "
+                f"files user IRs under bank {USER_CAB_BANK_ID} (USER); "
+                "this cab cannot be installed here")
+        return self.install_user_cab_slot(raw, int(number), filename,
+                                          expect_name)
+
+    def set_tempo(self, bpm: int):
+        """Set the global tempo. Fire and forget, and it says so.
+
+        Public since #109 only so `server.py` stops reaching into `_send` to
+        build this frame itself. The behaviour is unchanged and is deliberately
+        NOT device-general: a global tempo is a Fractal concept here, so this
+        stays off the adapter contract rather than forcing a device without one
+        to invent it.
+
+        No read-back. There is no known tempo read on this firmware, so this
+        returns nothing rather than implying a verified write. The caller
+        reporting `ok` for an unverified send is a separate defect, #110.
+        """
+        self._send(p.build_set_tempo(int(bpm)))
 
     def rename_preset(self, name: str):
         self._drain()
         self._send(p.build_rename_preset(name))
-        time.sleep(0.2)
+        _settle(self, 0.2)
 
     def rename_scene(self, scene_1based: int, name: str):
         self._drain()
         self._send(p.build_set_scene_name(scene_1based - 1, name))
-        time.sleep(0.2)
+        _settle(self, 0.2)
 
     def read_display_name(self, effect_id: int, param_id: int) -> str | None:
         """Read a param's display string via the type-name query (sub 0x1F)."""
@@ -859,13 +1093,13 @@ class FM9:
                 continue
             self._drain()
             self._send(p.build_set_param_continuous(eid, pid, fields[pid]))
-            time.sleep(0.08)
+            _settle(self, 0.08)
         for pid, val in ((p.MOD_PID_TARGET_EFFECT, target_effect_id),
                          (p.MOD_PID_TARGET_PARAM, target_param_id),
                          (p.MOD_PID_SOURCE, source_ordinal)):
             self._drain()
             self._send(p.build_set_param_discrete(eid, pid, val))
-            time.sleep(0.15)
+            _settle(self, 0.15)
         return bool(donor)
 
     def clear_modifier(self, slot_1based: int) -> None:
@@ -880,7 +1114,7 @@ class FM9:
                     p.MOD_PID_SOURCE):
             self._drain()
             self._send(p.build_set_param_discrete(eid, pid, 0))
-            time.sleep(0.15)
+            _settle(self, 0.15)
 
     def plan_splice(self, row_1based: int, at_col: int) -> dict:
         """What a splice at this cell WOULD do, without doing any of it.
@@ -965,14 +1199,14 @@ class FM9:
         moved = []
         for move in intent["moves"]:
             col = move["from_col"]
-            self.place_block(row, col, 0)      # clear frees the cell AND cables
-            time.sleep(settle)
-            self.place_block(row, col + 1, move["effect_id"])
-            time.sleep(settle)
+            self.place_block((row, col), 0)    # clear frees the cell AND cables
+            _settle(self, settle)
+            self.place_block((row, col + 1), move["effect_id"])
+            _settle(self, settle)
             moved.append((move["effect_id"], col, col + 1))
 
-        self.place_block(row, at_col, effect_id)
-        time.sleep(settle)
+        self.place_block((row, at_col), effect_id)
+        _settle(self, settle)
 
         # Clearing destroys cables, so redraw the whole disturbed span.
         after = {(c.row + 1, c.col + 1): c for c in (self.read_grid() or [])}
@@ -980,7 +1214,7 @@ class FM9:
         for a, b in zip(span, span[1:]):
             if b == a + 1:
                 self.connect_cells(row, a, row)
-                time.sleep(settle)
+                _settle(self, settle)
 
         cells_after = self.read_grid() or []
         final = {(c.row + 1, c.col + 1): c for c in cells_after}
@@ -998,7 +1232,7 @@ class FM9:
         if placed is None or placed.effect_id != effect_id:
             deadline = time.time() + 2.0
             while time.time() < deadline:
-                time.sleep(max(settle, 0.15) * 2)
+                _settle(self, max(settle, 0.15) * 2)
                 cells_after = self.read_grid() or []
                 final = {(c.row + 1, c.col + 1): c for c in cells_after}
                 placed = final.get((row, at_col))
@@ -1033,7 +1267,150 @@ class FM9:
         op = p.ROUTING_DISCONNECT if disconnect else p.ROUTING_CONNECT
         self._drain()
         self._send(p.build_set_grid_routing(src_row, src_col, dest_row, op))
-        time.sleep(0.25)
+        _settle(self, 0.25)
+
+    def plan_reorder(self, moving_eid: int, ref_eid: int,
+                     position: str = "before") -> dict:
+        """What a same-row reorder WOULD do, without doing it (#49).
+
+        Signal-chain order matters: delay belongs before reverb, drive before
+        the amp. This moves one block relative to another on the same row.
+        Like plan_splice it is split out so the consequences can be shown
+        before anyone approves, and it holds to the same modelled geometry:
+        one row, a contiguous run of real blocks, no cross-row feeds. Anything
+        outside that is refused by name rather than guessed at, because a grid
+        move this code cannot cable correctly is a silent-preset waiting to
+        happen.
+        """
+        cells = {(c.row, c.col): c for c in (self.read_grid() or [])}
+        mcell = next((c for c in cells.values() if c.effect_id == moving_eid), None)
+        rcell = next((c for c in cells.values() if c.effect_id == ref_eid), None)
+        if moving_eid == ref_eid:
+            return {"ok": False, "reason": "same_block",
+                    "detail": "a block cannot be reordered relative to itself"}
+        if mcell is None:
+            return {"ok": False, "reason": "moving_not_found",
+                    "detail": f"effect {moving_eid} is not on the grid"}
+        if rcell is None:
+            return {"ok": False, "reason": "ref_not_found",
+                    "detail": f"reference effect {ref_eid} is not on the grid"}
+        if mcell.row != rcell.row:
+            return {"ok": False, "reason": "cross_row",
+                    "detail": f"the two blocks are on different rows "
+                              f"({mcell.row + 1} vs {rcell.row + 1}); cross-row "
+                              "reorder is not modelled by the same-row redraw"}
+        row = mcell.row
+        lo, hi = min(mcell.col, rcell.col), max(mcell.col, rcell.col)
+        # Every column between them must be a real block on this row: a gap or
+        # a pass-through in the run would be destroyed and could not be put
+        # back (shunts are not re-insertable, finding 8).
+        run = []
+        for col in range(lo, hi + 1):
+            c = cells.get((row, col))
+            if c is None or c.is_shunt or c.effect_id is None:
+                return {"ok": False, "reason": "run_not_contiguous",
+                        "detail": f"row {row + 1} col {col + 1} between the two "
+                                  "blocks is empty or a pass-through; reorder "
+                                  "across a gap is not modelled"}
+            run.append(c)
+        # A cross-row feed into the run would be silently broken by the
+        # same-row redraw, exactly as plan_splice guards against. row is
+        # 0-based here, and walk() feeds a same-row cable as bit (row+1), so
+        # that is the block's own-row bit to mask off.
+        own = 1 << (row + 1)
+        foreign = [c.col + 1 for c in run if c.cable_in_mask & ~own]
+        if foreign:
+            return {"ok": False, "reason": "fed_from_another_row",
+                    "detail": f"cells {foreign} on row {row + 1} are fed from "
+                              "another row; the same-row redraw would break "
+                              "routing this code does not model"}
+        cur_order = [c.effect_id for c in run]
+        new_order = [e for e in cur_order if e != moving_eid]
+        idx = new_order.index(ref_eid)
+        insert_at = idx if position == "before" else idx + 1
+        new_order.insert(insert_at, moving_eid)
+        cols = list(range(lo, hi + 1))
+        return {"ok": True, "reason": "", "row": row, "cols": cols,
+                "cur_order": cur_order, "new_order": new_order,
+                "noop": new_order == cur_order,
+                "detail": ""}
+
+    def reorder_block(self, moving_eid: int, ref_eid: int,
+                      position: str = "before", settle: float = 0.35) -> dict:
+        """Move one block before/after another on the same row (#49).
+
+        Rewrites the contiguous run the two blocks belong to into the new
+        order and redraws the disturbed span, then proves Input->Output still
+        walks (scene_alive) rather than trusting a member count. What it will
+        do is decided by plan_reorder, so the consequences shown and the work
+        done are the same decision.
+
+        The run's columns are unchanged in number and position; only which
+        block sits in each changes. Each cleared cell becomes a pass-through
+        first, then takes its new block, mirroring splice_block. The verify
+        read is settle-aware for the same reason (a fresh placement reads back
+        a transient id, KNOWN_QUIRKS), and it never passes blind.
+        """
+        intent = self.plan_reorder(moving_eid, ref_eid, position)
+        if not intent["ok"]:
+            return dict(intent, reordered=[])
+        if intent["noop"]:
+            return dict(intent, reordered=[], detail="already in that order; "
+                        "nothing to move")
+        row, cols, new_order = intent["row"], intent["cols"], intent["new_order"]
+
+        # Clear the run to pass-throughs (frees cells and their cables), then
+        # lay the new order back into the same columns.
+        for col in cols:
+            self.place_block((row + 1, col + 1), 0)
+            _settle(self, settle)
+        for col, eid in zip(cols, new_order):
+            self.place_block((row + 1, col + 1), eid)
+            _settle(self, settle)
+
+        # Clearing destroyed cables; redraw the whole disturbed span same-row,
+        # including the boundary into the run's first column.
+        after = {(c.row, c.col): c for c in (self.read_grid() or [])}
+        span = sorted(c for (r, c) in after
+                      if r == row and c >= max(0, cols[0] - 1))
+        for a, b in zip(span, span[1:]):
+            if b == a + 1:
+                self.connect_cells(row + 1, a + 1, row + 1)
+                _settle(self, settle)
+
+        # Verify: the run holds exactly the new order, and the path still
+        # walks. Poll briefly past the settle window before judging.
+        def read_run():
+            g = {(c.row, c.col): c for c in (self.read_grid() or [])}
+            return [g.get((row, col)) for col in cols], g
+        placed, grid = read_run()
+        want = new_order
+        got = [c.effect_id if c else None for c in placed]
+        if got != want:
+            deadline = time.time() + 2.0
+            while time.time() < deadline:
+                time.sleep(max(settle, 0.15) * 2)
+                placed, grid = read_run()
+                got = [c.effect_id if c else None for c in placed]
+                if got == want:
+                    break
+        cells_after = list(grid.values())
+        st = {b.effect_id: b for b in self.status_dump() or []}
+        alive, why = scene_alive(cells_after, st, self.reg)
+        ordered = got == want
+        return {
+            "ok": ordered and alive,
+            "row": row + 1,
+            "cols": [c + 1 for c in cols],
+            "new_order": new_order,
+            "alive": alive,
+            "reordered": [(eid, c + 1) for c, eid in zip(cols, new_order)],
+            "detail": (f"reordered, live signal path confirmed: {why}"
+                       if ordered and alive else
+                       f"run did not land in the requested order "
+                       f"(wanted {want}, got {got})" if not ordered
+                       else f"NO LIVE SIGNAL PATH after reorder: {why}"),
+        }
 
     def get_param_wire(self, spec: ParamSpec, channel: int | None = None) -> int | None:
         """Read one param's wire16 value via bulk read. `channel` 0..3 picks the
@@ -1086,13 +1463,81 @@ class FM9:
         after = None
         ok = False
         for _ in range(4):
-            time.sleep(0.15)
+            _settle(self, 0.15)
             after = self.get_param_display(spec)
             if isinstance(after, (int, float)) and abs(after - target) <= tol:
                 ok = True
                 break
-        return SetResult(ok, "verified by read-back" if ok else f"read-back mismatch: {after}",
+        return SetResult(ok, "read back on the unit" if ok else f"read-back mismatch: {after}",
                          before, after)
+
+    def set_params_batch(self, items: list) -> list:
+        """Write several params on ONE block in a burst, then verify them all
+        with a single settle + bulk read (issue #47 lever 2). Items are
+        (spec, display_value) and MUST share an effect_id.
+
+        The point is fewer round trips: instead of N x (write + its own
+        settle-and-read loop), it is N writes then ONE read that checks them
+        all. The never-write-blind guarantee is preserved exactly: every param
+        is verified against that read, and any that does not match is retried on
+        the full single-param path (set_param_display, with its own settle
+        loop). A silently dropped write therefore still fails and still gets
+        another chance, never a false 'verified'.
+        """
+        items = [(s, v) for s, v in items
+                 if s.dmin is not None and s.dmax is not None]
+        if not items:
+            return []
+        eid = items[0][0].effect_id
+        # Resolve the block's live channel and channel count once (as
+        # get_param_wire does), so the batch decodes the same cells a
+        # per-param read would.
+        if eid not in self._channels:
+            self.status_dump()
+        chans = max(1, self._channels.get(eid, 1))
+        live = self.get_channel(eid)
+        if live is not None:
+            self._current_channel[eid] = live
+        channel = self._current_channel.get(eid, 0)
+
+        def decode(values, spec):
+            if not values:
+                return None
+            stride = len(values) // chans if chans > 1 else len(values)
+            idx = min(channel, chans - 1) * stride + spec.param_id
+            if idx >= len(values):
+                idx = spec.param_id
+            wire = values[idx] if idx < len(values) else None
+            if wire is None:
+                return None
+            return round(p.normalized_to_display(
+                wire / 65534, spec.dmin, spec.dmax, spec.scale), 2)
+
+        before_raw = self.bulk_read(eid) or []
+        befores = {id(spec): decode(before_raw, spec) for spec, _ in items}
+        # Burst the writes. _param_echo confirms each was RECEIVED; the batch
+        # read below is what confirms each LANDED.
+        for spec, disp in items:
+            normalized = p.display_to_normalized(disp, spec.dmin, spec.dmax, spec.scale)
+            frame = p.build_set_param_continuous(eid, spec.param_id, normalized)
+            self._param_echo(frame, eid, spec.param_id, timeout=0.3)
+        time.sleep(0.4)
+        after_raw = self.bulk_read(eid) or []
+        results = []
+        for spec, disp in items:
+            target = min(spec.dmax, max(spec.dmin, disp))
+            quantum = (spec.dmax - spec.dmin) / 65534 * 2 + 1e-6
+            tol = max(quantum, 0.02)
+            after = decode(after_raw, spec)
+            before = befores.get(id(spec))
+            if isinstance(after, (int, float)) and abs(after - target) <= tol:
+                results.append(SetResult(True, "read back on the unit (batched)",
+                                         before, after))
+            else:
+                # Did not land in the batch read: retry it on the full path,
+                # which settles and re-reads on its own. No false pass.
+                results.append(self.set_param_display(spec, disp))
+        return results
 
     def set_param_wire(self, spec: ParamSpec, wire: int) -> SetResult:
         """Set a parameter to an EXACT wire value, verified by integer equality.
@@ -1139,10 +1584,10 @@ class FM9:
         for how, build in attempts:
             self._param_echo(build(), spec.effect_id, spec.param_id, timeout=0.3)
             for _ in range(3):
-                time.sleep(0.15)
+                _settle(self, 0.15)
                 after = self.get_param_wire(spec)
                 if after == wire:
-                    return SetResult(True, f"verified by read-back ({how})",
+                    return SetResult(True, f"read back on the unit ({how})",
                                      before, after)
         return SetResult(False, f"read-back mismatch: wanted {wire}, got {after}",
                          before, after)
@@ -1165,3 +1610,339 @@ class FM9:
         self._param_echo(frame, spec.effect_id, spec.param_id, timeout=0.6)
         after = self.get_param_display(spec)
         return SetResult(True, "sent (discrete)", before, after)
+
+
+# --- #212: the FM3, read-only, through this same module -----------------------
+
+class ReadOnly(RuntimeError):
+    """A write was asked of a device ToneCommand only reads for now."""
+
+
+FM3_READ_ONLY = ("The FM3 is read-only in ToneCommand for now, apart from "
+                 "switching presets and scenes, turning blocks on and off, "
+                 "switching their channels and changing the amp, reverb and "
+                 "delay settings measured on a real FM3. Full support is "
+                 "tracked in #40.")
+
+#: #40: said when a setting has not been measured on an FM3 yet.
+FM3_NOT_MAPPED = ("{what} is not one of the FM3 settings ToneCommand has measured "
+                  "yet, so it is not changed. The FM3 can change: amp Level, "
+                  "Balance, Gain, Bass, Mid, Treble, Master and Presence; reverb "
+                  "and delay Mix, Level and Balance; reverb Time, High Cut and "
+                  "Predelay; delay Time and Feedback (#40).")
+
+
+class ReadOnlyOut:
+    """The FM3's MIDI output. Every sender in FM9 reaches the wire through
+    this object, including the paths that call outp.send directly, so being
+    read-only is a property of the port rather than of each method.
+
+    SysEx passes only in the exact forms protocol.fm3_allowed lists, and is
+    then addressed to the FM3's model byte. Program change and the bank
+    controller (CC0) pass: that is how presets are switched. Anything else is
+    refused before the wire."""
+
+    def __init__(self, port, model: int = p.MODEL_FM3):
+        self.port = port
+        self.model = model
+
+    def send(self, msg):
+        if msg.type == "sysex":
+            frame = [0xF0, *msg.data, 0xF7]
+            if not p.fm3_allowed(frame):
+                raise ReadOnly(FM3_READ_ONLY)
+            frame = p.readdress(frame, self.model)
+            self.port.send(mido.Message("sysex", data=frame[1:-1]))
+            return
+        if msg.type == "program_change" or (msg.type == "control_change" and msg.control == 0):
+            self.port.send(msg)
+            return
+        raise ReadOnly(FM3_READ_ONLY)
+
+    def close(self):
+        close = getattr(self.port, "close", None)
+        if close:
+            close()
+
+    def __getattr__(self, name):
+        return getattr(self.port, name)
+
+
+class FM3(FM9):
+    """A Fractal FM3 through the FM9 module, read-only except block bypass,
+    channel and the settings in fm9/fm3_map.py (#212, #40).
+
+    The FM3 speaks the same gen-3 family protocol, so the official queries
+    (names, scenes, status dump, bypass and channel queries, firmware) and
+    preset/scene switching work through the FM9 code addressed with the FM3's
+    model byte. Block bypass and channel switching are allowed, proven on a
+    real FM3. Everything else that changes the sound is refused: the block and
+    parameter map, grid and cable encodings were proven on the FM9 only, and
+    each needs write-plus-read-back on a real FM3 before it is trusted (#40).
+    """
+
+    LABEL = "FM3"
+    PORT_HINT = "fm3"
+    MODEL = p.MODEL_FM3
+    #: #308: the FM3's front panel shows wire 0 as 000 (fw 13.00).
+    EDITOR_OFFSET = 0
+
+    CAPABILITIES = Capabilities(
+        read_path=ReadPath.DEVICE,
+        reads_slot_names=True,
+        has_scenes=True,
+        topology=Topology.FIXED,
+    )
+
+    def _wrap_output(self, outp):
+        return ReadOnlyOut(outp, self.MODEL)
+
+    #: #308: the FM3 is reached through a USB MIDI interface on its 5-pin
+    #: DIN (it has no MIDI over USB), sometimes a wireless one. A bank change
+    #: and a program change sent back to back give the interface no room, so
+    #: the program change waits this long behind the bank.
+    BANK_TO_PROGRAM_GAP = 0.03
+
+    def select_preset(self, preset: int) -> tuple[int, str] | None:
+        """Select by bank (CC0) then program change, read where the unit
+        landed, and send the pair once more if it landed elsewhere (#308).
+
+        A preset select only switches what is loaded, which the unit's own
+        knob does too; nothing here changes a stored preset, so a second
+        send is safe. The caller still compares the result with what it
+        asked for and reports a mismatch, so a select that misses twice is
+        said, not hidden."""
+        _check_preset_range(preset)
+        bank, pc = divmod(preset, 128)
+        got = None
+        # #308: what was sent and where the unit landed, per attempt, so a
+        # miss can be reported with the evidence (the caller logs it).
+        self.last_select = []
+        for gap in (self.BANK_TO_PROGRAM_GAP, self.BANK_TO_PROGRAM_GAP * 4):
+            self.outp.send(mido.Message("control_change", control=0, value=bank))
+            _settle(self, gap)
+            self.outp.send(mido.Message("program_change", program=pc))
+            _settle(self, 0.4)
+            got = self.current_preset()
+            self.last_select.append({"cc0": bank, "program": pc,
+                                     "gap_ms": round(gap * 1000),
+                                     "landed": got[0] if got else None})
+            if got is not None and got[0] == preset:
+                return got
+        return got
+
+    def capabilities(self) -> Capabilities:
+        return self.CAPABILITIES
+
+    #: #40: a block switch is read back after the unit settles. The FM3's
+    #: echo arrives before the switch shows in its status dump, so the
+    #: page's re-read straight after a tap showed the old state and the tap
+    #: looked like it did nothing. Each try waits this long, then reads.
+    SWITCH_SETTLE = (0.15, 0.3, 0.6)
+
+    def _settled(self, read, want):
+        got = None
+        for wait in self.SWITCH_SETTLE:
+            _settle(self, wait)
+            got = read()
+            if got == want:
+                break
+        return got
+
+    def set_bypass(self, effect_id: int, bypassed: bool) -> bool | None:
+        """Switch, then read the block back once the unit has settled: the
+        answer is what the unit reports, not the echo."""
+        echo = super().set_bypass(effect_id, bypassed)
+        got = self._settled(lambda: self.get_bypass(effect_id), bool(bypassed))
+        return echo if got is None else got
+
+    def set_channel(self, effect_id: int, channel_0based: int) -> int | None:
+        """As set_bypass: the channel the unit reports once settled."""
+        echo = super().set_channel(effect_id, channel_0based)
+        got = self._settled(lambda: self.get_channel(effect_id), int(channel_0based))
+        return echo if got is None else got
+
+    def bulk_read(self, effect_id: int, timeout: float = 1.5):
+        """A documented no-send: parameter values are not read on the FM3,
+        whose parameter map differs from the FM9 registry (#40)."""
+        return None
+
+    def _refuse(self, *a, **k):
+        raise ReadOnly(FM3_READ_ONLY)
+
+    # Every method that changes the unit, refused before a frame is built.
+    # The port would refuse each of them anyway; this says so sooner.
+    # Block bypass and channel are NOT refused: both were proven on a real
+    # FM3 (fw 13.00) by write and read-back with tools/fm3_first_edit.py
+    # (#40), and protocol.fm3_allowed lets exactly those frames through.
+    # Edit buffer only, like every write here; nothing is stored.
+    # #40: settings are NOT refused wholesale any more. The ones measured on
+    # a real FM3 (fm9/fm3_map.py) are read and written at the FM3's own
+    # parameter id, below, and protocol.fm3_allowed lets exactly those knob
+    # writes through. Exact-wire and model (ordinal) writes stay refused.
+    set_param_wire = set_param_ordinal = _refuse
+
+    #: How long to wait for a block read. A 5-pin MIDI link carries about
+    #: 3 KB a second; the biggest measured block (the amp, 576 values) came
+    #: back in under 0.6 s on the tester's FM3.
+    FM3_READ_TIMEOUT = 2.5
+    #: After the end frame, listen this much longer for anything late.
+    FM3_READ_TAIL = 0.05
+
+    def _fm3_spec(self, spec: ParamSpec) -> ParamSpec | None:
+        """The same setting addressed the FM3's way, on the scale measured
+        on an FM3; None when it has not been measured."""
+        from dataclasses import replace
+        from . import fm3_map
+        m = fm3_map.lookup(spec.family, spec.param_id, spec.instance)
+        if m is None or spec.effect_id != fm3_map.EFFECT_IDS.get(spec.family):
+            return None
+        return replace(spec, param_id=m.word, kind="float",
+                       dmin=m.dmin, dmax=m.dmax, scale=m.scale)
+
+    def _fm3_read_block(self, effect_id: int) -> tuple[list[int | None], int] | None:
+        """The block read, decoded as the FM3 sends it: (values, total).
+
+        The reply is the Gen-3 burst (0x74 head, 0x75 chunks that each open
+        with their own word count, 0x76 end). On the tester's FM3 behind a
+        wireless MIDI link every head and chunk arrived a few bytes short
+        (2026-11-21), losing only the tail of each chunk, so a chunk is
+        decoded as far as its bytes go, and `total` is the count the chunks
+        declare: the per-channel stride comes from it, not from what
+        arrived."""
+        self._drain()
+        self._send(p.build_bulk_read_poll(effect_id))
+        deadline = time.time() + self.FM3_READ_TIMEOUT
+        head = False
+        values: list[int | None] = []
+        total = 0
+        while time.time() < deadline:
+            for msg in self.inp.iter_pending():
+                if msg.type != "sysex":
+                    continue
+                data = list(msg.data)
+                if p.is_fractal(data, p.FN_BCAST_HEAD) and len(data) >= 7:
+                    if p.decode14(data[5], data[6]) == effect_id:
+                        head, values, total = True, [], 0
+                    continue
+                if head and p.is_fractal(data, p.FN_BCAST_BODY) and len(data) >= 8:
+                    declared = p.decode14(data[5], data[6])
+                    if declared == 0:
+                        declared = (len(data) - 8) // 3
+                    raw = data[7:-1] if len(data) == 8 + 3 * declared else data[7:]
+                    words = min(declared, len(raw) // 3)
+                    values.extend(p.unpack_value16(raw[i], raw[i + 1], raw[i + 2])
+                                  for i in range(0, 3 * words, 3))
+                    # Words lost from this chunk's tail keep their places as
+                    # None, so every later value stays at its own index.
+                    values.extend([None] * (declared - words))
+                    total += declared
+                    continue
+                if head and p.is_fractal(data, p.FN_BCAST_END):
+                    deadline = min(deadline, time.time() + self.FM3_READ_TAIL)
+            _settle(self, 0.002)
+        return (values, total) if any(v is not None for v in values) else None
+
+    def _fm3_wire(self, s: ParamSpec, channel: int | None = None) -> int | None:
+        """One value of an FM3-addressed spec (from _fm3_spec)."""
+        got = self._fm3_read_block(s.effect_id)
+        if got is None:
+            return None
+        values, total = got
+        if s.effect_id not in self._channels:
+            self.status_dump()
+        chans = max(1, self._channels.get(s.effect_id, 1))
+        stride = total // chans if chans > 1 else total
+        if channel is None:
+            live = self.get_channel(s.effect_id)
+            if live is not None:
+                self._current_channel[s.effect_id] = live
+            channel = self._current_channel.get(s.effect_id, 0)
+        idx = min(channel, chans - 1) * stride + s.param_id
+        return values[idx] if idx < len(values) else None
+
+    @staticmethod
+    def _fm3_display(s: ParamSpec, wire: int | None):
+        if wire is None:
+            return None
+        # + 0.0 turns -0.0 (a level at exactly 0 dB) into 0.0
+        return round(p.normalized_to_display(wire / 65534, s.dmin, s.dmax, s.scale), 2) + 0.0
+
+    def fm3_settings(self, family: str, channel: int, channels: int) -> dict[int, float]:
+        """Every measured setting of one block, from ONE block read (#40):
+        {FM9 registry param id: screen value}. The page polls this, so it
+        must not cost a read per setting. `channel`/`channels` come from
+        the status dump the caller already has. A value lost on the link
+        is left out rather than guessed."""
+        from . import fm3_map
+        eid = fm3_map.EFFECT_IDS.get(family)
+        got = self._fm3_read_block(eid) if eid is not None else None
+        if not got:
+            return {}
+        values, total = got
+        chans = max(1, channels)
+        stride = total // chans if chans > 1 else total
+        base = min(channel, chans - 1) * stride
+        out: dict[int, float] = {}
+        for (fam, pid), m in fm3_map.PARAMS.items():
+            i = base + m.word
+            if fam != family or i >= len(values) or values[i] is None:
+                continue
+            out[pid] = round(p.normalized_to_display(
+                values[i] / 65534, m.dmin, m.dmax, m.scale), 2) + 0.0
+        return out
+
+    def get_param_wire(self, spec: ParamSpec, channel: int | None = None) -> int | None:
+        """A measured setting's value (#40); None for one not measured,
+        which is never read through the FM9's map."""
+        s = self._fm3_spec(spec)
+        return None if s is None else self._fm3_wire(s, channel)
+
+    def get_param_display(self, spec: ParamSpec) -> float | str | None:
+        s = self._fm3_spec(spec)
+        return None if s is None else self._fm3_display(s, self._fm3_wire(s))
+
+    def set_param_display(self, spec: ParamSpec, display_value: float) -> SetResult:
+        """Set a measured setting and read it back (#40). One that has not
+        been measured on an FM3 is refused before anything is sent."""
+        s = self._fm3_spec(spec)
+        if s is None:
+            raise ReadOnly(FM3_NOT_MAPPED.format(what=spec.label or spec.name))
+        before = self._fm3_display(s, self._fm3_wire(s))
+        normalized = p.display_to_normalized(display_value, s.dmin, s.dmax, s.scale)
+        frame = p.build_set_param_continuous(s.effect_id, s.param_id, normalized)
+        self._param_echo(frame, s.effect_id, s.param_id, timeout=0.3)
+        target = min(s.dmax, max(s.dmin, display_value))
+        if s.scale == "log10":
+            # one wire step near the top of a log scale is wider than near
+            # the bottom; allow two steps where the target sits
+            step = s.dmax * (1 - (s.dmin / s.dmax) ** (2 / 65534))
+        else:
+            step = (s.dmax - s.dmin) / 65534 * 2
+        tol = max(step + 1e-6, 0.02)
+        after = None
+        for _ in range(4):
+            _settle(self, 0.15)
+            after = self._fm3_display(s, self._fm3_wire(s))
+            if isinstance(after, (int, float)) and abs(after - target) <= tol:
+                return SetResult(True, "read back on the unit", before, after)
+        return SetResult(False, f"read-back mismatch: {after}", before, after)
+
+    def set_params_batch(self, items: list) -> list:
+        """One write and read-back per setting (#40). A setting not measured
+        on an FM3 gets a failed result in words; the others still go."""
+        out = []
+        for spec, value in items:
+            if self._fm3_spec(spec) is None:
+                out.append(SetResult(False, FM3_NOT_MAPPED.format(
+                    what=spec.label or spec.name), None, None))
+            else:
+                out.append(self.set_param_display(spec, value))
+        return out
+    set_tempo = _refuse
+    rename_preset = rename_scene = store_preset = send_preset_file = _refuse
+    load_preset_buffer = install_preset = _refuse
+    install_user_cab = install_user_cab_slot = install_user_cab_at = _refuse
+    install_capture = remove_capture = _refuse
+    place_block = splice_block = connect_cells = reorder_block = _refuse
+    bind_modifier = clear_modifier = _refuse

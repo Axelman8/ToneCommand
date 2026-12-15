@@ -22,7 +22,7 @@ import server
 from fm9.sim import SimFM9
 
 ROOT = Path(__file__).resolve().parent.parent
-UI = (ROOT / "ui" / "index.html").read_text()
+UI = (ROOT / "ui" / "index.html").read_text(encoding="utf-8")
 SCRIPT = UI.split("<script>")[1]
 
 
@@ -146,7 +146,7 @@ def test_it_is_not_called_telemetry():
 def test_both_control_surfaces_say_what_they_do():
     """Nothing else on the page announces itself, and a control that looks
     like a readout is a control nobody finds."""
-    assert "click a block to open it" in UI
+    assert "tap a pedal to tweak it" in UI
     assert "its letter to change channel" in UI
     # and the one thing a player needs to know before touching either:
     # in plain reassurance, not jargon.

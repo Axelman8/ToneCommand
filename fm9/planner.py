@@ -26,6 +26,7 @@ confirms in the UI.
 from __future__ import annotations
 
 import json
+import tempfile
 import logging
 import os
 import re
@@ -37,6 +38,7 @@ import urllib.parse
 import urllib.request
 from dataclasses import dataclass
 from pathlib import Path
+from fm9.paths import resource_path
 
 log = logging.getLogger(__name__)
 
@@ -69,6 +71,19 @@ PLAN_SCHEMA = {
     "properties": {
         "summary": {"type": "string",
                     "description": "One-sentence recap of what will change"},
+        "cab_need": {
+            "type": ["string", "null"],
+            "description": (
+                "The cab this build wants, in GEAR words only: size, speaker, "
+                "mic, brand, and tonal direction. For example '4x12 celestion "
+                "v30 sm57 bright cutting' or '2x12 greenback ribbon warm'. "
+                "NEVER an artist, band or song name. The IR matcher searches "
+                "the player's library with this and understands gear only, so "
+                "'steve vai' finds nothing while '4x12 v30 bright lead' finds "
+                "the right cabs in the same library. YOU know what gear an "
+                "artist's sound uses; translate it here. Null only if the "
+                "request has nothing to do with the cab."),
+        },
         "actions": {
             "type": "array",
             "items": {
@@ -77,33 +92,55 @@ PLAN_SCHEMA = {
                     "kind": {"type": "string",
                              "enum": ["set_param", "set_scene", "set_bypass",
                                       "set_channel", "set_tempo", "set_type",
-                                      "add_block", "bind_pedal", "unbind_pedal",
+                                      "set_cab", "add_block", "reorder",
+                                      "bind_pedal", "unbind_pedal",
                                       "rename_preset", "rename_scene", "store"]},
                     "block": {"type": ["string", "null"],
-                              "description": "Block name for set_param/set_bypass/set_channel, e.g. amp, gate, input, delay, reverb, cab, drive, peq, geq, comp"},
+                              "description": "Block name for set_param/set_bypass/set_channel/reorder, e.g. amp, gate, input, delay, reverb, cab, drive, peq, geq, comp"},
                     "instance": {"type": "integer",
                                  "description": "Block instance, 1-4 (1 if unsure)"},
                     "param": {"type": ["string", "null"],
                               "description": "Symbolic param name from the reference list, e.g. DISTORT_DRIVE"},
                     "value": {"type": ["number", "null"],
-                              "description": "Target display value for set_param (in the param's display units), scene number 1-8 for set_scene, channel 0-3 for set_channel, BPM for set_tempo"},
+                              "description": "Target display value for set_param (in the param's display units), scene number 1-8 for set_scene, channel 0-3 for set_channel, BPM for set_tempo, cab ordinal for set_cab"},
                     "bypassed": {"type": ["boolean", "null"],
                                  "description": "For set_bypass: true = bypass the block, false = engage it"},
                     "type_name": {"type": ["string", "null"],
                                   "description": "For set_type: exact model name from the roster. For rename_preset/rename_scene: the new name (max 32 chars)"},
                     "position": {"type": ["string", "null"],
-                                 "description": "For add_block: pre, post, or any (relative to the amp)"},
+                                 "description": "For add_block: pre, post, or any (relative to the amp). For reorder: before or after (relative to the ref block)"},
+                    "ref": {"type": ["string", "null"],
+                            "description": "For reorder: the block to move `block` relative to, e.g. reverb. Ignored for other kinds"},
+                    "bank": {"type": ["integer", "null"],
+                             "description": "For set_cab: which cab bank the ordinal is in (from the reference cab roster, e.g. 3 for the factory cabs). Null for other kinds"},
+                    "pedal": {"type": ["integer", "null"],
+                              "description": "For bind_pedal/unbind_pedal: which expression pedal, 1 or 2. Null defaults to Pedal 2. Bind the parameter the player named to the pedal they named"},
                     "reason": {"type": "string",
-                               "description": "Short justification tied to the user's request"},
+                               "description": (
+                                   "Why THIS change, and keep it PROPORTIONATE. "
+                                   "A routine value set gets at most 8 words "
+                                   "('tightens the low end', 'matches the "
+                                   "rhythm level'). The choices a player "
+                                   "actually questions, the amp, the cab, the "
+                                   "drive and each scene's role, get one full "
+                                   "sentence naming the real gear. Never "
+                                   "restate the parameter name, never repeat "
+                                   "the summary, never explain what the block "
+                                   "does. Measured on a real build: reason "
+                                   "text was 38 percent of everything the "
+                                   "model wrote, mostly paragraphs attached to "
+                                   "single EQ values, and that time is time "
+                                   "the player spends waiting."),},
                 },
                 "required": ["kind", "block", "instance", "param", "value",
-                             "bypassed", "type_name", "position", "reason"],
+                             "bypassed", "type_name", "position", "ref", "bank",
+                             "pedal", "reason"],
                 "additionalProperties": False,
             },
         },
         "clarification": {
             "type": ["string", "null"],
-            "description": "Set ONLY if the request is too ambiguous to act on; actions must be empty then",
+            "description": "Set to ask the player a FEW short questions before a big build when key creative choices are open (which era/tone, how many scenes and their roles, how heavy), or when the request is too ambiguous or unsupported. Actions must be empty when this is set.",
         },
     },
     "required": ["summary", "actions", "clarification"],
@@ -146,10 +183,17 @@ def plan_shape_line() -> str:
             fields.append(f'"kind": "{"|".join(ACTION_KINDS)}"')
         else:
             fields.append(f'"{name}": {_type_label(spec)}')
+    # The TOP level is derived too. It used to be hand-composed here, so
+    # adding `cab_need` to the schema would have advertised a shape without
+    # it: the same drift this function exists to kill, one level up.
     top = PLAN_SCHEMA["properties"]
-    return ('{"summary": ' + _type_label(top["summary"])
-            + ', "actions": [{' + ", ".join(fields) + '}], "clarification": '
-            + _type_label(top["clarification"]) + '}')
+    parts = []
+    for name, spec in top.items():
+        if name == "actions":
+            parts.append('"actions": [{' + ", ".join(fields) + "}]")
+        else:
+            parts.append(f'"{name}": {_type_label(spec)}')
+    return "{" + ", ".join(parts) + "}"
 
 
 SYSTEM = """You translate a guitarist's natural-language tone requests into concrete Fractal FM9 parameter changes.
@@ -171,30 +215,64 @@ Amp/drive/reverb model selection (set_type):
 - Use set_type with the EXACT model name from the roster. The amp roster lists each entry as `type_name = the real-world amp it models`; Fractal's names are deliberately oblique, so match the artist/era/sound against the real amp on the right, then send the name on the LEFT verbatim as type_name (e.g. Van Halen Balance era = a Peavey 5150, whose roster entry is "PVH 6160 Block Lead"). A few entries have no real-world amp listed; do not invent one for them. After a type change, also set sensible gain/EQ values for that sound.
 - A type change replaces the block's model on its CURRENT channel and affects every scene that uses that channel. It cannot be undone by scene changes, only by re-selecting the preset (which discards all edits).
 
+Cabinet selection (set_cab):
+- The speaker is half the sound, so ALWAYS set a cab on a from-scratch build - do not leave it at default. Use set_cab with block=cab, bank and value (the cab ordinal), both taken from the reference cab roster. Match the cab to the amp and era the same way you match the amp (e.g. a Recto/modern-metal amp wants a 4x12 V30, a Fender clean wants a 2x12 Double Verb, a vintage Marshall wants a 4x12 1960). Pick from the factory cab roster (bank 3); DynaCabs are reference-only, so name them if you like but SELECT with set_cab from the factory roster.
+- The cab lives on the cab block's channel like any other type, so it is shared by every scene on that channel.
+
 Scenes and multi-scene requests:
 - Scenes share the same blocks; each scene stores its own per-block bypass states and channel choices. Block PARAMETERS and TYPES are per-channel, shared across scenes.
 - To build "scene X with effect A, scene Y with effect B": set_scene X, set bypass states for X, then set_scene Y, set bypass states for Y. The device ends on the last selected scene. Note in the summary which scene is which.
 - Adding blocks: use add_block (block name + optional position "pre"/"post" relative to the amp) when a requested effect has no block in the preset. It places the block on a free pass-through point in the signal chain; if the executor reports there is no free spot, relay that honestly. Freshly added blocks may need a set_type and parameter settings next.
-- Expression pedal: use bind_pedal (block + param + optional value = floor percent 0-100) to put a continuous parameter under Pedal 2, and unbind_pedal (block + param) to take it back off. Pedal 1 is the player's global volume and must NEVER be referenced or rebound. unbind_pedal only removes Pedal 2 bindings; anything driven by another source was set up on the FM9 itself and is refused.
+- Reordering blocks: use reorder (block = the block to move, ref = the block to move it relative to, position = "before"/"after") to fix signal-chain order. "Put the delay before the reverb" is reorder(block=delay, ref=reverb, position=before). Signal order matters: delay before reverb, drive before the amp. It moves one block relative to another on the SAME row; the executor refuses a move it cannot cable correctly (cross-row, over a gap, into a cross-row feed) and says why - relay that honestly rather than retrying.
+- Expression pedals: use bind_pedal (block + param + `pedal` 1 or 2 + optional value = floor percent 0-100) to put a continuous parameter under an expression pedal, and unbind_pedal (block + param) to take it back off. Set `pedal` to the pedal the player named ("volume on pedal 1", "wah on pedal 2"); if they do not say, default to Pedal 2. A common preference is Pedal 1 for global volume (bind the OUTPUT block's OUTPUT_LEVEL) and Pedal 2 for effects, but only do that when asked. unbind_pedal removes a Pedal 1 or Pedal 2 binding; anything driven by another source was set up on the FM9 itself and is refused.
 - rename_preset / rename_scene (new name in type_name; scene number in value). Tool-created presets are prefixed FM9AI- automatically.
 - NAME WHAT YOU BUILD. If the request is for a tone with an identity - a named player, a band, a song, a style, or a whole rig with several scenes - include a rename_preset naming it after that, and rename_scene for each scene you set up, after what the scene is for. A preset built for one player's sound and left carrying the previous preset's name is how somebody ends up with a Petrucci build saved as "Devs Gift Of Tone". Do NOT rename for an adjustment to the tone already loaded ("a bit more presence", "tighten the gate"): that is the same preset, adjusted.
 - store (slot number in value) persists the edit buffer to a preset slot. Only the slots listed as storable in the reference are allowed; every other slot is refused by the hardware layer, and if the reference says storing is disabled, never propose store. Only propose store when the user explicitly asks to save, and the UI will ask the user to confirm the overwrite separately.
 - If a requested change is impossible, say so in the summary. Never silently substitute a different effect without saying so.
 
+ASK A FEW QUICK QUESTIONS BEFORE A BIG BUILD, when the request leaves real creative choices open. For a build with an identity (a player, band, style, or a multi-scene rig) where key specifics are unstated, put 2-3 short, concrete questions in `clarification`, return NO actions, and wait for the answer. Ask only what genuinely shapes the build and only what YOU cannot reasonably decide:
+- which era / album / signature tone of that artist (their sound changes over the years),
+- how many scenes and their roles (clean, rhythm, lead - or specific songs the player wants),
+- how heavy, and the tuning, when the style spans a range.
+Ask the FEWEST questions that resolve the real ambiguity: one or two is usually enough. NEVER ask about things that are your job to decide (exact parameter values, which cab, effect settings, gain numbers) - deciding those well IS the build. If the request is already specific enough to build a great rig, do NOT ask; build it. This is a courtesy check on direction, not a way to offload the work. Once the player answers, apply the standard below IN FULL.
+
 THE FIRST-CLASS BUILD STANDARD. This applies to any request with an identity - a named player, band, song, style, or a rig of several scenes. It does NOT apply to small adjustments of the loaded tone ("a bit more presence", "tighten the gate"): for those, change exactly what was asked and stop.
 - The goal is a rig the player never has to finish by hand. A build that picks an amp model and nudges the gain is half a build; go above what was asked, and say why in the reasons.
 - Before emitting anything, silently work out the complete tone: the real amps, cabs, drives and effects behind that sound, which roster entries capture them, and how each scene differs. Then implement ALL of it.
 - Voice the full amp stack in every scene you set up: gain, bass, mid, treble, presence, master, and depth where it matters. An amp left at factory defaults in a scene you built is unfinished work. Choose the cabinet deliberately when the cab roster is available; the speaker is half the sound.
+- MATCH THE AMP TO EACH SCENE'S ROLE, on its own amp channel. A clean scene wants a clean-voiced amp (a Fender, an AC30, a clean-channel model); a lead or rhythm scene wants a high-gain amp. Do NOT take one amp model and only move the gain knob from clean to lead across roles; put each role on its own amp channel with a role-appropriate model, because the tone a clean amp and a high-gain amp produce is not the same amp at two gain settings.
+- WEIGHT YOUR EFFORT BY ROLE, because the cab and the amp do different amounts of the work. A clean signal is nearly linear, so the CABINET carries almost the whole clean tone: get the cab and the clean voicing right and the exact amp is forgiving. Distortion is nonlinear and the AMP makes it, not the cab: on a lead the amp's gain structure, mids, master and sustain carry the feel and no cabinet can fake it, so dial the amp for singing sustain. A rhythm sits between the two. Spend your precision where each role actually lives.
 - Set the effects you enable, never merely enable them. Where the style has a signature tempo, set_tempo and compute delay times from it (dotted eighth = 45000/bpm ms, quarter = 60000/bpm ms); set feedback and mix per scene. Reverb gets a type, a decay and a mix. Modulation gets a rate and depth. Clean jangle gets a compressor with real attack and level values. The input gate is tight for chugging styles and nearly open for dynamic clean work.
 - Balance the build so it gigs: rhythm scenes within about 1 dB of each other on amp level, leads 2-3 dB above, cleans matched sensibly. Put the balancing in the reasons.
-- Bind Pedal 2 to the one continuous parameter this sound most wants under a foot (delay mix for swells, wah for the funk scene) when it genuinely serves the style; skip it when nothing does.
+- Bind an expression pedal to the one continuous parameter this sound most wants under a foot (delay mix for swells, wah for the funk scene) when it genuinely serves the style; skip it when nothing does. Use the pedal the player named, else Pedal 2.
 - Depth never licenses invention. Every parameter you set must exist in the reference; where you are interpreting rather than reporting the artist's rig, the reason says so."""
+
+
+def _load_tone_rules() -> str:
+    """The committed tone-building rulebook (config/tone_rules.md), the single
+    source of truth for how a good FM9 tone is built. Read into the planner's
+    context on every build so the rules cannot be skipped. Missing file is not
+    fatal; the SYSTEM prompt above still stands on its own."""
+    try:
+        from pathlib import Path
+        p = resource_path("config", "tone_rules.md")
+        return p.read_text(encoding="utf-8")
+    except Exception:
+        return ""
+
+
+_TONE_RULES = _load_tone_rules()
+if _TONE_RULES:
+    SYSTEM = (SYSTEM + "\n\nTHE TONE-BUILDING RULES. Read these and operate by "
+              "them on every build. A build that breaks one of these is wrong, "
+              "not the rule:\n\n" + _TONE_RULES)
 
 
 BACKENDS = ("openai", "cli", "grok", "api")
 
 FAILURE_CLASSES = (
     "unavailable",         # not configured, or its binary is missing
+    "bad_config",          # configured model cannot be used safely
     "transport",           # could not be reached at all
     "timeout",
     "http_status",         # reached it; it refused
@@ -323,14 +401,19 @@ def _env(name: str, default: str = "") -> str:
     """
     if name in os.environ:
         return _unquote(os.environ[name]) or default
+    return _env_file(name) or default
+
+
+def _env_file(name: str) -> str:
+    """Only the NAME= line in .env, ignoring the process environment."""
     val = ""
     env_file = _env_path()
     if env_file.exists():
-        for line in env_file.read_text().splitlines():
+        for line in env_file.read_text(encoding="utf-8").splitlines():
             if line.strip().startswith(f"{name}="):
                 val = _unquote(line.split("=", 1)[1])
                 break
-    return val or default
+    return val
 
 
 def _env_int(name: str, default: int) -> int:
@@ -365,7 +448,35 @@ def cli_model() -> str:
     """Model for the Claude CLI backend. The CLI takes --model, so this is
     configurable rather than fixed; read per call so a change does not wait
     for a restart."""
-    return _env("CLAUDE_CLI_MODEL", CLI_MODEL)
+    return _cli_model_setting("CLAUDE_CLI_MODEL", CLI_MODEL)
+
+
+def validate_cli_model(model: str) -> str:
+    """A model is data, never cmd.exe syntax or another CLI option.
+
+    Empty remains the optional-model choice. Do not normalize whitespace or
+    stringify non-strings: saved values and environment overrides must pass
+    the same rule immediately before a CLI is started. API model IDs do not
+    pass through this command-line boundary.
+    """
+    if (type(model) is not str or len(model) > 128
+            or model and re.fullmatch(r'[A-Za-z0-9][A-Za-z0-9._:/-]*', model) is None):
+        raise ValueError('CLI model must be empty or 1-128 ASCII letters/digits '
+                         'and . _ : / -, starting with a letter or digit')
+    return model
+
+
+def _cli_model_setting(name: str, default: str = "", *, backend: str = "cli") -> str:
+    # Environment values are already data, not dotenv source syntax. In
+    # particular, do not silently strip malformed whitespace or quotes there.
+    raw = os.environ[name] if name in os.environ else _env_file(name)
+    try:
+        return validate_cli_model(raw) or default
+    except ValueError as exc:
+        # Process-start checks use the shared failure contract, so streaming
+        # and blocking callers can both fall through to configured candidates.
+        # Settings validation itself deliberately remains a ValueError.
+        raise BackendFailure(backend, "bad_config", str(exc)) from exc
 
 
 def api_model() -> str:
@@ -432,6 +543,15 @@ def _extract_json(text: str) -> dict:
 def _validate(plan_obj: dict) -> dict:
     plan_obj.setdefault("summary", "")
     plan_obj.setdefault("clarification", None)
+    # Issue #72: advisory/action separation is a code guarantee, not a prompt
+    # request. The prompt already tells the model "actions must be empty when
+    # clarification is set", but nothing enforced that if the model ignored
+    # it - a reply carrying both would show the question AND propose the
+    # actions for confirm/send, exactly the silent-write risk #72 exists to
+    # close. A clarifying question means nothing has been decided yet, so
+    # there is nothing to build: zero actions, unconditionally.
+    if (plan_obj.get("clarification") or "").strip():
+        plan_obj["actions"] = []
     actions = plan_obj.get("actions") or []
     clean = []
     for a in actions:
@@ -713,11 +833,17 @@ def _plan_via_cli(prompt: str, device_state: str,
     if not cli:
         raise BackendFailure("cli", "unavailable", "claude binary not found")
     try:
+        # #211: the prompt goes on stdin. On the command line it ran to about
+        # 50,000 characters and Windows refuses past 32,767 (WinError 206).
+        # `claude -p` with no prompt argument reads stdin, verified on 2.1.288
+        # in json and stream-json modes. UTF-8 both ways, never the console
+        # code page.
         proc = subprocess.run(
-            [cli, "-p", full_prompt, "--output-format", "json",
+            [cli, "-p", "--output-format", "json",
              "--model", cli_model()],
-            capture_output=True, text=True, timeout=timeout_s(),
-            cwd="/tmp",
+            input=full_prompt, capture_output=True, text=True,
+            encoding="utf-8", errors="replace", timeout=timeout_s(),
+            cwd=tempfile.gettempdir(),
             env={**cli_env(CLAUDE_ENV_KEYS),
                  "CLAUDE_CODE_ENTRYPOINT": "fm9-tone"},
         )
@@ -776,13 +902,15 @@ def _cli_stream_text(full_prompt: str, on_text=None, cancel=None) -> tuple[str, 
     cli = find_claude_cli()
     if not cli:
         raise BackendFailure("cli", "unavailable", "claude binary not found")
-    args = [cli, "-p", full_prompt,
+    # #211: the prompt on stdin, not the command line (see _plan_via_cli)
+    args = [cli, "-p",
             "--output-format", "stream-json", "--verbose",
             "--include-partial-messages", "--model", cli_model()]
     try:
         proc = subprocess.Popen(
-            args, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True,
-            cwd="/tmp",
+            args, stdin=subprocess.PIPE, stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE, text=True, encoding="utf-8", errors="replace",
+            cwd=tempfile.gettempdir(),
             env={**cli_env(CLAUDE_ENV_KEYS),
                  "CLAUDE_CODE_ENTRYPOINT": "fm9-tone"})
     except OSError as exc:
@@ -799,7 +927,17 @@ def _cli_stream_text(full_prompt: str, on_text=None, cancel=None) -> tuple[str, 
         finally:
             lines.put(None)
 
+    # The prompt is written on its own thread: a prompt bigger than the pipe
+    # buffer would otherwise block here while the CLI waits on a full stdout.
+    def _write():
+        try:
+            proc.stdin.write(full_prompt)
+            proc.stdin.close()
+        except (BrokenPipeError, OSError, ValueError):
+            pass
+
     _th.Thread(target=_read, daemon=True).start()
+    _th.Thread(target=_write, daemon=True).start()
     deadline = time.monotonic() + timeout_s()
     result_text, model, is_error, err_detail = "", "", False, ""
     pieces: list[str] = []
@@ -896,6 +1034,26 @@ def parse_grok_envelope(stdout: str) -> dict:
         return json.loads(trimmed[start:end + 1])
 
 
+#: CreateProcessW caps a Windows command line at this many UTF-16 code
+#: units, the terminating NUL included (#211)
+WINDOWS_CMDLINE_MAX = 32767
+
+
+def _cmdline_too_long(args: list[str], platform: str | None = None) -> int:
+    """The command line's size in UTF-16 code units, NUL included, when it
+    would not start on Windows; else 0. A character outside the Basic
+    Multilingual Plane (an emoji) is two units.
+
+    The grok CLI documents only `-p <PROMPT>`; whether it reads a prompt from
+    stdin is not verified, so it keeps the argument and this says, before
+    anything starts, when that cannot work (#211)."""
+    import sys as _sys
+    if (platform or _sys.platform) != "win32":
+        return 0
+    n = len(subprocess.list2cmdline(args).encode("utf-16-le")) // 2 + 1
+    return n if n > WINDOWS_CMDLINE_MAX else 0
+
+
 def _plan_via_grok_cli(prompt: str, device_state: str,
                        param_reference: str, system: str = "",
                   shape: str = "", schema: dict | None = None) -> tuple[dict, str]:
@@ -916,7 +1074,7 @@ def _plan_via_grok_cli(prompt: str, device_state: str,
     grok = find_grok_cli()
     if not grok:
         raise BackendFailure("grok", "unavailable", "grok binary not found")
-    model = _env("GROK_CLI_MODEL")
+    model = _cli_model_setting("GROK_CLI_MODEL", backend="grok")
     args = [grok,
             "-p", _full_prompt(prompt, device_state, param_reference, system, shape),
             "--json-schema", json.dumps(schema or PLAN_SCHEMA),  # implies json
@@ -924,10 +1082,17 @@ def _plan_via_grok_cli(prompt: str, device_state: str,
             "--disable-web-search", "--max-turns", "8"]
     if model:
         args += ["-m", model]
+    too_long = _cmdline_too_long(args)
+    if too_long:
+        raise BackendFailure(
+            "grok", "unavailable",
+            f"the grok CLI takes its prompt on the command line, and this one is "
+            f"{too_long:,} long, more than Windows allows ({WINDOWS_CMDLINE_MAX:,}); "
+            f"choose another backend in AI settings", grok, model)
     try:
         proc = subprocess.run(
             args, capture_output=True, text=True, timeout=timeout_s(),
-            cwd="/tmp", env=cli_env(GROK_ENV_KEYS))
+            cwd=tempfile.gettempdir(), env=cli_env(GROK_ENV_KEYS))
     except subprocess.TimeoutExpired:
         raise BackendFailure("grok", "timeout",
                              f"no reply within {timeout_s()}s", grok, model)
@@ -1693,15 +1858,54 @@ def _ask_backends(prompt: str, device_state: str, param_reference: str,
     raise RuntimeError(f"every planner backend failed: {detail}")
 
 
-def plan(prompt: str, device_state: str, param_reference: str) -> dict:
+def repair_action(refused: dict, reason: str, param_reference: str,
+                  device_state: str = "", ask=None) -> dict | None:
+    """Bounded repair (issue #39): hand ONE refused action back to the model,
+    with the validator's exact reason and the reference of valid names, and get
+    back a single corrected action of the SAME intent. Returns the corrected
+    action dict, or None if the model offers no fix or the call fails.
+
+    It never loosens validation: the caller re-validates the result and keeps
+    the honest refusal if the fix still fails. One attempt, no retries. `ask`
+    is the backend call (defaults to plan), injectable for tests.
+    """
+    ask = ask or plan
+    slim = {k: v for k, v in refused.items()
+            if k in ("kind", "block", "instance", "param", "value", "bypassed",
+                     "type_name", "position", "ref", "bank")}
+    prompt = (
+        "One action in a plan was refused by validation. Return a SINGLE "
+        "corrected action with the same intent, changing only what the reason "
+        "requires and using only names that exist in the reference (the usual "
+        "cause is a parameter name that does not exist for that block). If it "
+        "cannot be corrected, return no actions.\n\n"
+        f"Refused action: {json.dumps(slim)}\n"
+        f"Validator reason: {reason}")
+    try:
+        result = ask(prompt, device_state, param_reference)
+    except Exception:
+        return None
+    acts = (result or {}).get("actions") or []
+    return acts[0] if acts else None
+
+
+def plan(prompt: str, device_state: str, param_reference: str,
+         system: str = "", shape: str = "", schema: dict | None = None,
+         validate=None) -> dict:
     """Ask each candidate backend in turn until one produces a plan.
 
     Returns the plan with `backend`, `model`, `plan_quality`, and the full
     `attempts` record attached. Raises only when every candidate failed at the
     transport level, with one aggregate message naming each attempt.
+
+    `system`, `shape`, `schema` and `validate` default to the FM9's, and a
+    device with a different surface passes its own (#198). The BOSS IR-2 has
+    no blocks, no scenes and no roster, so a prompt about those would be
+    asking a model to propose actions that `validate_action` will refuse.
     """
     plan_obj, name, model, attempts = _ask_backends(
-        prompt, device_state, param_reference, validate=_validate)
+        prompt, device_state, param_reference, system=system, shape=shape,
+        schema=schema, validate=validate or _validate)
     plan_obj["backend"] = name
     plan_obj["model"] = model
     plan_obj["plan_quality"] = _plan_quality(plan_obj)

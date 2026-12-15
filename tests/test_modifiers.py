@@ -22,7 +22,7 @@ import server
 from fm9 import protocol as fp
 from fm9.sim import SimFM9
 
-UI = (Path(__file__).resolve().parent.parent / "ui" / "index.html").read_text()
+UI = (Path(__file__).resolve().parent.parent / "ui" / "index.html").read_text(encoding="utf-8")
 SCRIPT = UI.split("<script>")[1]
 STYLE = UI.split("<style>")[1].split("</style>")[0]
 
@@ -71,17 +71,19 @@ def test_a_bound_parameter_is_reported_by_name(client):
     assert mods["WAH_CONTROL"]["source"] == 11
 
 
-def test_pedal_two_is_the_only_source_we_claim_to_know():
-    """The display-name query would be the obvious way to name the rest, and
-    it is a trap: for modifier source enums it returns "NONE" whatever the
-    actual source (docs/PROTOCOL.md finding 5). Ordinal 11 is grounded only
-    because _bind_pedal writes it and reads it back."""
-    assert server.MOD_SOURCES == {11: "Pedal 2"}
-    # one constant, so the name table and the write cannot drift apart
-    assert server.PEDAL_2_SOURCE in server.MOD_SOURCES
-    assert "PEDAL_2_SOURCE" in re.search(
-        r"fm9\.bind_modifier\((.*?)\)",
-        Path("server.py").read_text(), re.S).group(1)
+def test_the_two_expression_pedals_are_the_grounded_sources():
+    """Both onboard pedals are grounded now: each is bound and read back on
+    hardware (Pedal 1 decoded 2026-09-05). Every OTHER ordinal stays a bare
+    number, because the display-name query returns NONE whatever the source
+    (docs/PROTOCOL.md finding 5)."""
+    assert server.MOD_SOURCES == {10: "Pedal 1", 11: "Pedal 2"}
+    assert server.PEDAL_1_SOURCE == 10 and server.PEDAL_2_SOURCE == 11
+    src = Path("server.py").read_text(encoding="utf-8")
+    # the bind resolves the source from the requested pedal, so the name table
+    # and the write cannot drift apart, and no pedal is hardcoded into the bind
+    assert "source = _pedal_source(a.pedal)" in src
+    args = re.search(r"fm9\.bind_modifier\((.*?)\)", src, re.S).group(1)
+    assert "source" in args and "PEDAL_2_SOURCE" not in args
 
 
 def test_an_unknown_source_is_a_number_not_a_guess(client):
@@ -111,7 +113,7 @@ def test_they_are_read_every_poll_not_cached_against_the_preset():
     """A modifier can be added or removed from the front panel without the
     preset number changing, and a stale "nothing is bound here" is exactly the
     statement this exists to stop the page making."""
-    src = Path("server.py").read_text()
+    src = Path("server.py").read_text(encoding="utf-8")
     fn = src.split("def snapshot(")[1].split("\ndef ")[0]
     assert '"mods": _safe_modifiers(fm9)' in fn
     # _safe_modifiers is read_modifiers wrapped so a hiccup cannot drop the
@@ -266,6 +268,30 @@ def test_the_memory_resets_with_the_preset():
     assert server._synthetic_slots["preset"] == 99
 
 
+def test_bind_pedal_targets_the_pedal_the_player_named(client):
+    """Pedal 1 and Pedal 2 are both bindable now (issue #11). pedal=1 writes
+    source 10 and reads it back; pedal defaults to 2."""
+    fm9 = server._fm9
+    with fm9:
+        r1 = server._bind_pedal(fm9, server.Action(
+            kind="bind_pedal", block="output", param="OUTPUT_LEVEL", pedal=1))
+        assert r1["ok"] and "Pedal 1" in r1["detail"]
+        r2 = server._bind_pedal(fm9, server.Action(
+            kind="bind_pedal", block="delay", param="DELAY_MIX", pedal=2))
+        assert r2["ok"] and "Pedal 2" in r2["detail"]
+        mods = server.read_modifiers(fm9)
+    assert mods["OUTPUT_LEVEL"]["source"] == server.PEDAL_1_SOURCE
+    assert mods["DELAY_MIX"]["source"] == server.PEDAL_2_SOURCE
+
+
+def test_pedal_defaults_to_two_when_unspecified(client):
+    fm9 = server._fm9
+    with fm9:
+        r = server._bind_pedal(fm9, server.Action(
+            kind="bind_pedal", block="reverb", param="REVERB_MIX"))
+        assert r["ok"] and "Pedal 2" in r["detail"]
+
+
 def test_many_parameters_can_share_pedal_two(client):
     """Each modifier slot is one target and one source, so nothing stops
     several slots naming the same pedal. Verified live on preset 506: reverb
@@ -345,7 +371,7 @@ def test_pedal_one_is_never_referenced():
     assert server.PEDAL_2_SOURCE == 11
     assert server.MOD_SOURCES[server.PEDAL_2_SOURCE] == "Pedal 2"
     for path in ("server.py", "ui/index.html", "fm9/device.py"):
-        text = Path(path).read_text().lower()
+        text = Path(path).read_text(encoding="utf-8").lower()
         assert "pedal 1" not in text or "never" in text or "global volume" in text
 
 

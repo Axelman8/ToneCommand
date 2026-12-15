@@ -4,21 +4,43 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "tonecommand"
-version = "0.9.0"
-description = "Natural-language tone control for the Fractal FM9 over USB MIDI"
+version = "1.6.10"
+description = "Natural-language tone control over USB MIDI: Fractal FM9 and BOSS IR-2, more devices joining"
 readme = "README.md"
 license = {file = "LICENSE"}
+# Any 3.11 or newer. python-rtmidi ships prebuilt wheels for CPython 3.8 to
+# 3.12 only, so from 3.13 on the MIDI binding is supriya-midi, which has
+# wheels to 3.14 (fm9/midi_transport.py picks whichever imports). That path
+# passed its hardware pass on the FM9 on 2026-10-09 (#172,
+# tools/transport_pass.py): every read and write matched python-rtmidi.
 requires-python = ">=3.11"
 dependencies = [
     "mido>=1.3,<2",
-    "python-rtmidi>=1.5,<2",
+    # #172: python-rtmidi has wheels for CPython 3.8 to 3.12 only; supriya-midi
+    # (a nanobind RtMidi binding) has them to 3.14. fm9/midi_transport.py picks
+    # whichever imports; both passed the same hardware pass on the FM9.
+    "python-rtmidi>=1.5,<2; python_version < '3.13'",
+    "supriya-midi>=26.9b0; python_version >= '3.13'",
     "fastapi>=0.111,<1",
     "uvicorn[standard]>=0.30,<1",
     "pydantic>=2.7,<3",
     "anthropic>=0.40",
+    # numpy became a core need on 2026-09-20: fm9/reamp.py, capture.py (#56,
+    # #100), measure.py, sound_check.py and tone_match.py (#101 to #105)
+    # import it at module level and server.py imports them unconditionally, so
+    # a server without numpy cannot start. Found by the bundled app's CI smoke
+    # (#175): the runner's plain `pip install .` had no extra and the frozen
+    # app died on import. The audition extra below is kept for the name.
+    "numpy>=1.24",
 ]
 
 [project.optional-dependencies]
+# Building tonecommand.com (site/build.py). Not needed to run the app.
+site = [
+    "markdown>=3.7",
+    "Pygments>=2.17",
+]
+
 # Reading a YouTube link. Optional on purpose: without these the app runs
 # exactly as before and the source field still takes a pasted transcript, a
 # page URL, or plain text. yt-dlp does the metadata and subtitles;
@@ -28,6 +50,11 @@ video = [
     "faster-whisper>=1.2",
 ]
 
+# Hearing a cab IR before choosing it. This extra used to carry numpy alone;
+# numpy is a core dependency since 2026-09-20 (see above), so the extra is
+# empty and kept only so `pip install .[audition]` keeps working.
+audition = []
+
 dev = [
     "pytest>=8",
     # The suite is dominated by the simulator's settle window, which is
@@ -36,12 +63,21 @@ dev = [
     # without losing that, so the runs go side by side instead. 611 tests in
     # 70s rather than 300s, and each worker is its own process, so the module
     # level state these tests monkeypatch is more isolated, not less.
-    "pytest-xdist>=3",
+    "pytest-xdist>=3.2",          # --dist worksteal (#196)
     "httpx>=0.27",
+    "numpy>=1.24",
+    # tests/test_site_build.py builds the site to check its rendered links,
+    # so what the site needs, the suite needs. CI installs [dev] only: a
+    # test whose import lives in another extra fails on the required check
+    # while passing on a developer machine that happens to have it.
+    "markdown>=3.7",
+    "Pygments>=2.17",
 ]
 
 [project.urls]
-Homepage = "https://github.com/monzta1/ToneCommand"
+Homepage = "https://tonecommand.com"
+Documentation = "https://tonecommand.com/docs/"
+Source = "https://github.com/monzta1/ToneCommand"
 Issues = "https://github.com/monzta1/ToneCommand/issues"
 
 [project.scripts]
@@ -49,4 +85,20 @@ tonecommand = "server:main"
 
 [tool.setuptools]
 py-modules = ["server"]
-packages = ["fm9"]
+# `devices/` holds transports for device families other than the FM9, one
+# package each. `fm9` stays where it is: moving it is the maintainer's
+# migration to sequence, not a side effect of adding a second device (#33).
+# `tools` too: server.py (path_audit) and fm9/health.py (conventions) import
+# from it, so a non-editable install without it cannot import the server
+# (found 2026-09-20 with the numpy defect; editable installs hid both).
+# #209: devices.ir2 and devices.tonex were missing, so a non-editable install
+# could not build either device; the test now checks dotted subpackages.
+packages = ["fm9", "devices", "devices.headrush", "devices.axefx3", "devices.ir2", "devices.tonex", "devices.tonex_one", "tools"]
+
+[tool.setuptools.package-data]
+"devices.axefx3" = ["data/*.json"]
+# #334: a real ToneX One's frames, which seed its simulator.
+"devices.tonex_one" = ["data/*.bin"]
+# #209: the DPDP device catalog is data the devices package reads at runtime.
+# #261: so are the reviewed DDLP profiles.
+devices = ["catalog.json", "profiles/*.json"]

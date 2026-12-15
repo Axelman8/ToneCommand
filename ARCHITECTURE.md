@@ -5,6 +5,11 @@ What this program is shaped like, why, and what is wrong with it. Written
 
 ## The one-sentence version
 
+The opt-in Axe-Fx III current-sound planner uses its measured settings table
+and preserving writer through the existing reviewed-edit stages. The first
+caller admits one scalar change; generic execution stays read-only. This
+slice measures server.py at 9,429 lines; native acceptance remains separate.
+
 A local FastAPI server owns the only connection to the FM9 and exposes it over
 HTTP; a single-page browser UI drives it; an LLM turns sentences into proposed
 parameter changes that a human confirms before anything is transmitted.
@@ -29,6 +34,94 @@ reaches `run_action` without a human pressing TRANSMIT. That is the single
 invariant this codebase is organised around.
 
 ## Layers, in dependency order
+
+`devices/axefx3/existing_scalar.py` composes the unchanged #297 pure contract
+with complete observations, muted original-scene survey and exact typed scalar
+output. Host-owned context stays private; only sanitized metadata reaches the
+provider. It is not app-registered. `server.py` stays unchanged at 8,893 lines.
+
+`devices/axefx3/scene_observation.py` explicitly recalls existing scenes under
+external mute, compares complete opaque observations and returns the original
+scene only on verified success. It is not app-registered, never rewrites scene
+assignments and stops/latches without rollback on uncertainty. The server is
+unchanged at 8,893 lines.
+
+`devices/axefx3/official_amp_writer.py` composes the complete read-only observer
+with the bounded existing Gain/Mid edit and one-use output permit. Its exact
+official identity is independent of old writers. It is not registered by the
+app and preserves every unrelated observed word. `server.py` stays 8,893 lines.
+
+Physical III adapters acquire the same nonblocking OS lease before MIDI open.
+Closing attempts both ports and releases ownership even if a dead handle raises.
+The lock is per-user, independent of temporary roots. Injected test ports do
+not acquire physical ownership. No forced
+closure, takeover or second open is attempted.
+
+`devices/axefx3/live_observation.py` composes the receive-only observation
+foundation with a separate literal-GET-only output boundary. It is unregistered,
+does not change the ordinary adapter, and checks fresh identity/target before
+and after complete reads. No writer, scene recall or UI route is enabled.
+This slice leaves `server.py` unchanged at 8,893 lines.
+Recipe firmware warnings recognize one short stable-release label paired with
+the same release's valid full build-date label. This affects prose only, never
+an adapter identity or write gate. Different full dates and beta labels retain
+warnings. This shared fix leaves server.py at8,893 lines.
+The FM3 hardware pass fixes (#308: auto-reconnect, a silent FM3 dropped like
+an unplugged one, the long-report fallback) bring server.py to 8,938 lines.
+The empty-slot send fix (#311: the template laid for any block action, and a
+write to a block that is not on the grid refused) brings it to 8,995 lines.
+The FM3 second pass (#308: a driver error drops the FM3 so it reconnects, a
+missed preset select logged with its evidence, the report link title-only)
+brings it to 9,009 lines.
+Naming PC Mapping in a missed preset select (#308) brings it to 9,015 lines.
+Offering FM3 block bypass and channel (#40) brings it to 9,024 lines.
+The FM3's measured settings on the page's knobs (#40) bring it to 9,072 lines.
+Planning for the FM3 within its limits (#40) brings it to 9,168 lines.
+Leaving the cab row off FM3 plans (#40) brings it to 9,170 lines.
+The ToneX One (#334: its device kind, planner hook, backup notice and
+grouped settings, reconnect after an unplug) brings it to 9,235 lines.
+A bounded wait on stop, so an open browser cannot keep a stopped server
+holding the pedal (#334), brings it to 9,238 lines.
+Hardening from an independent security review (#340: a cap on request
+bodies, limits on a capture drop, the connector password moved off its old
+derived value at startup, and the access key every change must carry, with
+the route that tells the page whether it holds it) brings it to 9,404 lines.
+
+`devices/axefx3/observed_firmware.py` names complete observed firmware responses
+for status display only. Unknown replies retain their raw version. Recognition
+does not select a writer or change its independent identity pin. No routes or
+server code are added by this slice.
+
+Interface languages are local data, not AI or device actions. `fm9/language.py`
+serves an asset allowlist including bundled locale files. A single dropdown in
+Settings selects a shipped language. The local i18next engine translates registered
+initial markup and explicitly marked messages; user input, live device readings
+and existing plans are not scanned. English is the source and fallback. Bundled
+JSON is matched to its catalog hash and rendered as text. Only the locale choice
+is stored in the browser; old imported translation data is not restored. Language
+changes cannot alter option values or critical English confirmations. Catalog
+and bundled-file checks live in `tools/language_packs.py`.
+
+Experimental Axe-Fx III reading is isolated in `devices/axefx3`. The existing
+Devices selector creates a separate adapter with a strict final output wrapper;
+only product 0x10 basic read forms reach MIDI. It neither inherits FM9 nor
+loads its parameter/model/cab catalogs. The shared block-name table is used
+only for status labels; unknown IDs remain numeric. `snapshot` delegates this
+context to a read-only status reader rather than the FM9's grid/parameter path.
+Preset/scene navigation, sound changes, NAM and account integration are outside
+this slice of #270. See `docs/AXEFX3-READONLY.md` for independent acceptance.
+The Devices panel declares preset-name capacity, defaulting to Mark I/512.
+Mark II/Turbo explicitly allow 1024 name reads at both output boundaries.
+The choice is process-local, never hardware autodetection or a write release.
+Shared name scans derive their bound from the adapter and scope their cache
+to the selected context/connection/chassis; FM9 retains its 512-name default.
+Name-list formatting uses each adapter's slot labels: the III displays wire
+numbers directly, while FM9 keeps its existing one-based display numbering.
+
+`devices/axefx3/observed_words.py` and `preset_observation.py` validate complete
+received words and preserve opaque preset observations. They are unregistered
+data/read-callback components, not a live reader or an expansion of the output
+gate. Fresh transport provenance and native acceptance remain separate work.
 
 | Layer | Files | Knows about |
 |---|---|---|
@@ -67,7 +160,7 @@ locally, and the only way to catch a layout regression is a screenshot.
 **Fix:** split into `ui/index.html`, `ui/app.css`, and JavaScript modules by
 concern. Served as static files. No behaviour change, mechanical, testable.
 
-### 2. `server.py` is 2,470 lines and 46 routes
+### 2. `server.py` is 9,404 lines and 124 routes
 
 Every concern in one module: device polling, planning, applying, settings,
 recipes, sharing, snapshots, profiles, slot admin. Eight pieces of
@@ -164,3 +257,10 @@ Break these and the program is a different, worse program.
    whatever produced it.
 5. An undo snapshot is taken before any write, automatically.
 6. Pedal 1 is never touched.
+
+## Axe-Fx III existing-preset proposal contract
+
+`devices/axefx3/existing_contract.py` is a pure proposal contract, currently unused
+by the app. It validates a host-qualified scalar surface and all eight original
+scene maps without importing a device or executor. Its review-only result does
+not contain generic actions or grant firmware, model or write permissions.

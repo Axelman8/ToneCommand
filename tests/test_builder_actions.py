@@ -61,7 +61,7 @@ def test_add_block_still_refuses_when_the_row_cannot_shift(fm9):
     for block in ("wah", "phaser", "chorus"):
         run_action(fm9, Action(kind="add_block", block=block))
     for col in range(12, 15):                     # fill the row to the end
-        fm9.place_block(2, col, 100 + col)
+        fm9.place_block((2, col), 100 + col)
     res = run_action(fm9, Action(kind="add_block", block="flanger"))
     assert not res["ok"]
     assert res.get("reason") == "no_room_right", res
@@ -117,7 +117,7 @@ def test_validation_rejects_bad_position():
     assert errs
 
 
-def test_apply_skips_rest_after_failed_add_block(monkeypatch):
+def test_apply_skips_rest_after_failed_add_block(monkeypatch, signed):
     """A failed add_block must abort the plan: later actions would target a
     block that never landed (hardware-observed dangling modifier binding).
     The trigger here is a genuine placement failure; a duplicate no longer
@@ -129,10 +129,10 @@ def test_apply_skips_rest_after_failed_add_block(monkeypatch):
     monkeypatch.setattr(server, "_add_block",
                         lambda fm9, a: {"ok": False,
                                         "detail": "no room anywhere"})
-    body = {"actions": [
+    body = signed([
         {"kind": "add_block", "block": "wah"},                # fails to place
         {"kind": "set_param", "block": "wah", "param": "WAH_LEVEL", "value": 0},
-    ]}
+    ])
     results = client.post("/api/apply", json=body).json()["results"]
     assert results[0]["ok"] is False
     assert results[-1]["action"] is None

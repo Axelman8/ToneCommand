@@ -28,6 +28,8 @@ tonecommand.egg-info/
 
 # the AI backend choice, which holds an API key
 ai_settings.json
+cliproxy_key.txt
+access_key.txt
 store_slots.json
 designs/
 outbox.json
@@ -36,3 +38,39 @@ outbox.json
 # but it is account metadata and a build artefact, and neither belongs in git.
 .wrangler/
 tone_dir.json
+
+# Per-machine runtime state, not source: the IR service URL and the
+# names the owner gave their own user-cab slots.
+ir_service.json
+user_cabs.json
+# #221: the MIDI interface port this machine reaches its FM3 through.
+fm3_port.json
+
+# generated site (site/build.py); deployed to Cloudflare Pages, never committed
+site/dist/
+
+# local PyInstaller output; CI uploads only the zipped app
+.pyinstaller/
+build/
+dist/
+ToneCommand.spec
+
+# Project Handsoff run state; lives per-repo, never committed
+handsoff-status.json
+handsoff-acceptance.json
+handsoff-events.jsonl
+handsoff-verifications.jsonl
+.handsoff.lock
+.handsoff-event-head.json
+.handsoff-writeahead.json
+.handsoff-archive/
+.venv
+.handsoff-preflight.json
+.handsoff-analysis/
+.handsoff-digests/
+
+# the test console's run history (#214)
+.testruns/
+
+# #261: DDLP profiles learned on this machine (reviewed ones live in devices/profiles)
+devices/learned/

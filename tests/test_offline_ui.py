@@ -20,7 +20,7 @@ import html
 import re
 from pathlib import Path
 
-UI = (Path(__file__).resolve().parent.parent / "ui" / "index.html").read_text()
+UI = (Path(__file__).resolve().parent.parent / "ui" / "index.html").read_text(encoding="utf-8")
 SCRIPT = UI.split("<script>")[1]
 STYLE = UI.split("<style>")[1].split("</style>")[0]
 
@@ -199,7 +199,8 @@ def test_the_state_endpoint_turns_that_into_a_clean_disconnect(monkeypatch):
     d = TestClient(server.app).get("/api/state").json()
     # gig_mode rides along even unplugged, so the header pill stays true
     # while the rig is off.
-    assert d == {"connected": False, "gig_mode": False}
+    assert {k: v for k, v in d.items() if k != "device"} == {"connected": False, "gig_mode": False}
+    assert d["device"]["active"] == "fm9"  # #139: the device block rides along even unplugged
     assert dropped["n"] == 1
 
 

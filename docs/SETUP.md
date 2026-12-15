@@ -1,7 +1,31 @@
 # Install and setup
 
-Tested on macOS (Apple Silicon) with Python 3.12 and an FM9 connected over
-USB, on firmware 11.00 and 12.00.
+## macOS app (no Python)
+
+The bundled macOS download contains `ToneCommand.app` and its own Python, so
+Python and a terminal are not needed. The first chunk is not signed by an identified developer. After downloading and unzipping it, open the app; if
+macOS says it cannot verify the developer, Control-click `ToneCommand.app`,
+choose **Open**, then choose **Open** again. The app opens its local page at
+`http://127.0.0.1:8909` through a one-time link that lets this browser make
+changes; after that, the plain address or a bookmark is enough. This bundle is macOS-only; Windows builds and signing
+are planned for later chunks.
+
+ToneCommand runs on **macOS, Windows and Linux**. macOS is the tested path;
+Windows and Linux are documented and expected to work. Pick your OS below.
+
+## Supported installs
+
+ToneCommand runs from a **checkout** (clone the repository, then
+`pip install -e .` inside it, exactly as below) or from the **bundled app**.
+A plain `pip install .` (or installing the wheel) is not supported yet: the
+wheel does not carry the data the app reads (`config/`, `ui/`, `recipes/`),
+so it stops at startup with one line saying so rather than crashing (#177).
+Making that install work is part of #208.
+
+## macOS
+
+Tested on Apple Silicon with Python 3.12 and an FM9 connected over USB, on
+firmware 11.00 and 12.00.
 
 ```bash
 git clone https://github.com/monzta1/ToneCommand.git
@@ -17,37 +41,54 @@ Run:
 
 ```bash
 .venv/bin/tonecommand
-# open http://127.0.0.1:8909 with the FM9 connected and powered on
+# your browser opens ToneCommand; connect and power on the FM9
 ```
 
 ## Windows
 
-Untested by the maintainer, and expected to work: everything here is
-cross-platform Python, and the one macOS-only piece (instant cable
-detection through CoreMIDI) degrades cleanly to the five-second poll and
-the link pill's reconnect. If you run it on Windows, please report how it
-went, either way, in an issue.
+The Windows walk-through has its own page, so it can be shared as one link
+with someone who has never used a terminal:
 
-```bat
+**[tonecommand.com/windows](https://tonecommand.com/windows/)**, which is
+[docs/WINDOWS.md](WINDOWS.md) in this repository.
+
+Five steps, about ten minutes: Python 3.12, Fractal's USB driver, the ZIP,
+a terminal in that folder, three lines. Troubleshooting for every error
+reported so far is on the same page.
+
+## Linux
+
+Untested by the maintainer, expected to work. The steps match macOS, with one
+prerequisite: the MIDI library (`python-rtmidi`) is compiled against ALSA, so a
+bare system needs a compiler and the ALSA development headers before the pip
+install can build it.
+
+```bash
+sudo apt install build-essential libasound2-dev python3-venv   # Debian/Ubuntu
+# Fedora/RHEL: sudo dnf install @development-tools alsa-lib-devel python3-virtualenv
+# Arch:        sudo pacman -S base-devel alsa-lib
 git clone https://github.com/monzta1/ToneCommand.git
 cd ToneCommand
-py -3.12 -m venv .venv
-.venv\Scripts\pip install -e .
-.venv\Scripts\tonecommand
-:: open http://127.0.0.1:8909 with the FM9 connected and powered on
+python3 -m venv .venv
+.venv/bin/pip install -e .
+.venv/bin/tonecommand
+# your browser opens ToneCommand; connect and power on the FM9
 ```
 
-Windows notes:
+Linux notes:
 
-- The FM9 needs Fractal's Windows USB driver installed (the same one
-  FM9-Edit uses) before its MIDI ports appear.
-- For video builds, install ffmpeg with `winget install ffmpeg` instead
-  of Homebrew.
-- The guided one-click setup for the ChatGPT subscription route is
-  Homebrew-based, so on Windows install
-  [CLIProxyAPI](https://github.com/router-for-me/CLIProxyAPI) by hand as
-  its own documentation directs, or use any of the key-based services,
-  the Claude CLI, or a local model, which need no helper at all.
+- No vendor driver is needed: the FM9 shows up as a standard USB-MIDI (ALSA)
+  device. If its ports do not appear, confirm your user can access the device;
+  USB-MIDI is normally reachable without extra permissions on a modern desktop.
+- Instant cable-detection is macOS-only (CoreMIDI). On Linux the link falls back
+  to the five-second poll and the reconnect pill, the same as Windows.
+- For video builds, install ffmpeg with `apt install ffmpeg` (or your distro's
+  package manager) instead of Homebrew.
+- The guided one-click setup for the ChatGPT subscription route is Homebrew-
+  based; on Linux install
+  [CLIProxyAPI](https://github.com/router-for-me/CLIProxyAPI) by hand as its own
+  documentation directs, or use any key-based service, the Claude CLI, or a
+  local model, which need no helper at all.
 
 Planner configuration (which AI answers your sentences) is in
 [AI-BACKENDS.md](AI-BACKENDS.md). The default needs nothing: a signed-in
@@ -96,6 +137,24 @@ Testing is two-tier:
 .venv/bin/python build_133.py              # example: scripted full preset build (stores to wire slot 133 = FM9-Edit 134)
 ```
 
+## TONE3000 sign-in (optional)
+
+A recipe can use a capture from TONE3000 by reference. To fetch one under
+your own account, sign in once from ToneCommand:
+
+1. In your TONE3000 settings, generate an API key pair and copy the
+   **publishable** key (`t3k_pub_...`). If your account has any redirect URIs
+   registered there, add `http://127.0.0.1:8909/api/tone3000/callback`.
+2. Put `TONE3000_PUBLISHABLE_KEY=t3k_pub_...` in `.env` next to
+   `TONECOMMAND_STORE_SLOTS` and start ToneCommand again.
+3. Settings, TONE3000, SIGN IN. A tab opens on tone3000.com; sign in there
+   and it sends you back. The tokens stay in `~/.tonecommand/tone3000_tokens.json`
+   (readable by you only) and refresh themselves.
+
+Nothing paid or private is fetched through ToneCommand: a capture your
+account cannot reach shows its link and TONE3000's own flow to check your
+access or pick a replacement. SIGN OUT deletes the tokens.
+
 ## Running beside FM9-Edit
 
 FM9-Edit can be open at the same time, but only one of you should be making
@@ -113,6 +172,14 @@ fully viewable and editable in FM9-Edit.
 
 ## Compatibility
 
+**Python 3.11 or newer on every platform, no compiler needed.** On 3.11 and
+3.12 the MIDI binding is python-rtmidi; from 3.13 it is supriya-midi, which
+ships prebuilt wheels to 3.14. `fm9/midi_transport.py` picks whichever
+imports, and `TONECOMMAND_MIDI_BACKEND` (`mido` or `supriya`) forces one.
+Both passed the same hardware pass on an FM9 (issue #172,
+`tools/transport_pass.py`): status, block reads, the routing globals, a
+preset loaded into the edit buffer and a user cab install all matched.
+
 Verified means proven by write-plus-readback on real hardware in this
 project's regression runs; nothing below is assumed.
 
@@ -128,10 +195,17 @@ project's regression runs; nothing below is assumed.
 | Empty-slot detection (`<EMPTY>` marker) | Untested | Verified | Modeled |
 | Preset built from scratch in an empty slot | Untested | Verified | Modeled |
 
+Other supported devices, and what each can actually do, are in
+[DEVICES.md](DEVICES.md): the BOSS IR-2 (full control of all seven
+parameters, verified by read-back, decoded on hardware 2026-09-29), the
+HeadRush, and the ToneX (read-only by design).
+
 Hardware: developed and regression-tested on an FM9 Mk II Turbo. Other
 FM9 variants share the model byte and should behave identically, but are
-untested. Axe-Fx III and FM3 use different model bytes and are not
-supported. Firmware outside 11.x / 12.00 is untested; the editor
+untested. The FM3 has no MIDI over USB and needs a USB MIDI interface on its
+5-pin MIDI ports (see DEVICES.md, #221), and PC Mapping OFF on its
+MIDI/Remote page, or presets above 127 load the wrong preset (#308); the Axe-Fx III uses a different
+model byte and is not supported. Firmware outside 11.x / 12.00 is untested; the editor
 protocol is unofficial and firmware-sensitive, and the hardware
 regression suite passing is the green light after any update. The
 original protocol feasibility findings, with the exact commands and

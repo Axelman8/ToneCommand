@@ -17,7 +17,7 @@ import server
 from fm9 import scratch_build
 from fm9.sim import SimFM9
 
-UI = (Path(__file__).resolve().parent.parent / "ui" / "index.html").read_text()
+UI = (Path(__file__).resolve().parent.parent / "ui" / "index.html").read_text(encoding="utf-8")
 SCRIPT = UI.split("<script>")[1]
 BODY = UI.split("</style>")[1]
 
@@ -33,16 +33,16 @@ def client(monkeypatch):
 def test_the_cli_and_the_app_run_the_same_code():
     """Not a copy. A second implementation of a hardware sequence is a second
     thing to keep proven."""
-    cli = Path("tools/build_from_scratch.py").read_text()
+    cli = Path("tools/build_from_scratch.py").read_text(encoding="utf-8")
     assert "from fm9.scratch_build import" in cli
     assert "dev.place_block" not in cli, "the CLI must not build anything itself"
-    assert "scratch_build.build(" in Path("server.py").read_text()
+    assert "scratch_build.build(" in Path("server.py").read_text(encoding="utf-8")
 
 
 def test_it_is_importable_from_shipped_code():
     """The whole cause of #36: tools/ is not packaged, so the app could not
     reach the one function that solves this."""
-    packaged = Path("pyproject.toml").read_text()
+    packaged = Path("pyproject.toml").read_text(encoding="utf-8")
     assert "fm9" in packaged
     assert scratch_build.build.__module__ == "fm9.scratch_build"
 
@@ -180,12 +180,12 @@ def test_no_free_slot_is_a_refusal_that_says_what_to_do(client, monkeypatch):
 # itself when the loaded slot is empty, and an add for a block the chain
 # already carries counts as satisfied rather than halting everything after.
 
-def test_a_transmit_onto_an_empty_slot_builds_the_chain_first(client):
+def test_a_transmit_onto_an_empty_slot_builds_the_chain_first(client, signed):
     with server._fm9 as dev:
         dev.select_preset(386)
-    r = client.post("/api/apply", json={"actions": [
+    r = client.post("/api/apply", json=signed([
         {"kind": "add_block", "block": "amp", "instance": 1},
-        {"kind": "add_block", "block": "delay", "instance": 1}]}).json()
+        {"kind": "add_block", "block": "delay", "instance": 1}])).json()
     rows = r["results"]
     assert rows[0]["action"]["kind"] == "build_chain"
     assert rows[0]["ok"], rows[0]["detail"]
@@ -210,5 +210,5 @@ def test_an_occupied_slot_gets_no_chain(client):
 def test_the_plan_warns_about_the_provisioning_up_front():
     import inspect
     src = inspect.getsource(server._plan_for)
-    assert "ToneCommand will build" in src and "then voice" in src
+    assert "ToneCommand will lay a " in src and "then voice" in src
     assert "validation_warnings" in src.split("read_grid() == []")[1][:400]
