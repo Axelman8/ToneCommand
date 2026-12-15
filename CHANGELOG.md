@@ -4,6 +4,12 @@ Notable changes to ToneCommand. Dates are UTC.
 
 ## Unreleased
 
+### Fork maintenance
+- Bring the fork's historical main up to the shared1.6.10 baseline, preserving
+  upstream history and separate FX3 development. Restrict the upstream website
+  publisher to its original repository; normal fork CI remains enabled.
+  This is not a new unofficial app release or hardware qualification.
+
 ## 1.6.10 (2026-12-15)
 
 ### Fixed

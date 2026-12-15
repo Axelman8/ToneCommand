@@ -1,3 +1,7 @@
+> **Axelman8 fork:** `main` tracks the shared upstream application, not the
+> broader unofficial Axe-Fx III test build. See the
+> [fork and test-version guidance](docs/FORK-UPSTREAM-BASELINE.md).
+
 <p align="center">
   <img src="docs/img/social-preview.png"
        alt="ToneCommand. Program, connect, command your tone."
