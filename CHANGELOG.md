@@ -1148,6 +1148,13 @@ Notable changes to ToneCommand. Dates are UTC.
 - Prepare a shared current-sound owner for measured effect bypass and scene
   recall. Review stays read-only; confirmed muted SEND verifies preservation
   of all eight scene maps. Not registered or native-qualified by this slice.
+### Active Small Room Reverb
+- Allow existing Small Room Reverb 1/A Time and Mix adjustments while the
+  effect is active, retaining bypassed support and the same exact MK2 profile.
+  No new model, bypass, level, scene, Store or unmuted-monitoring permission.
+  Native SET/readback, independent Axe-Edit and exact restoration evidence
+  is recorded in docs/AFX3-ACTIVE-REVERB.md.
+
 ## 1.6.10 (2026-12-15)
 
 ### Fixed
