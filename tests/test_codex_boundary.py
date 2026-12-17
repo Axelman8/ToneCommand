@@ -111,6 +111,40 @@ def test_exact_sdk_nonfatal_capability_notice_requires_explicit_recording():
     with pytest.raises(boundary.BoundaryError):boundary.decode(result(stream),validated)
 
 
+def test_measured_optional_warning_severity_keeps_the_same_recording_contract():
+    stream=events();notice=disabled_notice();notice['item']['severity']='warning'
+    stream.insert(1,notice);notices=[]
+    assert boundary.decode(result(stream),validated,record_notice=notices.append)['proposal']=={'name':'A test'}
+    assert notices==[dict(kind='code_mode_disabled',message=boundary.DISABLED_HOST_NOTICE)]
+    with pytest.raises(boundary.BoundaryError):
+        boundary.decode(result(stream),validated)
+
+
+@pytest.mark.parametrize('severity',['error','fatal','info','WARNING',None,True,0,{},[]])
+def test_other_severities_do_not_turn_a_startup_error_into_a_valid_answer(severity):
+    stream=events();notice=disabled_notice();notice['item']['severity']=severity
+    stream.insert(1,notice);check=Mock()
+    with pytest.raises(boundary.BoundaryError):
+        boundary.decode(result(stream),check,record_notice=[].append)
+    check.assert_not_called()
+
+
+@pytest.mark.parametrize('damage',['text','extra','late','fatal','duplicate','failed_turn'])
+def test_warning_severity_never_waives_existing_notice_and_completion_checks(damage):
+    stream=events();notice=disabled_notice();notice['item']['severity']='warning'
+    stream.insert(1,notice)
+    if damage=='text':notice['item']['message']='Different warning'
+    elif damage=='extra':notice['item']['source']='unqualified'
+    elif damage=='late':stream[1],stream[2]=stream[2],stream[1]
+    elif damage=='fatal':stream[1]=dict(type='error',message=boundary.DISABLED_HOST_NOTICE)
+    elif damage=='duplicate':stream.insert(2,notice)
+    else:stream[-1]=dict(type='turn.failed',error=dict(message='Failed'))
+    check=Mock()
+    with pytest.raises(boundary.BoundaryError):
+        boundary.decode(result(stream),check,record_notice=[].append)
+    check.assert_not_called()
+
+
 @pytest.mark.parametrize('damage',['duplicate','after_start','after_end','different_message',
     'extra_field','missing_id','fatal_event','failed_turn','missing_completion','bad_exit'])
 def test_notice_does_not_weaken_failure_or_phase_contract(damage):

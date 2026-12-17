@@ -4,6 +4,15 @@ Notable changes to ToneCommand. Dates are UTC.
 
 ## Unreleased
 
+### Current Codex text-planner compatibility
+- Retain exact known pre-turn capability warnings when CLI0.178 adds the
+  documented optional warning severity. Other diagnostics, fatal events,
+  tool items and invalid or incomplete answers remain refused.
+- Qualify exact binary/model pairs rather than every combination of known
+  versions. Preserve the existing account and model selection; add the
+  measured0.178.0-alpha.5/gpt-6.2-sol pair without changing process rights,
+  provider fallback, firmware or device-write capabilities.
+
 ### Upstream 1.6.10 integration
 - Preserve the local Build, controller, Drive and separate Store workflows
   while integrating upstream main at 887a54e in a separate candidate.

@@ -1,5 +1,43 @@
 # Existing-account Codex text planner
 
+## Compatibility follow-up, 17 December 2026
+
+The current candidate adds exact CLI0.178.0-alpha.5 with configured
+`gpt-6.2-sol`. Binary SHA-256:
+`6f212784bac8fed8614e971c6a72e2fcbc4fdeee47fa9e2791dd5bac6bdbd1b1`.
+Legacy0.164.0-alpha.11.1 and0.169.0 remain qualified only with `gpt-6.1-sol`.
+Known binaries and models are not automatically cross-qualified.
+
+This CLI emits the same exact pre-turn capability notice with the optional
+`severity: "warning"` field. The official
+[SDK item definition](https://github.com/openai/codex/blob/main/sdk/typescript/src/items.ts)
+and [Rust event representation](https://github.com/openai/codex/blob/main/codex-rs/exec/src/exec_events.rs)
+describe that warning shape. The parser accepts only the old exact shape or
+the measured warning variant, once before the turn and with the existing
+required recorder. It does not erase arbitrary errors or enable the host.
+
+The original unmodified parser refused both valid synthetic answers; that
+negative evidence is retained. After the narrow parser correction, all13
+loopback cases passed: valid plan/question, malformed/duplicate JSON, command,
+shell, patch, question-tool, read-file/network attempts, output limit and
+timeout. No tools were offered, no sentinel was changed/disclosed and no real
+account endpoint was used. This is native CLI/synthetic-provider evidence,
+not authenticated-model, Fractal or other-machine acceptance.
+
+Real existing-account acceptance then passed for a closed connection schema,
+the ordinary shared planner's one-Reverb-Mix proposal and an open numeric map
+with decimal steps. The first helper retained a successful connection case
+but later failed by passing a dict instead of the Context baseline JSON;
+its failed report is retained. The corrected helper explicitly reuses only
+that completed same-source connection case and passes both remaining cases.
+No device access, Store, account/model switch or configuration change.
+
+Mandatory and affected compatibility checks passed397 tests. The ordinary
+installation remains unchanged until final regression and deployment checks
+complete. Current sandbox, process, schema and device boundaries remain.
+
+## Historical baseline
+
 15 November2026. This restores the saved Codex selection without an HTTP
 provider, new API key, account switch or relocation of authentication data.
 It does not promote any device firmware, model, route, controller or Store.

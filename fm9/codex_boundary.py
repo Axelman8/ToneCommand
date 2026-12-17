@@ -134,13 +134,15 @@ def decode(result, validate, *, record_notice=None):
         if kind == 'thread.started' and phase == 0:
             phase = 1
         elif kind == 'item.completed' and phase == 1 and not notice_seen:
-            # Official SDK0.169.0 distinguishes non-fatal ErrorItem from the
-            # fatal top-level error/turn.failed events. Admit only this exact
+            # The SDK distinguishes a non-fatal ErrorItem from fatal stream
+            # events. CLI0.178 also emits its optional severity="warning".
+            # Admit only the measured warning shape and this exact
             # measured pre-turn capability-disabled notice, never any generic
             # startup error, and require the caller to retain it explicitly.
             item = event.get('item')
             if (set(event) != {'type', 'item'} or type(item) is not dict
-                    or set(item) != {'id', 'type', 'message'} or item['type'] != 'error'
+                    or set(item) not in ({'id', 'type', 'message'}, {'id', 'type', 'message', 'severity'})
+                    or ('severity' in item and item['severity'] != 'warning') or item['type'] != 'error'
                     or type(item['id']) is not str or not 1 <= len(item['id']) <= 128
                     or item['message'] != DISABLED_HOST_NOTICE or not callable(record_notice)):
                 raise BoundaryError('Unrecognized or unrecorded pre-turn diagnostic')

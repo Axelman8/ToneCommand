@@ -2,6 +2,7 @@
 import json
 from pathlib import Path
 from threading import Event
+from types import SimpleNamespace
 
 import pytest
 
@@ -11,6 +12,35 @@ from tests.test_codex_boundary import result, events, disabled_notice
 
 SCHEMA = dict(type='object',properties={'answer':{'type':'string'}},
     required=['answer'],additionalProperties=False)
+
+
+@pytest.mark.parametrize('digest,model', sorted(runner.QUALIFIED_PROFILES))
+def test_each_exact_qualified_profile_passes_without_executing_a_process(tmp_path,monkeypatch,digest,model):
+    binary=tmp_path/'codex.exe';binary.write_bytes(b'synthetic-native-image')
+    monkeypatch.setattr(runner,'os',SimpleNamespace(name='nt'))
+    monkeypatch.setattr(runner.struct,'calcsize',lambda _:8)
+    monkeypatch.setattr(runner,'_hash_binary',lambda *args:digest)
+    assert runner.checked_binary(binary,model)==binary
+
+
+@pytest.mark.parametrize('digest,model',[
+    ('4fd2f057bad603bf53dc202457ffd0c3591de62e867a8b01e73816e3fbce5a73','gpt-6.2-sol'),
+    ('ce1945eb440b5481ed1233ebaf32b7056ee7e4e452fa62ffe1cbfb26103cdee0','gpt-6.2-sol'),
+    ('6f212784bac8fed8614e971c6a72e2fcbc4fdeee47fa9e2791dd5bac6bdbd1b1','gpt-6.1-sol'),
+    ('0'*64,'gpt-6.2-sol')])
+def test_known_models_and_binaries_are_not_cross_qualified(tmp_path,monkeypatch,digest,model):
+    binary=tmp_path/'codex.exe';binary.write_bytes(b'synthetic-native-image')
+    monkeypatch.setattr(runner,'os',SimpleNamespace(name='nt'))
+    monkeypatch.setattr(runner.struct,'calcsize',lambda _:8)
+    monkeypatch.setattr(runner,'_hash_binary',lambda *args:digest)
+    with pytest.raises(b.BoundaryError):runner.checked_binary(binary,model)
+
+
+def test_unknown_future_model_is_still_refused_before_any_binary_io(monkeypatch):
+    monkeypatch.setattr(runner,'os',SimpleNamespace(name='nt'))
+    monkeypatch.setattr(runner.struct,'calcsize',lambda _:8)
+    monkeypatch.setattr(runner,'_hash_binary',lambda *args:pytest.fail('No binary IO for unknown model'))
+    with pytest.raises(b.BoundaryError):runner.checked_binary('unused','gpt-future-unqualified')
 
 
 @pytest.mark.parametrize('value',[4.3,5.6,5.3,0.3,-18.3,1e100])

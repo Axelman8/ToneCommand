@@ -152,7 +152,8 @@ def probe(binary,case,folder,model):
                 event_shapes.append(dict(type=event.get('type') if type(event) is dict else 'nonobject',
                     keys=sorted(event) if type(event) is dict else [],
                     item_type=item.get('type') if type(item) is dict else None,
-                    item_keys=sorted(item) if type(item) is dict else []))
+                    item_keys=sorted(item) if type(item) is dict else [],
+                    item_severity=item.get('severity') if type(item) is dict else None))
                 if type(item) is dict and item.get('type')=='error':
                     diagnostics.append(str(item.get('message',''))[:500])
             except boundary.BoundaryError:event_shapes.append(dict(type='invalid-json'))

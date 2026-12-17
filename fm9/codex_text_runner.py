@@ -26,8 +26,15 @@ log = logging.getLogger(__name__)
 QUALIFIED_BINARIES = {
     '4fd2f057bad603bf53dc202457ffd0c3591de62e867a8b01e73816e3fbce5a73': '0.164.0-alpha.11.1',
     'ce1945eb440b5481ed1233ebaf32b7056ee7e4e452fa62ffe1cbfb26103cdee0': '0.169.0',
+    '6f212784bac8fed8614e971c6a72e2fcbc4fdeee47fa9e2791dd5bac6bdbd1b1': '0.178.0-alpha.5',
 }
-QUALIFIED_MODELS = frozenset({'gpt-6.1-sol'})
+QUALIFIED_MODELS = frozenset({'gpt-6.1-sol', 'gpt-6.2-sol'})
+# Qualification belongs to a measured binary/model pair, not their product.
+QUALIFIED_PROFILES = frozenset({
+    ('4fd2f057bad603bf53dc202457ffd0c3591de62e867a8b01e73816e3fbce5a73', 'gpt-6.1-sol'),
+    ('ce1945eb440b5481ed1233ebaf32b7056ee7e4e452fa62ffe1cbfb26103cdee0', 'gpt-6.1-sol'),
+    ('6f212784bac8fed8614e971c6a72e2fcbc4fdeee47fa9e2791dd5bac6bdbd1b1', 'gpt-6.2-sol'),
+})
 
 
 class SchemaRejected(boundary.BoundaryError):
@@ -106,6 +113,8 @@ def checked_binary(binary, model, *, fresh=True):
     digest = calculate(str(path), stat.st_size, stat.st_mtime_ns, stat.st_ino)
     if digest not in QUALIFIED_BINARIES:
         raise boundary.BoundaryError('The installed Codex binary changed; requalify it before enabling planning')
+    if (digest, model) not in QUALIFIED_PROFILES:
+        raise boundary.BoundaryError('This Codex binary/model combination needs separate text-only qualification')
     return path
 
 
