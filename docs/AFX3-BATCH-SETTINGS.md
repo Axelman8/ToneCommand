@@ -1,7 +1,8 @@
 # Bounded multiple-setting preparation
 
-This component is deliberately unregistered. No app flag, GUI route, default
-capability, hardware profile or account configuration enables it yet.
+The eight-setting component is not a default app capability. A separate
+explicit two-setting Reverb consumer is described in
+`AFX3-AI-REVERB-BATCH.md`; it does not expose the core's eight-item ceiling.
 
 The next AI-first slice can use this contract for up to eight distinct scalar
 settings in the current preset/scene. It reuses the measured settings table,

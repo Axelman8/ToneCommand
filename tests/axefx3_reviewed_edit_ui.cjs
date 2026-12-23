@@ -25,7 +25,9 @@ const context={console,structuredClone,JSON,Promise,Error,Number,String,document
       values:{DISTORT_DRIVE:3,DISTORT_MID:5}})};
     if(path==='discard')return {ok:true,json:async()=>({stage:'request'})};
     if(path==='send')return {ok:!sendError,json:async()=>sendError
-      ?{error:'Uncertain: keep external audio muted; no retry'}:{verified:true,sent:!['noop','model-active-noop'].includes(scenario),stored:false}};
+      ?{error:'Uncertain: keep external audio muted; no retry'}
+      :scenario==='batch'?{verified:true,batch:true,sent:2,checked:2,stored:false}
+      :{verified:true,sent:!['noop','model-active-noop'].includes(scenario),stored:false}};
     const value={...body,stage:{prepare:'plan',review:'review',confirm:'confirm'}[path]};
     if(path==='prepare')Object.assign(value,{token:'token'+(++sequence),plan_digest:'digest',
       device:{preset:{number:321},scene:{number:1}}});
@@ -42,7 +44,28 @@ async function reviewed(){await prepared();await ui.review();ui.renderConfirm();
 async function armed(){await reviewed();node('ack').checked=true;node('afx3muted').checked=true;await ui.arm();}
 
 (async()=>{
-  if(scenario==='ai-hint'){
+  if(scenario.startsWith('batch')){
+    await reviewed();
+    const change={batch:true,count:2,family:'BATCH',control:'Measured settings'};
+    context.currentPlan.change=change;context.currentPlan.afx3_ticket.change=change;
+    context.currentPlan.afx3_ticket.actions=[{kind:'set_param',param:'REVERB_TIME',value:2},
+      {kind:'set_param',param:'REVERB_MIX',value:17}];
+    ui.renderConfirm();assert.match(node('cintro').textContent,/one batch/);
+    assert.equal(node('afx3resetwrap').hidden,true);
+    node('ack').checked=true;await ui.arm();assert.equal(count('confirm'),0);
+    node('ack').checked=true;node('afx3muted').checked=true;await ui.arm();
+    assert.equal(count('confirm'),1);assert.equal(calls.find(c=>c.path==='confirm').body.actions.length,2);
+    if(scenario==='batch-revoke'){
+      node('afx3muted').checked=false;ui.consentChanged();await ui.send();assert.equal(count('send'),0);
+    }else{
+      sendError=scenario==='batch-uncertain';await ui.send();await ui.send();
+      assert.equal(count('send'),1);assert.equal(context.currentPlan.afx3_ticket,null);
+      assert.equal(node('storeafter').hidden,true);
+      assert.equal(context.stageDone.send,scenario==='batch');
+      if(scenario==='batch'){assert.equal(context.planSent,2);assert.equal(context.planTotal,2);}
+      else assert.match(context.workAnnouncement.text,/UNVERIFIED/);
+    }
+  }else if(scenario==='ai-hint'){
     await ui.poll(III);
     assert.equal(node('afx3editbox').hidden,true);
     assert.match(ui.readonlyNote(),/request field.*measured current-sound/);

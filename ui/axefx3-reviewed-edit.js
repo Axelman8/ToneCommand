@@ -8,7 +8,10 @@ window.AFX3ReviewedEdit = (() => {
   const active=()=>!!currentPlan?.afx3_edit;
   const ticket=()=>currentPlan?.afx3_ticket;
   const detail=()=>ticket()?.change||currentPlan?.change;
-  const impactText=()=>detail()?.amp_bypass_staging
+  const isBatch=()=>detail()?.batch===true;
+  const impactText=()=>isBatch()
+    ?tcText("One reviewed batch on existing Reverb channel A; shared scenes use the changed settings.")
+    :detail()?.amp_bypass_staging
     ?tcText("Shared Amp A voicing is replaced; this scene's active amp is bypassed first.")
     :detail()?.model_reset&&detail()?.before===detail()?.after&&detail()?.leaves_bypassed===false
       ?tcText("The model already matches; the current amp state is unchanged.")
@@ -97,14 +100,18 @@ window.AFX3ReviewedEdit = (() => {
     });
   }
   function renderConfirm(){
-    node('cintro').textContent=tcText("One reviewed edit on the Axe-Fx III.");
+    node('cintro').textContent=isBatch()
+      ?tcText("Review these settings as one batch on the Axe-Fx III.")
+      :tcText("One reviewed edit on the Axe-Fx III.");
     node('acklabel').textContent=detail()?.transition
       ?tcText("I reviewed the target and the verification scene recalls.")
       :tcText("I reviewed the target and the shared-channel warning.");
     node('afx3mutewrap').hidden=false;
     node('afx3resetwrap').hidden=!detail()?.model_reset;
     node('apply').textContent=tcText("SEND TO AXE-FX III");
-    const scope=detail()?.transition==='scene'
+    const scope=isBatch()
+      ?tcText("Existing Reverb 1/A, settings: {{count}}",{count:ticket()?.actions?.length??0})
+      :detail()?.transition==='scene'
       ?tcText("Scene {{before}} to {{after}}",{before:detail().before,after:detail().after})
       :ticket()?.change?.family ? `${ticket().change.family} 1/A: ${ticket().change.control}` : tcText("One Amp 1/channel A change");
     const rows=[[tcText("TARGET"),`Axe-Fx III / Preset ${ticket()?.expected_preset} / Scene ${ticket()?.expected_scene}`],
@@ -146,17 +153,22 @@ window.AFX3ReviewedEdit = (() => {
       if(detail()?.model_reset&&body.acknowledge_channel_reset!==true)throw new Error(tcText("Acknowledge replacing the shared Amp A voicing separately."));
       currentPlan.afx3_ticket=null;disarmSend();node('apply').disabled=true;
       stageDone.send=false;planSending=true;setStage('send',true);renderRail();
-      workAnnounce(tcText("Sending one edit and checking its readback."),'busy');
-      sendPhase(tcText("Sending one reviewed Axe-Fx III edit"));
+      workAnnounce(isBatch()?tcText("Sending the reviewed batch and checking each setting.")
+        :tcText("Sending one edit and checking its readback."),'busy');
+      sendPhase(isBatch()?tcText("Sending one reviewed Axe-Fx III batch"):tcText("Sending one reviewed Axe-Fx III edit"));
       try{
         const out=await transition('send',body);
         if(!out.verified)throw new Error(tcText("The edit was not verified. Keep audio muted."));
-        stageDone.send=true;planSent=out.sent?1:0;planTotal=1;
+        if(isBatch()&&(out.batch!==true||!Number.isInteger(out.sent)||out.sent<0||out.sent>body.actions.length||out.checked!==body.actions.length))
+          throw new Error(tcText("The batch result was incomplete. Keep audio muted and inspect the device."));
+        stageDone.send=true;planSent=out.batch?out.sent:out.sent?1:0;planTotal=body.actions.length;
         planResult(esc(out.sent?tcText("Verified in the edit buffer. Nothing stored; no automatic Undo."):tcText("The value already matched. No write was needed.")),'ok');
         sendPhase(tcText("Axe-Fx III edit verified"));
         document.querySelectorAll('#plancards .plan-card').forEach(n=>n.classList.add('done'));
       }catch(e){
-        planResult(esc(tcText("Transmission not confirmed. Keep audio muted. No retry or automatic Undo."))+' '+esc(e.message),'bad');
+        planResult(esc(isBatch()
+          ?tcText("Batch not confirmed. Some settings may have changed; remaining settings were not sent. Keep audio muted. No retry or automatic Undo.")
+          :tcText("Transmission not confirmed. Keep audio muted. No retry or automatic Undo."))+' '+esc(e.message),'bad');
         sendPhase(tcText("Stopped. Inspect the device before continuing."));throw e;
       }finally{
         planSending=false;node('sendfoot').hidden=false;node('storeafter').hidden=true;
@@ -222,7 +234,7 @@ window.AFX3ReviewedEdit = (() => {
     node('blastbody').textContent=finished
       ?planSent>0?(detail()?.transition||detail()?.model_reset)?impactText():tcText("This effect channel was edited. Other scenes sharing it use the changed setting.")
         :tcText("The setting already matched; no parameter write was needed.")
-      :(detail()?.transition||detail()?.model_reset)?impactText():ticket()?.change?.family ? tcText("Channel A; shared scenes may change") : tcText("Other scenes sharing Amp channel A may change.");
+      :(detail()?.transition||detail()?.model_reset||isBatch())?impactText():ticket()?.change?.family ? tcText("Channel A; shared scenes may change") : tcText("Other scenes sharing Amp channel A may change.");
     node('preflightbody').textContent=stage!=='send'
       ?ticket()?.change?.family ? ticket().warning : railText(stage==='confirm')
       :finished?planSent>0
@@ -232,7 +244,9 @@ window.AFX3ReviewedEdit = (() => {
         :tcText("Transmission was not verified. Keep external audio muted and inspect the device before continuing.");
     node('reversebody').textContent=tcText("Edit buffer only; nothing is permanently stored. No automatic Undo.");
   }
-  const readonlyNote=()=>metadata?.ai_planning
+  const readonlyNote=()=>metadata?.batch
+    ?tcText("General controls remain read-only. Request one or two existing Reverb Time/Mix settings through one REVIEW, CONFIRM and SEND. No Store or automatic Undo.")
+    :metadata?.ai_planning
     ?tcText("General controls remain read-only. Use the request field for one measured current-sound adjustment through REVIEW, CONFIRM and SEND. No Store or automatic Undo.")
     :ticket()?.change?.family ? tcText("Edit buffer only; nothing is permanently stored. No automatic Undo.") : tcText("General controls remain read-only. This opt-in proposal edits only Amp 1/channel A Gain or Mid through REVIEW, CONFIRM and SEND. No Store or automatic Undo.");
   const completionNote=()=>tcText(". This edit stays unsaved. There is no automatic Undo.");

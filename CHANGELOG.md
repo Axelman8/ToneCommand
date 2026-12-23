@@ -4,6 +4,16 @@ Notable changes to ToneCommand. Dates are UTC.
 
 ## Unreleased
 
+### Optional Axe-Fx III two-setting Reverb proposal
+- Add one finite batch review for one or two existing Small Room Reverb1/A
+  Time/Mix settings through the ordinary AI/Review/Confirm/SEND workflow.
+  Explicit opt-in only, shared-channel warning, one target/mute consent,
+  complete preservation and stop-on-uncertainty. No new models, transitions,
+  levels, Store or MK1 qualification; existing single-setting profiles remain.
+- Use the existing module-local packet clock for the immediate fake CurrentSound
+  fixture after a hosted Windows scene-name read timed out. Native deadlines,
+  writer/review/permit clocks and missing/late/expired-response assertions stay.
+
 ### Axe-Fx III reviewed-edit follow-ups
 - Separate shared Amp A replacement consent from target and external mute
   confirmation; clear it whenever the review is invalidated or restarted.
