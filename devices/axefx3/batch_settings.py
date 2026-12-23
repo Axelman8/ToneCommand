@@ -11,15 +11,16 @@ import time
 
 from fm9.device import ReadOnly
 from .settings_writer import SettingEdit, SettingsWriter, SettingsReadbackError
-from . import settings_planning
+from .settings_schema import SCALAR_SCHEMA
 
 MAX_SETTINGS = 8
-SCHEMA = deepcopy(settings_planning.SCHEMA)
+SCHEMA = deepcopy(SCALAR_SCHEMA)
 SCHEMA['properties']['actions']['maxItems'] = MAX_SETTINGS
 
 
 def validate(raw, context):
     """All-or-none admission, using the existing scalar validator per row."""
+    from . import settings_planning
     if type(raw) is not dict:
         raise ValueError('A bounded plain planner reply is required')
     # Validate text and clarification before considering any action.
@@ -48,6 +49,13 @@ class BatchReview:
     baseline: str
     changes: tuple
     expires: float
+
+    def preview(self):
+        return dict(batch=True,count=len(self.edits),family='BATCH',control='Measured settings',
+            changes=deepcopy(list(self.changes)),stored=False,shared_channel=True,
+            warning='One finite batch on existing channel A. Shared scenes use the changed settings. '
+                'No model, level, bypass, route, controller or Store changes. '
+                'No automatic retry, Undo or physical limiter.')
 
 
 class BatchSettingsWriter(SettingsWriter):

@@ -1,5 +1,19 @@
 # Architecture
 
+## Optional two-setting Reverb consumer, 23 December 2026
+
+An explicit mutually exclusive `TONECOMMAND_AXEFX3_AI_BATCH_3302` profile binds
+the measured batch component to the existing AI/Review/Confirm/SEND stages.
+Its host grammar admits only one or two distinct existing Small Room Reverb1/A
+Time/Mix settings. The unregistered core's eight-item ceiling is not a consumer
+capability. A single immutable finite review covers the whole list; stale
+state, changed actions, expired consent or uncertain writes disarm everything.
+Each setting retains independent display and full-state preservation checks.
+No models, bypass/scene/channel/controller transitions, levels, Store or MK1
+promotion. Other writer flags refuse overlap; default remains read-only.
+`server.py` remains9,510 lines. Native component evidence is separate from
+real AI/browser acceptance of this new consumer.
+
 ## Current upstream integration, 23 December 2026
 
 Upstream main61faa40 is reconciled in a separate candidate with the existing

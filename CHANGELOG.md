@@ -4,6 +4,13 @@ Notable changes to ToneCommand. Dates are UTC.
 
 ## Unreleased
 
+### Optional Axe-Fx III two-setting Reverb proposal
+- Add one finite batch review for one or two existing Small Room Reverb1/A
+  Time/Mix settings through the ordinary AI/Review/Confirm/SEND workflow.
+  Explicit opt-in only, shared-channel warning, one target/mute consent,
+  complete preservation and stop-on-uncertainty. No new models, transitions,
+  levels, Store or MK1 qualification; existing single-setting profiles remain.
+
 ### Upstream integration, 23 December 2026
 - Integrate the reviewed III stack, active Reverb, owner-selected FM9 display
   numbering and advisory macOS CI while retaining the local Codex recovery,
