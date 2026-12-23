@@ -13,8 +13,10 @@ This slice measures server.py at 9,472 lines; native acceptance is recorded per
 source/runtime, not inferred from earlier component evidence.
 
 A further explicit model profile reuses that owner and the same stages for
-the two measured Amp A resets. The existing target checkbox explicitly names
-the shared-voicing reset; both Confirm and SEND require its strict consent.
+the two measured Amp A resets. A separate checkbox acknowledges replacing
+shared Amp A voicing, independently of target/mute consent; both Confirm and
+SEND require it. AI preparation enters only through the planner. The staged
+final check also retains the inherited writer's verified complete snapshot.
 No additional manual screen or generic write capability is introduced.
 
 A separate active-model opt-in includes the explicitly reviewed Amp bypass
