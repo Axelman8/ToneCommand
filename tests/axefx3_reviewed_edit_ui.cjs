@@ -55,7 +55,7 @@ async function armed(){await reviewed();node('ack').checked=true;node('afx3muted
       before:'59 Bassguy Bright',after:'59 Bassguy Bright',leaves_bypassed:false};
     context.currentPlan.change=change;context.currentPlan.afx3_ticket.change=change;
     ui.renderRail();assert.match(node('blastbody').textContent,/already matches.*unchanged/);
-    ui.renderConfirm();node('ack').checked=true;node('afx3muted').checked=true;
+    ui.renderConfirm();node('ack').checked=true;node('afx3muted').checked=true;node('afx3reset').checked=true;
     await ui.arm();await ui.send();assert.equal(context.planSent,0);
     assert.match(node('blastbody').textContent,/already matched/);
   }else if(scenario==='model-impact'||scenario==='staged-impact'){
@@ -65,16 +65,41 @@ async function armed(){await reviewed();node('ack').checked=true;node('afx3muted
     context.currentPlan.change=change;context.currentPlan.afx3_ticket.change=change;
     context.currentPlan.afx3_ticket.warning='This replaces shared Amp A voicing. The amp stays bypassed.';
     ui.renderConfirm();
-    assert.match(node('acklabel').textContent,/acknowledge replacing the shared Amp A voicing/);
+    assert.doesNotMatch(node('acklabel').textContent,/acknowledge replacing/);
+    assert.equal(node('afx3resetwrap').hidden,false);
+    assert.equal(node('afx3reset').checked,false);
     assert.match(node('cblast').textContent,/replaces shared/);
     assert.equal(node('ack').checked,false);
     node('ack').checked=true;node('afx3muted').checked=true;await ui.arm();
+    assert.equal(count('confirm'),0); // Target and mute do not grant reset consent.
+    node('ack').checked=true;node('afx3muted').checked=true;node('afx3reset').checked=true;await ui.arm();
     assert.equal(calls.find(c=>c.path==='confirm').body.acknowledge_channel_reset,true);
     await ui.send();
     assert.equal(calls.find(c=>c.path==='send').body.acknowledge_channel_reset,true);
     assert.match(node('blastbody').textContent,scenario==='staged-impact'?/bypassed first/:/voicing is replaced.*stays bypassed/);
     assert.equal(node('storeafter').hidden,true);
     assert.equal(node('ack').checked,false);
+    assert.equal(node('afx3reset').checked,false);
+  }else if(scenario==='ai-restart'){
+    await reviewed();context.currentPlan.request='Keep my original musical request';
+    node('afx3reset').checked=true;
+    await ui.restart('review');
+    assert.equal(context.stage,'request');
+    assert.equal(node('prompt').value,'Keep my original musical request');
+    assert.equal(count('prepare'),1); // No direct re-prepare for an AI ticket.
+    assert.equal(context.currentPlan.afx3_ticket,null);
+    assert.equal(node('afx3reset').checked,false);
+    assert.match(node('afx3editstatus').textContent,/Submit your request again/);
+  }else if(scenario==='model-reset-revoked'){
+    await reviewed();
+    context.currentPlan.change={model_reset:true};
+    context.currentPlan.afx3_ticket.change=context.currentPlan.change;
+    ui.renderConfirm();node('ack').checked=true;node('afx3muted').checked=true;
+    node('afx3reset').checked=true;await ui.arm();
+    assert.equal(count('confirm'),1);
+    node('afx3reset').checked=false;ui.consentChanged();
+    assert.equal(node('apply').hidden,true);assert.equal(node('armbtn').disabled,true);
+    await ui.send();assert.equal(count('send'),0);
   }else if(scenario==='scene-impact'||scenario==='bypass-impact'){
     await reviewed();
     const change=scenario==='scene-impact'
@@ -83,6 +108,7 @@ async function armed(){await reviewed();node('ack').checked=true;node('afx3muted
     context.currentPlan.change=change;context.currentPlan.afx3_ticket.change=change;
     context.currentPlan.afx3_ticket.warning='SEND includes muted verification scene recalls.';
     ui.renderConfirm();
+    assert.equal(node('afx3resetwrap').hidden,true);
     assert.match(node('acklabel').textContent,/verification scene recalls/);
     const scope=node('cfacts').children.find(n=>n.children[0].textContent==='SCOPE').children[1].textContent;
     if(scenario==='scene-impact')assert.equal(scope,'Scene 1 to 2');
