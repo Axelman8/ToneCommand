@@ -28,8 +28,9 @@ are unchanged. Multiple individually bounded boosts are not a loudness proof.
 5. Real typed request/native browser acceptance on the final revision. Only
    then can the new bounded path be enabled. Existing single-edit paths remain.
 
-Hardware and AI/browser acceptance are pending. Synthetic tests alone must not
-be reported as a hardware-qualified multi-change user feature.
+The two-setting native component test below passed. App registration and real
+AI/browser/SEND acceptance remain pending. Synthetic tests alone must not be
+reported as a hardware-qualified multi-change user feature.
 
 ## Software results, 23 December 2026
 
@@ -40,3 +41,33 @@ That last change stops the batch rather than being adopted as approved state.
 This is synthetic traffic with isolated fake ports and a packet
 clock, not hardware acceptance. Local report:
 `batch-settings-late-word-gates-20261223.xml`. No app wiring is included.
+
+## Native component acceptance, 23 December 2026
+
+Exact runtime source: `f95c9d7c9a79fd638028946e6124c1942eb57c19`.
+Hardware: owner's physical Axe-Fx III MK2, exact measuredFW33.02.20261113
+identity. Preset329/scene1 only, external monitoring confirmed muted. Existing
+Reverb1/A Small Room remained bypassed, with Level0dB, model, route, channels,
+other blocks and modifiers preserved. No new fixture or model was installed.
+
+One batch changed Time1.8 to2.0 seconds and Mix15 to17 percent. Exactly two SETs
+were sent, with independent device displays and complete-state verification.
+After ordinary Axe-Edit comparison, a separately prepared batch restored1.8/15,
+again exactly two SETs. A second independent editor comparison and fresh final
+read-only connection confirmed exact full original restoration. No Store,
+preset selection, scene recall, model/bypass, NAM/IR/global or firmware write.
+
+Installed Axe-Edit1.15.04 was used unchanged. Its Software Update popup was
+closed normally, never accepted or installed. Each editor instance closed
+normally before TC reopened MIDI. No injection or forced process termination.
+
+Local records: `native-batch-{baseline,apply,restore,final}-20261223.json` and
+`native-batch-editor-{baseline,apply,restore}-20261223.json`. Apply20.578s,
+explicit restoration17.437s, including capture and preservation checks.
+The original and final complete-state digest is
+`ab0ff16c6c6cb70282d321c7e9a75cd4c89ccd7a16ae9727b81af7dbf4210e6e`.
+
+This qualifies that two-setting component case, not an eight-setting hardware
+ceiling, an active-effect batch, an app workflow, audible matching or physical
+MK1. The next consuming profile should start with the qualified two-setting
+scope and keep native/app acceptance separate.

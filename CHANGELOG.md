@@ -9,7 +9,8 @@ Notable changes to ToneCommand. Dates are UTC.
   settings under one finite batch review. Reuse the preserving scalar writer
   and existing ranges; stop and latch on uncertain or partial outcomes.
 - Add offline admission, consent, deadline, preservation and fault tests. App
-  integration and independent hardware acceptance remain pending; no new
+  integration remains pending; a two-setting native component and independent
+  editor/restoration test passed on MK2. No new
   default write, model, scene, level, Store or unmuted-monitoring permissions.
 
 ### Fixed
