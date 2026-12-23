@@ -4,6 +4,16 @@ Notable changes to ToneCommand. Dates are UTC.
 
 ## Unreleased
 
+### Optional three-setting Amp/Delay/Reverb proposal
+- Add a separate mutually exclusive caller for up to three distinct already
+  measured Amp Gain/Mid, Digital Mono Delay Time/Feedback/Mix and Small Room
+  Reverb Time/Mix settings. Reuse the same finite batch writer and normal
+  Request/Review/Confirm/SEND with one target/mute consent; preserve the older
+  two-setting Reverb profile and all single-edit profiles.
+- Show the actual requested blocks and SET count in the shared UI. No new
+  screen, model/scene/bypass/channel/controller/level/Store operation or MK1
+  qualification. Unknown/partial writes still latch without retry or Undo.
+
 ### Active Digital Mono Delay settings
 - Retain either observed bypass state for existing Delay1/A Time, Feedback
   and Mix on the exact measured MK2 profile. Keep both Tempo NONE dependencies,

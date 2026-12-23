@@ -21,12 +21,14 @@ const context={console,structuredClone,JSON,Promise,Error,Number,String,document
     calls.push({path,body});
     if(hold?.path===path){const current=hold;hold=null;await current.promise;}
     if(path==='state'&&scenario==='ai-hint')return {ok:true,json:async()=>({configured:true,available:false,ai_planning:true})};
+    if(path==='state'&&scenario==='multi-hint')return {ok:true,json:async()=>({configured:true,available:false,ai_planning:true,batch:true,batch_scope:'amp-delay-reverb',batch_limit:3})};
     if(path==='state')return {ok:true,json:async()=>({configured:true,available:true,preset:321,scene:1,
       values:{DISTORT_DRIVE:3,DISTORT_MID:5}})};
     if(path==='discard')return {ok:true,json:async()=>({stage:'request'})};
     if(path==='send')return {ok:!sendError,json:async()=>sendError
       ?{error:'Uncertain: keep external audio muted; no retry'}
       :scenario==='batch'?{verified:true,batch:true,sent:2,checked:2,stored:false}
+      :scenario==='batch-multifamily'?{verified:true,batch:true,sent:3,checked:3,stored:false}
       :{verified:true,sent:!['noop','model-active-noop'].includes(scenario),stored:false}};
     const value={...body,stage:{prepare:'plan',review:'review',confirm:'confirm'}[path]};
     if(path==='prepare')Object.assign(value,{token:'token'+(++sequence),plan_digest:'digest',
@@ -46,25 +48,36 @@ async function armed(){await reviewed();node('ack').checked=true;node('afx3muted
 (async()=>{
   if(scenario.startsWith('batch')){
     await reviewed();
-    const change={batch:true,count:2,family:'BATCH',control:'Measured settings'};
+    const multi=scenario==='batch-multifamily',expectedCount=multi?3:2;
+    const change={batch:true,count:expectedCount,family:'BATCH',control:'Measured settings',
+      blocks:multi?['Amp 1/A','Delay 1/A','Reverb 1/A']:['Reverb 1/A']};
     context.currentPlan.change=change;context.currentPlan.afx3_ticket.change=change;
     context.currentPlan.afx3_ticket.actions=[{kind:'set_param',param:'REVERB_TIME',value:2},
       {kind:'set_param',param:'REVERB_MIX',value:17}];
+    if(multi)context.currentPlan.afx3_ticket.actions=[{kind:'set_param',param:'DISTORT_DRIVE',value:5.5},
+      {kind:'set_param',param:'DELAY_MIX',value:17},{kind:'set_param',param:'REVERB_MIX',value:17}];
     ui.renderConfirm();assert.match(node('cintro').textContent,/one batch/);
     assert.equal(node('afx3resetwrap').hidden,true);
     node('ack').checked=true;await ui.arm();assert.equal(count('confirm'),0);
     node('ack').checked=true;node('afx3muted').checked=true;await ui.arm();
-    assert.equal(count('confirm'),1);assert.equal(calls.find(c=>c.path==='confirm').body.actions.length,2);
+    assert.equal(count('confirm'),1);assert.equal(calls.find(c=>c.path==='confirm').body.actions.length,expectedCount);
+    if(multi){
+      const scope=node('cfacts').children.find(n=>n.children[0].textContent==='SCOPE').children[1].textContent;
+      assert.match(scope,/3.*Amp 1\/A.*Delay 1\/A.*Reverb 1\/A/);
+    }
     if(scenario==='batch-revoke'){
       node('afx3muted').checked=false;ui.consentChanged();await ui.send();assert.equal(count('send'),0);
     }else{
       sendError=scenario==='batch-uncertain';await ui.send();await ui.send();
       assert.equal(count('send'),1);assert.equal(context.currentPlan.afx3_ticket,null);
       assert.equal(node('storeafter').hidden,true);
-      assert.equal(context.stageDone.send,scenario==='batch');
-      if(scenario==='batch'){assert.equal(context.planSent,2);assert.equal(context.planTotal,2);}
+      assert.equal(context.stageDone.send,scenario==='batch'||multi);
+      if(scenario==='batch'||multi){assert.equal(context.planSent,expectedCount);assert.equal(context.planTotal,expectedCount);}
       else assert.match(context.workAnnouncement.text,/UNVERIFIED/);
     }
+  }else if(scenario==='multi-hint'){
+    await ui.poll(III);assert.equal(node('afx3editbox').hidden,true);
+    assert.match(ui.readonlyNote(),/up to three.*Amp, Delay or Reverb/);
   }else if(scenario==='ai-hint'){
     await ui.poll(III);
     assert.equal(node('afx3editbox').hidden,true);

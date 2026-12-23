@@ -10,7 +10,7 @@ window.AFX3ReviewedEdit = (() => {
   const detail=()=>ticket()?.change||currentPlan?.change;
   const isBatch=()=>detail()?.batch===true;
   const impactText=()=>isBatch()
-    ?tcText("One reviewed batch on existing Reverb channel A; shared scenes use the changed settings.")
+    ?tcText("One reviewed batch on existing channel A; shared scenes use the changed settings.")
     :detail()?.amp_bypass_staging
     ?tcText("Shared Amp A voicing is replaced; this scene's active amp is bypassed first.")
     :detail()?.model_reset&&detail()?.before===detail()?.after&&detail()?.leaves_bypassed===false
@@ -110,7 +110,8 @@ window.AFX3ReviewedEdit = (() => {
     node('afx3resetwrap').hidden=!detail()?.model_reset;
     node('apply').textContent=tcText("SEND TO AXE-FX III");
     const scope=isBatch()
-      ?tcText("Existing Reverb 1/A, settings: {{count}}",{count:ticket()?.actions?.length??0})
+      ?tcText("Existing settings: {{count}} ({{blocks}})",{count:ticket()?.actions?.length??0,
+        blocks:detail()?.blocks?.join(', ')||'Reverb 1/A'})
       :detail()?.transition==='scene'
       ?tcText("Scene {{before}} to {{after}}",{before:detail().before,after:detail().after})
       :ticket()?.change?.family ? `${ticket().change.family} 1/A: ${ticket().change.control}` : tcText("One Amp 1/channel A change");
@@ -244,7 +245,9 @@ window.AFX3ReviewedEdit = (() => {
         :tcText("Transmission was not verified. Keep external audio muted and inspect the device before continuing.");
     node('reversebody').textContent=tcText("Edit buffer only; nothing is permanently stored. No automatic Undo.");
   }
-  const readonlyNote=()=>metadata?.batch
+  const readonlyNote=()=>metadata?.batch_scope==='amp-delay-reverb'
+    ?tcText("General controls remain read-only. Request up to three measured existing Amp, Delay or Reverb settings through one REVIEW, CONFIRM and SEND. No Store or automatic Undo.")
+    :metadata?.batch
     ?tcText("General controls remain read-only. Request one or two existing Reverb Time/Mix settings through one REVIEW, CONFIRM and SEND. No Store or automatic Undo.")
     :metadata?.ai_planning
     ?tcText("General controls remain read-only. Use the request field for one measured current-sound adjustment through REVIEW, CONFIRM and SEND. No Store or automatic Undo.")

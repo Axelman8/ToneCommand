@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "catalog_version": "1.5.16-lang.2",
-  "catalog_sha256": "4d7f7064d9629fb8d46233523e7958a5f18972792f661b54da356e209964b489",
+  "catalog_sha256": "51f259d634b3a043d419e4bfb565eb75f02a1189c2da699cbc783bf9f6fe43ea",
   "locale": "nl",
   "name": "Nederlands",
   "coverage": "Core request, Settings and navigation labels; untranslated and protected text stays English.",
