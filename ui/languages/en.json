@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "catalog_version": "1.5.16-lang.2",
-  "catalog_sha256": "d6a585e24b6f13e208bdca3c3aeed498907dcb5eb4e41e443b7c3faa55c292b7",
+  "catalog_sha256": "9e9b8522437e6f5cc2007c3c0421ab8846acb22f4ea1ace8e3a568131e954280",
   "locale": "en",
   "name": "English",
   "translations": {
@@ -66,6 +66,7 @@
     "AUDITION ON FM9": "AUDITION ON FM9",
     "AXE-FX III DESIGN": "AXE-FX III DESIGN",
     "Access key, when this service requires one": "Access key, when this service requires one",
+    "Acknowledge replacing the shared Amp A voicing separately.": "Acknowledge replacing the shared Amp A voicing separately.",
     "Activity": "Activity",
     "Add the sound reference in SONG / AUDIO or your request first.": "Add the sound reference in SONG / AUDIO or your request first.",
     "Adjusted: {{v0}}. Protected: {{v1}}. The full design is reapplied with verification, not a minimal live patch.": "Adjusted: {{v0}}. Protected: {{v1}}. The full design is reapplied with verification, not a minimal live patch.",
@@ -287,6 +288,7 @@
     "Hardware type (declared, not detected)": "Hardware type (declared, not detected)",
     "Help ToneCommand learn it": "Help ToneCommand learn it",
     "Hide the signal chain": "Hide the signal chain",
+    "I acknowledge replacing the shared Amp A voicing in every scene using channel A.": "I acknowledge replacing the shared Amp A voicing in every scene using channel A.",
     "I choose NAM slot {{v0}} for this download.": "I choose NAM slot {{v0}} for this download.",
     "I confirm a permanent NAM memory write.": "I confirm a permanent NAM memory write.",
     "I confirm overwriting NAM slot {{v0}}, including other presets that use it.": "I confirm overwriting NAM slot {{v0}}, including other presets that use it.",
@@ -607,6 +609,7 @@
     "The report contains versions, read results and counts, not preset names, account secrets, raw SysEx or NAM weights. Inspect it before sending it privately to the developer. VS Code also offers an Export Report task that creates a ZIP.": "The report contains versions, read results and counts, not preset names, account secrets, raw SysEx or NAM weights. Inspect it before sending it privately to the developer. VS Code also offers an Export Report task that creates a ZIP.",
     "The result first. Review the concrete changes next.": "The result first. Review the concrete changes next.",
     "The review expired. Go back to Review for a fresh proposal.": "The review expired. Go back to Review for a fresh proposal.",
+    "The review expired. Submit your request again for a fresh AI proposal.": "The review expired. Submit your request again for a fresh AI proposal.",
     "The setting already matched; no parameter write was needed.": "The setting already matched; no parameter write was needed.",
     "The start time is outside the audio file or the source is too long.": "The start time is outside the audio file or the source is too long.",
     "The start time is outside the recording.": "The start time is outside the recording.",

@@ -4,6 +4,15 @@ Notable changes to ToneCommand. Dates are UTC.
 
 ## Unreleased
 
+### Axe-Fx III reviewed-edit follow-ups
+- Separate shared Amp A replacement consent from target and external mute
+  confirmation; clear it whenever the review is invalidated or restarted.
+- AI writers prepare only through the planner. Expired AI proposals retain the
+  player's request and return to Request instead of bypassing AI preparation.
+- Name the142-word channel A reset boundary and retain the inner writer's
+  verified final state, so later non-reset changes inside that slice also stop
+  staged execution. No new model, parameter, firmware, Store or mute permissions.
+
 ### Fixed
 - Preset numbers match FM9-Edit on units that count from 0 (#349). Some FM9s
   show wire preset 3 as 003, others as 004, and the unit setting behind it is

@@ -38,11 +38,12 @@ window.AFX3ReviewedEdit = (() => {
     const v=ticket();if(!v)throw new Error(tcText("Prepare a new reviewed edit first."));
     const p={};for(const k of ['token','actions','plan_digest','expected_preset','expected_scene'])p[k]=structuredClone(v[k]);
     if(consent){p.target_confirmed=node('ack').checked;p.external_audio_muted=node('afx3muted').checked;
-      if(detail()?.model_reset)p.acknowledge_channel_reset=node('ack').checked;}
+      if(detail()?.model_reset)p.acknowledge_channel_reset=node('afx3reset').checked;}
     return p;
   }
   function clearConsent(){
-    node('ack').checked=false;node('afx3muted').checked=false;disarmSend();node('armbtn').disabled=true;
+    node('ack').checked=false;node('afx3muted').checked=false;node('afx3reset').checked=false;
+    disarmSend();node('armbtn').disabled=true;
   }
   async function run(work){
     if(busy)return;busy=true;controls();
@@ -78,6 +79,14 @@ window.AFX3ReviewedEdit = (() => {
   }
   async function restart(destination){
     return run(async()=>{
+      if(typeof currentPlan?.request==='string'&&currentPlan.request.trim()){
+        const prompt=currentPlan.request;
+        invalidate();
+        node('prompt').value=prompt;
+        setStage('request',true);
+        status(tcText("The review expired. Submit your request again for a fresh AI proposal."));
+        return;
+      }
       const old=payload();invalidate();
       const v=await transition('prepare',{actions:old.actions,expected_preset:old.expected_preset,expected_scene:old.expected_scene,whole_rig:false});
       display(v);
@@ -89,12 +98,11 @@ window.AFX3ReviewedEdit = (() => {
   }
   function renderConfirm(){
     node('cintro').textContent=tcText("One reviewed edit on the Axe-Fx III.");
-    node('acklabel').textContent=detail()?.model_reset
-      ?tcText("I reviewed the target and acknowledge replacing the shared Amp A voicing.")
-      :detail()?.transition
+    node('acklabel').textContent=detail()?.transition
       ?tcText("I reviewed the target and the verification scene recalls.")
       :tcText("I reviewed the target and the shared-channel warning.");
     node('afx3mutewrap').hidden=false;
+    node('afx3resetwrap').hidden=!detail()?.model_reset;
     node('apply').textContent=tcText("SEND TO AXE-FX III");
     const scope=detail()?.transition==='scene'
       ?tcText("Scene {{before}} to {{after}}",{before:detail().before,after:detail().after})
@@ -112,12 +120,14 @@ window.AFX3ReviewedEdit = (() => {
     renderGigLockWhy();clearConsent();
   }
   function consentChanged(){
-    if(!node('ack').checked||!node('afx3muted').checked)disarmSend();
-    node('armbtn').disabled=busy||gigOn===true||!ticket()||!node('ack').checked||!node('afx3muted').checked;
+    const resetReady=!detail()?.model_reset||node('afx3reset').checked;
+    if(!node('ack').checked||!node('afx3muted').checked||!resetReady)disarmSend();
+    node('armbtn').disabled=busy||gigOn===true||!ticket()||!node('ack').checked||!node('afx3muted').checked||!resetReady;
   }
   async function arm(){
     return run(async()=>{
       if(gigOn===true||!node('ack').checked||!node('afx3muted').checked)throw new Error(tcText("Confirm the target and external audio mute first."));
+      if(detail()?.model_reset&&!node('afx3reset').checked)throw new Error(tcText("Acknowledge replacing the shared Amp A voicing separately."));
       if(ticket()?.stage!=='review')throw new Error(tcText("The review expired. Go back to Review for a fresh proposal."));
       currentPlan.afx3_ticket=await transition('confirm',payload(true));
       node('armbtn').hidden=true;node('apply').hidden=false;node('armhint').hidden=false;
@@ -133,6 +143,7 @@ window.AFX3ReviewedEdit = (() => {
     return run(async()=>{
       const body=payload(true);
       if(!body.target_confirmed||!body.external_audio_muted||ticket()?.stage!=='confirm')throw new Error(tcText("Confirm the target and external audio mute first."));
+      if(detail()?.model_reset&&body.acknowledge_channel_reset!==true)throw new Error(tcText("Acknowledge replacing the shared Amp A voicing separately."));
       currentPlan.afx3_ticket=null;disarmSend();node('apply').disabled=true;
       stageDone.send=false;planSending=true;setStage('send',true);renderRail();
       workAnnounce(tcText("Sending one edit and checking its readback."),'busy');
@@ -198,6 +209,7 @@ window.AFX3ReviewedEdit = (() => {
   };
   node('afx3value').oninput=()=>{dirty=true;invalidate();};
   node('afx3muted').onchange=consentChanged;
+  node('afx3reset').onchange=consentChanged;
   const railText=confirm=>confirm
     ?tcText("Confirm the exact target and external audio mute. Other scenes may share Amp channel A. No automatic Undo or measured loudness limit.")
     :tcText("Review this one edit before continuing. Nothing has been sent; other scenes may share Amp channel A.");

@@ -163,6 +163,9 @@ def register(app, host):
 
     @app.post('/api/axefx3/edit/prepare')
     def prepare(body: Preparation, request: Request):
+        if type(selected()) in (SettingsWriter,CurrentSoundWriter,ModelCurrentWriter,StagedModelWriter):
+            flow.discard()
+            return refused('Use the request field to prepare AI edits through the planner')
         # This is manual bounded editing, not permission to enter the III AI
         # planner or to bypass a pending plan for another device.
         if host._plan_revisions:
