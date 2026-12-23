@@ -13,6 +13,15 @@ Notable changes to ToneCommand. Dates are UTC.
   verified final state, so later non-reset changes inside that slice also stop
   staged execution. No new model, parameter, firmware, Store or mute permissions.
 
+### Axe-Fx III multi-setting preparation
+- Prepare an unregistered component for up to eight distinct measured scalar
+  settings under one finite batch review. Reuse the preserving scalar writer
+  and existing ranges; stop and latch on uncertain or partial outcomes.
+- Add offline admission, consent, deadline, preservation and fault tests. App
+  integration remains pending; a two-setting native component and independent
+  editor/restoration test passed on MK2. No new
+  default write, model, scene, level, Store or unmuted-monitoring permissions.
+
 ### Fixed
 - Preset numbers match FM9-Edit on units that count from 0 (#349). Some FM9s
   show wire preset 3 as 003, others as 004, and the unit setting behind it is
