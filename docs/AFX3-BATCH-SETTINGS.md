@@ -33,8 +33,10 @@ be reported as a hardware-qualified multi-change user feature.
 
 ## Software results, 23 December 2026
 
-143 mandatory, batch and existing scalar tests passed on Windows/Python3.12.
-The final batch cases include partial second-write failure and all-no-op
-preservation. This is synthetic traffic with isolated fake ports and a packet
+144 mandatory, batch and existing scalar tests passed on Windows/Python3.12.
+The final batch cases include partial second-write failure, all-no-op
+preservation and a late change to the requested word after inner verification.
+That last change stops the batch rather than being adopted as approved state.
+This is synthetic traffic with isolated fake ports and a packet
 clock, not hardware acceptance. Local report:
-`batch-settings-final-v2-gates-20261223.xml`. No app wiring is included.
+`batch-settings-late-word-gates-20261223.xml`. No app wiring is included.

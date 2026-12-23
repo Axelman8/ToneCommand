@@ -114,6 +114,8 @@ class BatchSettingsWriter(SettingsWriter):
                     sent += int(result['sent'])
                     after = self.capture().data()
                     eid, word = str(edit.fixture.effect_id), edit.row.word
+                    if abs(after['bulk'][eid][word] - edit.row.expected_word(edit.value)) > 1:
+                        raise SettingsReadbackError('Requested setting changed after scalar verification')
                     # Admit only this already independently verified word. Never
                     # adopt an arbitrary fresh capture as a new authority.
                     expected['bulk'][eid][word] = after['bulk'][eid][word]
