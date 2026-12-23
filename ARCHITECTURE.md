@@ -1,5 +1,16 @@
 # Architecture
 
+## Current upstream integration, 23 December 2026
+
+Upstream main61faa40 is reconciled in a separate candidate with the existing
+local Codex recovery and broader FX3 workflows. The shared writer choice and
+default read-only gates are retained. The imported modifier observer uses the
+independent read-only protocol, matching its owner rather than the separate
+full-builder protocol. FM9 display numbering never changes wire whitelists.
+macOS CI is advisory; the fork's publication/browser gate remains required.
+`server.py` currently measures9,510 lines. This is not hardware acceptance or
+deployment. Earlier dated architecture measurements below are historical.
+
 ## Upstream integration, 15 December 2026
 
 Upstream main 887a54e (1.6.10) is integrated in a separate candidate, retaining
@@ -31,7 +42,7 @@ The opt-in Axe-Fx III current-sound planner uses its measured settings table
 and preserving writer through the existing reviewed-edit stages. The first
 caller admits one scalar change; a separate transition opt-in admits one
 measured bypass or existing scene recall. Generic execution stays read-only.
-This slice measures server.py at 9,467 lines; native acceptance is recorded per
+This slice measures server.py at 9,510 lines; native acceptance is recorded per
 source/runtime, not inferred from earlier component evidence.
 
 A further explicit model profile reuses that owner and the same stages for

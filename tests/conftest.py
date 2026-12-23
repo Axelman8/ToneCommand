@@ -89,6 +89,10 @@ def isolated_env(tmp_path, monkeypatch):
     from devices.axefx3 import tone3000 as afx3_tone3000
     monkeypatch.delenv('TONECOMMAND_TONE3000_CLIENT_ID',raising=False)
     monkeypatch.setattr(afx3_tone3000,'build_opener',lambda *a,**kw: (_ for _ in ()).throw(AssertionError('Offline test reached Tone3000 network')))
+    # #349: the owner's preset numbering choice relabels every slot, so a
+    # test that sets it must never write the developer's real file.
+    monkeypatch.setenv("TONECOMMAND_PRESET_NUMBERING_FILE",
+                       str(tmp_path / "preset_numbering.json"))
     # Fourth time, same lesson, and this one hangs rather than corrupts. Tests
     # reach get_fm9(), which opens the real MIDI port when one is there. With
     # the app running and holding that port, the whole suite blocks: it ran

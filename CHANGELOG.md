@@ -4,6 +4,14 @@ Notable changes to ToneCommand. Dates are UTC.
 
 ## Unreleased
 
+### Upstream integration, 23 December 2026
+- Integrate the reviewed III stack, active Reverb, owner-selected FM9 display
+  numbering and advisory macOS CI while retaining the local Codex recovery,
+  broader FX3 workflows and the required publication/browser gates.
+- Bind the newly imported passive modifier observer to the independent
+  read-only protocol, matching its reader/output owner. Preserve strict query
+  shapes and both bounded list/tuple inputs without changing write admission.
+
 ### Current Codex text-planner compatibility
 - Retain exact known pre-turn capability warnings when CLI0.178 adds the
   documented optional warning severity. Other diagnostics, fatal events,
@@ -1103,6 +1111,35 @@ Notable changes to ToneCommand. Dates are UTC.
 - The library symlink security test explicitly skips WinError 1314 when a
   Windows account cannot create symlinks. All other OS errors still fail;
   the production path containment rule is unchanged.
+### Fixed
+- Preset numbers match FM9-Edit on units that count from 0 (#349). Some FM9s
+  show wire preset 3 as 003, others as 004, and the unit setting behind it is
+  not identified yet. Settings now has "Preset numbering starts at: 0 / 1"
+  (default 1, so nothing changes unless you set it). The header pill, preset
+  list, slot labels, store confirmations, install plan and "copy from preset
+  N" all follow it, and a number you type maps to the slot FM9-Edit shows
+  under it. Display only: the store whitelist stays in wire numbers and
+  allows exactly the same slots either way. The FM3 keeps its own numbering
+  (#308). Behaviour change: "copy from preset 6" used to mean wire 6 (shown
+  as 007 at the default); it now means the preset shown as 006. A digit
+  source sent straight to /api/copy-effects is still a wire number. Changing
+  the setting closes an open install plan instead of re-mapping its numbers.
+- Allow existing Small Room Reverb 1/A Time and Mix adjustments while the
+  effect is active, retaining bypassed support and the same exact MK2 profile.
+  No new model, bypass, level, scene, Store or unmuted-monitoring permission.
+  Native SET/readback, independent Axe-Edit and exact restoration evidence
+  is recorded in docs/AFX3-ACTIVE-REVERB.md.
+### CI
+- The macOS jobs (cli, and py314 on macOS) run and report but no longer
+  block the required `tests` check, while GitHub's hosted macOS arm64
+  runners are short of capacity and leave jobs unassigned. Linux, Windows,
+  Python 3.11 and 3.14 still gate. Temporary: macOS goes back in the gate
+  once GitHub's capacity notice is gone.
+
+- Add an opt-in, read-only Axe-Fx III modifier-label observer. Complete-state
+  observations bracket passive Source/Auto Engage/channel-scope text requests.
+  No default adapter, writer admission, route, controller SET or Store changes.
+
 ### Tests
 - Align the local read-only boundary check with startup-only workspace
   metadata while retaining all write refusals. Name the binary HTTP opener
@@ -1157,12 +1194,9 @@ Notable changes to ToneCommand. Dates are UTC.
 - Prepare a shared current-sound owner for measured effect bypass and scene
   recall. Review stays read-only; confirmed muted SEND verifies preservation
   of all eight scene maps. Not registered or native-qualified by this slice.
-### Active Small Room Reverb
-- Allow existing Small Room Reverb 1/A Time and Mix adjustments while the
-  effect is active, retaining bypassed support and the same exact MK2 profile.
-  No new model, bypass, level, scene, Store or unmuted-monitoring permission.
-  Native SET/readback, independent Axe-Edit and exact restoration evidence
-  is recorded in docs/AFX3-ACTIVE-REVERB.md.
+### Docs
+- The Grok CLI backend needs the 1.x CLI for now: 2.x refuses the planner's
+  JSON schema under Cursor-managed inference (#358).
 
 ## 1.6.10 (2026-12-15)
 
@@ -1205,6 +1239,10 @@ Notable changes to ToneCommand. Dates are UTC.
   Axe-Edit comparison on 10 December.
 - Record the measured Axe-Fx III settings vocabulary and fixture conditions
   for shared planning and preservation. This data-only table enables no writes.
+### Tests
+- Synchronize queued Gig Lock tests at actual lock entry instead of assuming
+  a request reaches the device lock within 0.3 seconds. Refusal assertions and
+  production locking remain unchanged.
 
 ### Site
 - The /admin/metrics traffic page is current again. Its nightly numbers

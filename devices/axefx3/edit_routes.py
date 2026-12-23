@@ -40,11 +40,11 @@ def configured_writer():
     transitions = os.environ.get('TONECOMMAND_AXEFX3_AI_TRANSITIONS_3302') == '1'
     models = os.environ.get('TONECOMMAND_AXEFX3_AI_MODELS_3302') == '1'
     staged = os.environ.get('TONECOMMAND_AXEFX3_AI_STAGED_MODELS_3302') == '1'
+    release3302 = os.environ.get('TONECOMMAND_AXEFX3_REVIEWED_AMP_3302') == '1'
     if ai or transitions or models or staged:
         if sum((ai,transitions,models,staged))!=1 or any(os.environ.get(k)=='1' for k in OTHER_WRITER_FLAGS):
             return None
         return StagedModelWriter if staged else ModelCurrentWriter if models else CurrentSoundWriter if transitions else SettingsWriter
-    release3302 = os.environ.get('TONECOMMAND_AXEFX3_REVIEWED_AMP_3302') == '1'
     if release3302:
         return Release3302AmpWriter if not (legacy or beta5) else None
     if legacy == beta5:  # Neither, or conflicting explicit selections: no writer.
