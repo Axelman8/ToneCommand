@@ -10,6 +10,11 @@ Notable changes to ToneCommand. Dates are UTC.
   Explicit opt-in only, shared-channel warning, one target/mute consent,
   complete preservation and stop-on-uncertainty. No new models, transitions,
   levels, Store or MK1 qualification; existing single-setting profiles remain.
+- Keep the new experimental batch flag from silently changing the ordinary
+  Windows Build/CurrentSound launchers. No default/profile or account change.
+- Stabilize immediate fake CurrentSound reads using the existing packet-clock
+  fixture after a hosted Windows scene-name read timeout. Real writer/review/
+  permit clocks and production read deadlines remain unchanged.
 
 ### Upstream integration, 23 December 2026
 - Integrate the reviewed III stack, active Reverb, owner-selected FM9 display

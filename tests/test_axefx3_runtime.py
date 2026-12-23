@@ -65,7 +65,8 @@ def test_browser_owner_handoff_keeps_selected_workspace(workspace, entry):
 @pytest.mark.parametrize('case', ['reuse', 'reuse-connect', 'wrong-root', 'stale-code',
                                  'stale-inventory', 'stale-drive-probe', 'stale-official-drive', 'stale-effect-inventory','stale-zero-tempo','stale-inherited-controls',
                                  'stale-controllers', 'stale-reviewed-edit','stale-core-policy','stale-policy-baseline', 'occupied-old', 'new', 'new-settings', 'second-port',
-                                 'reuse-current','new-current','wrong-mode','current-mk1','current-conflict'])
+                                 'reuse-current','new-current','wrong-mode','current-mk1','current-conflict',
+                                 'build-batch-conflict','current-batch-conflict'])
 def test_launcher_reuses_only_exact_runtime_and_never_kills_or_writes(tmp_path, case):
     source = tmp_path / 'checkout with spaces'
     (source / 'tools').mkdir(parents=True)
@@ -104,7 +105,7 @@ def test_launcher_reuses_only_exact_runtime_and_never_kills_or_writes(tmp_path, 
     state = json.dumps(dict(connected=case=='reuse-connect', profile={'variant':'mk2'}, workspace=info,
         current_sound_profile='StagedModelWriter' if case in ('reuse-current','new-current','wrong-mode') else ''))
     extra = '-Connect -AxeFxVariant mk2' if case=='reuse-connect' else ''
-    if case in ('reuse-current','new-current','current-conflict'):extra='-Workspace CurrentSound'
+    if case in ('reuse-current','new-current','current-conflict','current-batch-conflict'):extra='-Workspace CurrentSound'
     if case=='current-mk1':extra='-Workspace CurrentSound -AxeFxVariant mk1'
     if case=='new-settings':
         settings=tmp_path / 'existing settings'
@@ -147,8 +148,9 @@ $env:TONECOMMAND_DEVICE='sentinel'
 $env:TONECOMMAND_AI_SETTINGS='sentinel-ai'
 $env:TONECOMMAND_STORE_SLOTS_FILE='sentinel-policy'
 if ($global:tcCase -eq 'current-conflict') { $env:TONECOMMAND_AXEFX3_AI_3302='1' }
+if ($global:tcCase.EndsWith('batch-conflict')) { $env:TONECOMMAND_AXEFX3_AI_BATCH_3302='1' }
 try { & '%s' -NoBrowser %s; $ok=$true } catch { $ok=$false;$failure=$_.Exception.Message }
-@{ok=$ok;started=$global:started;posts=$global:posts;device=$env:TONECOMMAND_DEVICE;ai=$env:TONECOMMAND_AI_SETTINGS;policy=$env:TONECOMMAND_STORE_SLOTS_FILE;stage=$env:TONECOMMAND_AXEFX3_AI_STAGED_MODELS_3302;conflict=$env:TONECOMMAND_AXEFX3_AI_3302;failure=$failure} | ConvertTo-Json -Compress
+@{ok=$ok;started=$global:started;posts=$global:posts;device=$env:TONECOMMAND_DEVICE;ai=$env:TONECOMMAND_AI_SETTINGS;policy=$env:TONECOMMAND_STORE_SLOTS_FILE;stage=$env:TONECOMMAND_AXEFX3_AI_STAGED_MODELS_3302;conflict=$env:TONECOMMAND_AXEFX3_AI_3302;batch=$env:TONECOMMAND_AXEFX3_AI_BATCH_3302;failure=$failure} | ConvertTo-Json -Compress
 ''' % (case, state.replace("'", "''"), str(launcher).replace("'", "''"),extra)
     result = subprocess.run([PS, '-NoProfile', '-Command', command], capture_output=True,
                             encoding='utf-8', errors='replace', timeout=35, check=True)
@@ -159,3 +161,4 @@ try { & '%s' -NoBrowser %s; $ok=$true } catch { $ok=$false;$failure=$_.Exception
     assert observed['ai']=='sentinel-ai' and observed['policy']=='sentinel-policy'
     assert not observed['stage']
     assert observed['conflict']==('1' if case=='current-conflict' else None)
+    assert observed['batch']==('1' if case.endswith('batch-conflict') else None)

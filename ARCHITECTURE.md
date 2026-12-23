@@ -14,6 +14,13 @@ promotion. Other writer flags refuse overlap; default remains read-only.
 `server.py` remains9,510 lines. Native component evidence is separate from
 real AI/browser acceptance of this new consumer.
 
+The final integrated runtimeebb4885 passed10,527 tests with20 skipped and the
+existing Windows USB-discovery warning. Its actual selected-Codex/browser/native
+two-setting test and explicit restoration passed separately. The ordinary
+Windows launcher rejects an inherited batch flag rather than silently switching
+Build/CurrentSound modes. This follow-up changes launcher admission and docs,
+not the measured writer or native output boundary. `server.py` remains9,510 lines.
+
 ## Current upstream integration, 23 December 2026
 
 Upstream main61faa40 is reconciled in a separate candidate with the existing

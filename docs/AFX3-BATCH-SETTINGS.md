@@ -1,7 +1,10 @@
 # Bounded multiple-setting preparation
 
-This component is deliberately unregistered. No app flag, GUI route, default
-capability, hardware profile or account configuration enables it yet.
+The eight-setting component is not a default app capability. An explicit
+two-setting Small Room Reverb1/A Time/Mix consumer is available separately via
+`TONECOMMAND_AXEFX3_AI_BATCH_3302`. It does not expose the eight-item ceiling.
+Ordinary Windows Build/CurrentSound launchers reject an inherited batch flag;
+the experimental profile is not enabled by updating the normal installation.
 
 The next AI-first slice can use this contract for up to eight distinct scalar
 settings in the current preset/scene. It reuses the measured settings table,
@@ -28,8 +31,33 @@ are unchanged. Multiple individually bounded boosts are not a loudness proof.
 5. Real typed request/native browser acceptance on the final revision. Only
    then can the new bounded path be enabled. Existing single-edit paths remain.
 
-Hardware and AI/browser acceptance are pending. Synthetic tests alone must not
-be reported as a hardware-qualified multi-change user feature.
+The bounded two-setting consuming-fork native AI/browser case has passed;
+this is not qualification of eight settings, other models/families or MK1.
+Synthetic tests alone must not be reported as native acceptance.
+
+## Native acceptance, 23 December2026
+
+The public unregistered coref95c9d7 passed two bypassed Reverb Time/Mix SETs,
+independent Axe-Edit and separate exact restoration on muted329. The consuming
+forkebb4885 then passed an actual saved Codex/Chrome Request/Plan/Review/Confirm/
+SEND case on the active effect:1.8sec/15percent to2sec/17percent, two locked
+before/after rows, one Confirm, one SEND and exactly two SETs. No pre-SEND writes,
+mocks, browser errors or Store. Complete observed preservation and independent
+device/editor numeric checks passed. Explicit scalar and bypass restoration,
+eight-map checks and a fresh read-only capture returned the exact full original
+digestab0ff16c6c6cb70282d321c7e9a75cd4c89ccd7a16ae9727b81af7dbf4210e6e.
+
+Axe-Edit1.15.04 was unchanged for the component and active changed/restored
+numeric comparisons. The owner started and confirmed their own1.15.09 update
+during an extra final editor retry. That interrupted retry remains negative
+evidence. The test did not run an installer/update command; its final read-only
+comparison on the owner's installed1.15.09 passed model/Level/bypass/numeric
+checks and closed normally. Firmware/account/model and allowlists unchanged.
+
+PublicDraft46 carries the focused consumer, not the broad consuming fork.
+Its actual public-host/provider native acceptance remains a distinct review
+item; code portability and synthetic tests do not imply that acceptance.
+No hearing, physical limiter or exact artist reproduction is claimed.
 
 ## Software results, 23 December 2026
 
