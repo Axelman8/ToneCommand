@@ -60,5 +60,43 @@ full run passed5861tests/18skips, with only the unchanged Windows1314 symlink
 fixture deselected after reproducing that host limitation on the old base.
 CI assertions remain unchanged. The consuming-fork integration gates passed
 713tests, including preserved origin/new-request/runtime/language guards.
-Its actual saved-Codex three-setting browser/SEND test remains pending until
-the clean integration source is committed and separately verified.
+Its actual saved-Codex three-setting browser/SEND acceptance is recorded below,
+separately from public-provider acceptance and the public component source.
+
+## Consuming-fork real AI/browser acceptance
+
+Exact clean consuming runtime `570b2ea9db3100f9c74919ba16872c2307e26284`
+used the owner's unchanged saved Codex account/model and ordinary installed
+Chrome Request/Plan/Review/Confirm/SEND. Existing Amp, Delay and Reverb were
+active after separate already qualified transitions and independent editor
+checks. A typed request produced three locked before/after cards: Gain1.8->2.3,
+DelayMix15->17 and ReverbMix15->17. One target/mute consent, one Confirm, one
+SEND, exactly three SETs and zero pre-SEND writes, Store, browser errors,
+mocked HTTP, synthetic planner or MIDI. Complete observed preservation passed.
+Reports:native-ai-multifamily-v4-browser-20261223.json and v4-apply record.
+
+Axe-Edit1.15.09 independently confirmed all three changed values and preserved
+models/channels/bypass/levels/TempoNone. A separately reviewed three-SET
+restoration and editor comparison returned the original values. Separate
+Reverb and Delay bypass restorations each verified all eight scene maps;
+final independent editor and fresh read-only capture returned the exact full
+original ab0ff16c digest above. Reports:native-ai-multifamily-v2-restore,
+final-reverb,final-delay,read and corresponding editor records, all20261223.
+No saved-preset reload or automatic rollback. References326/328 untouched.
+
+Early helper attempts are retained as negative evidence: the first native
+review and the first browser trial refused existing display GETs missing from
+the test journal's read fence, before any SET. Uncertainty was false and no
+write was retried. The corrected helper permits those existing read queries
+only; production write permissions and finite60s deadline are unchanged.
+The normal test server was closed gracefully between owners.
+
+This verifies the consuming fork's real Codex host, not a Codex backend in
+this public contribution. Actual supported-public-provider end-to-end testing,
+unmuted listening, physicalMK1, larger batches and other models/controllers
+remain separate. No account/provider/model or whitelist change was made.
+
+The full frozen consuming-fork runtime570b2ea passed10608tests/20skips,
+zero failures/errors, with the existing Windows USB-discovery warning.
+Report:multifamily-integration-full-20261223.xml. This full integration run
+is separate from public-source CI and the bounded public local run above.
