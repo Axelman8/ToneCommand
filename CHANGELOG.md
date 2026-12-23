@@ -4,6 +4,25 @@ Notable changes to ToneCommand. Dates are UTC.
 
 ## Unreleased
 
+### Optional three-setting Amp/Delay/Reverb proposal
+- Preserve the consuming fork's Codex backend, loopback origin restrictions,
+  in-flight new-request guard and all existing English/Dutch/German strings.
+  Ordinary Build/CurrentSound launchers reject an inherited multi-family flag
+  rather than silently changing the selected workspace.
+- Add a separate mutually exclusive caller for up to three distinct already
+  measured Amp Gain/Mid, Digital Mono Delay Time/Feedback/Mix and Small Room
+  Reverb Time/Mix settings. Reuse the same finite batch writer and normal
+  Request/Review/Confirm/SEND with one target/mute consent; preserve the older
+  two-setting Reverb profile and all single-edit profiles.
+- Show the actual requested blocks and SET count in the shared UI. No new
+  screen, model/scene/bypass/channel/controller/level/Store operation or MK1
+  qualification. Unknown/partial writes still latch without retry or Undo.
+
+### Active Digital Mono Delay settings
+- Retain either observed bypass state for existing Delay1/A Time, Feedback
+  and Mix on the exact measured MK2 profile. Keep both Tempo NONE dependencies,
+  modifier/model/channel/range checks, full preservation and muted consent.
+  No new model, bypass, level, scene, controller, Store or MK1 permission.
 ### Optional Axe-Fx III two-setting Reverb proposal
 - Add one finite batch review for one or two existing Small Room Reverb1/A
   Time/Mix settings through the ordinary AI/Review/Confirm/SEND workflow.
@@ -1130,6 +1149,9 @@ Notable changes to ToneCommand. Dates are UTC.
 - Add offline admission, consent, deadline, preservation and fault tests. App
   integration and independent hardware acceptance remain pending; no new
   default write, model, scene, level, Store or unmuted-monitoring permissions.
+- Use the existing module-local packet clock for the immediate fake CurrentSound
+  fixture after a hosted Windows scene-name read timed out. Native deadlines,
+  writer/review/permit clocks and missing/late/expired-response assertions stay.
 ### Axe-Fx III reviewed-edit follow-ups
 - Separate shared Amp A replacement consent from target and external mute
   confirmation; clear it whenever the review is invalidated or restarted.
@@ -1138,6 +1160,15 @@ Notable changes to ToneCommand. Dates are UTC.
 - Name the142-word channel A reset boundary and retain the inner writer's
   verified final state, so later non-reset changes inside that slice also stop
   staged execution. No new model, parameter, firmware, Store or mute permissions.
+
+### Axe-Fx III multi-setting preparation
+- Prepare an unregistered component for up to eight distinct measured scalar
+  settings under one finite batch review. Reuse the preserving scalar writer
+  and existing ranges; stop and latch on uncertain or partial outcomes.
+- Add offline admission, consent, deadline, preservation and fault tests. App
+  integration remains pending; a two-setting native component and independent
+  editor/restoration test passed on MK2. No new
+  default write, model, scene, level, Store or unmuted-monitoring permissions.
 
 ### Fixed
 - Preset numbers match FM9-Edit on units that count from 0 (#349). Some FM9s

@@ -68,3 +68,10 @@ That last change stops the batch rather than being adopted as approved state.
 This is synthetic traffic with isolated fake ports and a packet
 clock, not hardware acceptance. Local report:
 `batch-settings-late-word-gates-20261223.xml`. No app wiring is included.
+
+
+## Separate multi-family caller
+
+The optional `AI_MULTIFAMILY_3302` profile adds a separate maximum-three-setting
+Amp/Delay/Reverb caller. It does not widen this older two-setting Reverb caller.
+See `AFX3-MULTIFAMILY-BATCH.md` for its distinct scope and acceptance records.

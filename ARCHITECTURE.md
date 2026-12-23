@@ -1,5 +1,30 @@
 # Architecture
 
+## Three-setting caller scope,23 December2026
+
+`batch_profiles` defines immutable caller scopes and an exact new writer tag
+inheriting the existing batch implementation, not a second protocol writer.
+The explicit `TONECOMMAND_AXEFX3_AI_MULTIFAMILY_3302` profile admits at most
+three distinct existing measured Amp/Delay/Reverb controls. The old Reverb-only
+profile retains its two-setting grammar. Profile selection cannot overlap;
+the actual writer object, full baseline and entire action list pin each ticket.
+All three settings share the original60s deadline and one target/mute consent.
+Each step retains independent display and complete preservation. No new model,
+scene/channel/bypass/controller/level/Store rights. Default remains read-only.
+One shared UI renders the actual requested blocks; no per-family screen.
+`server.py` remains9,510 lines. Native/public-provider/consuming-host acceptance
+is recorded separately and must not be inferred from synthetic tests.
+
+## Active Delay scalar context,23 December2026
+
+The existing Digital Mono Delay1/A scalar fixture can retain either observed
+bypass state. Existing Time/Feedback/Mix words, ranges, signed zero, Tempo NONE
+dependencies, modifiers, independent display/full-state checks and exact SET
+boundary are unchanged. This is not new engage/model/level/scene/controller or
+Store permission. Default connections and unqualified effect contexts stay
+read-only. `server.py` remains9,510 lines. Native acceptance is recorded
+separately in docs/AFX3-ACTIVE-DELAY.md before releasing this measured context.
+
 ## Optional two-setting Reverb consumer, 23 December 2026
 
 An explicit mutually exclusive `TONECOMMAND_AXEFX3_AI_BATCH_3302` profile binds
