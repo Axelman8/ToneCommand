@@ -4,6 +4,12 @@ Notable changes to ToneCommand. Dates are UTC.
 
 ## Unreleased
 
+### Active Digital Mono Delay settings
+- Retain either observed bypass state for existing Delay1/A Time, Feedback
+  and Mix on the exact measured MK2 profile. Keep both Tempo NONE dependencies,
+  modifier/model/channel/range checks, full preservation and muted consent.
+  No new model, bypass, level, scene, controller, Store or MK1 permission.
+
 ### Optional Axe-Fx III two-setting Reverb proposal
 - Add one finite batch review for one or two existing Small Room Reverb1/A
   Time/Mix settings through the ordinary AI/Review/Confirm/SEND workflow.
