@@ -42,6 +42,10 @@ not complete. An external explorer-launched editor/installer appeared during
 that retry, so further editor/hardware work was held for owner clarification.
 No installer or update command was issued by the test. That incomplete final
 editor retry is retained as negative evidence, not relabelled successful.
+The owner then confirmed starting that update. After it completed, the final
+independent comparison on their installed1.15.09 passed original Time1.8/Mix15,
+model/Level and bypass. A new read-only native capture also exactly matched
+the complete original329 state. The test did not invoke an installer.
 
 Public host and consuming fork retain their own read-only adapter imports;
 the new runtime modules/UI are compared explicitly before publication. Shared

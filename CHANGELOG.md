@@ -10,6 +10,9 @@ Notable changes to ToneCommand. Dates are UTC.
   Explicit opt-in only, shared-channel warning, one target/mute consent,
   complete preservation and stop-on-uncertainty. No new models, transitions,
   levels, Store or MK1 qualification; existing single-setting profiles remain.
+- Use the existing module-local packet clock for the immediate fake CurrentSound
+  fixture after a hosted Windows scene-name read timed out. Native deadlines,
+  writer/review/permit clocks and missing/late/expired-response assertions stay.
 
 ### Axe-Fx III reviewed-edit follow-ups
 - Separate shared Amp A replacement consent from target and external mute
