@@ -40,7 +40,8 @@ console.log('passed');
 
 @pytest.mark.parametrize('scenario', ['lifecycle', 'consent', 'timeout', 'queued-discard',
     'late-proposal', 'late-state', 'target', 'uncertain', 'dirty-input', 'noop', 'sending', 'ai-hint',
-    'scene-impact', 'bypass-impact', 'model-impact', 'staged-impact', 'model-active-noop'])
+    'scene-impact', 'bypass-impact', 'model-impact', 'staged-impact', 'model-active-noop',
+    'model-reset-revoked', 'ai-restart'])
 def test_reviewed_edit_controller(scenario):
     node = shutil.which('node')
     if not node:

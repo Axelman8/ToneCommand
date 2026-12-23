@@ -1118,6 +1118,14 @@ Notable changes to ToneCommand. Dates are UTC.
 - Add offline admission, consent, deadline, preservation and fault tests. App
   integration and independent hardware acceptance remain pending; no new
   default write, model, scene, level, Store or unmuted-monitoring permissions.
+### Axe-Fx III reviewed-edit follow-ups
+- Separate shared Amp A replacement consent from target and external mute
+  confirmation; clear it whenever the review is invalidated or restarted.
+- AI writers prepare only through the planner. Expired AI proposals retain the
+  player's request and return to Request instead of bypassing AI preparation.
+- Name the142-word channel A reset boundary and retain the inner writer's
+  verified final state, so later non-reset changes inside that slice also stop
+  staged execution. No new model, parameter, firmware, Store or mute permissions.
 
 ### Fixed
 - Preset numbers match FM9-Edit on units that count from 0 (#349). Some FM9s

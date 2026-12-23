@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "catalog_version": "1.6.2-lang.2",
-  "catalog_sha256": "da9765e2b7e232732b3a6685b25d05b5831f6aafd72b02e80a138df72f72c37a",
+  "catalog_sha256": "96da0f1f5595ddd195070d8c22dfcc0d0b27680780723321edb65dc20ba89ca1",
   "locale": "en",
   "name": "English",
   "translations": {
@@ -68,6 +68,7 @@
     "AXE-FX III DESIGN": "AXE-FX III DESIGN",
     "Access key, when this service requires one": "Access key, when this service requires one",
     "Account connected.": "Account connected.",
+    "Acknowledge replacing the shared Amp A voicing separately.": "Acknowledge replacing the shared Amp A voicing separately.",
     "Activity": "Activity",
     "Add the sound reference in SONG / AUDIO or your request first.": "Add the sound reference in SONG / AUDIO or your request first.",
     "Adjust the loaded preset": "Adjust the loaded preset",
@@ -340,6 +341,7 @@
     "Help ToneCommand learn it": "Help ToneCommand learn it",
     "Hide the signal chain": "Hide the signal chain",
     "Historical read-only evaluation. This launcher does not build presets. Use the current MK1 development guide for the separately guarded experimental AI builder; do not bypass this launcher's safety restrictions.": "Historical read-only evaluation. This launcher does not build presets. Use the current MK1 development guide for the separately guarded experimental AI builder; do not bypass this launcher's safety restrictions.",
+    "I acknowledge replacing the shared Amp A voicing in every scene using channel A.": "I acknowledge replacing the shared Amp A voicing in every scene using channel A.",
     "I choose NAM slot {{v0}} for this download.": "I choose NAM slot {{v0}} for this download.",
     "I confirm a permanent NAM memory write.": "I confirm a permanent NAM memory write.",
     "I confirm overwriting NAM slot {{v0}}, including other presets that use it.": "I confirm overwriting NAM slot {{v0}}, including other presets that use it.",
@@ -705,6 +707,7 @@
     "The report contains versions, read results and counts, not preset names, account secrets, raw SysEx or NAM weights. Inspect it before sending it privately to the developer. VS Code also offers an Export Report task that creates a ZIP.": "The report contains versions, read results and counts, not preset names, account secrets, raw SysEx or NAM weights. Inspect it before sending it privately to the developer. VS Code also offers an Export Report task that creates a ZIP.",
     "The result first. Review the concrete changes next.": "The result first. Review the concrete changes next.",
     "The review expired. Go back to Review for a fresh proposal.": "The review expired. Go back to Review for a fresh proposal.",
+    "The review expired. Submit your request again for a fresh AI proposal.": "The review expired. Submit your request again for a fresh AI proposal.",
     "The setting already matched; no parameter write was needed.": "The setting already matched; no parameter write was needed.",
     "The start time is outside the audio file or the source is too long.": "The start time is outside the audio file or the source is too long.",
     "The start time is outside the recording.": "The start time is outside the recording.",
