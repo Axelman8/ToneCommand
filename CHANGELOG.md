@@ -5,6 +5,11 @@ Notable changes to ToneCommand. Dates are UTC.
 ## Unreleased
 
 ### Optional three-setting Amp/Delay/Reverb proposal
+- Qualify the exact consuming runtime on real saved-Codex/Chrome Request,
+  Review, one Confirm and one SEND: three existing Amp/Delay/Reverb SETs,
+  independent Axe-Edit and full-state checks, explicit complete restoration,
+  no Store. Full frozen runtime passed10608tests/20skips. Public-provider
+  acceptance remains separate; no new default profile or provider setup.
 - Preserve the consuming fork's Codex backend, loopback origin restrictions,
   in-flight new-request guard and all existing English/Dutch/German strings.
   Ordinary Build/CurrentSound launchers reject an inherited multi-family flag
