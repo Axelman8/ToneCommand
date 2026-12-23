@@ -18,8 +18,9 @@ from .model_writer import ModelCurrentWriter,ModelEdit,MODELS
 from .staged_model_writer import StagedModelWriter,SOURCES
 from .batch_settings import BatchSettingsWriter
 from .settings_schema import SCALAR_SCHEMA
+from .batch_profiles import BATCH_WRITER_TYPES,SCOPES,scope_for
 
-WRITER_TYPES = (SettingsWriter,CurrentSoundWriter,ModelCurrentWriter,StagedModelWriter,BatchSettingsWriter)
+WRITER_TYPES = (SettingsWriter,CurrentSoundWriter,ModelCurrentWriter,StagedModelWriter,*BATCH_WRITER_TYPES)
 CONSUMER_BATCH_LIMIT = 2
 CONSUMER_BATCH_TARGETS = frozenset({('REVERB',11),('REVERB',0)})
 
@@ -56,15 +57,18 @@ FIELDS = dict(kind=None, block=None, instance=1, param=None, value=None,
     bypassed=None, type_name=None, position=None, ref=None, bank=None, pedal=None, reason='')
 
 
-def batch_proposal(actions,preset,scene):
+def batch_proposal(actions,preset,scene,scope='reverb'):
     """The consuming pilot is narrower than the unregistered eight-row core."""
-    if type(actions) is not list or not 1<=len(actions)<=CONSUMER_BATCH_LIMIT:
-        raise ValueError('One or two existing Reverb settings per reviewed batch')
+    if type(scope) is not str or scope not in SCOPES:
+        raise ValueError('Unknown measured batch scope')
+    profile=SCOPES[scope]
+    if type(actions) is not list or not 1<=len(actions)<=profile.limit:
+        raise ValueError(f'Use {profile.description} per reviewed batch')
     admitted,edits,seen=[],[],set()
     for raw in actions:
         action,edit=proposal([raw],preset,scene)
-        if type(edit) is not SettingEdit or (edit.family,edit.param_id) not in CONSUMER_BATCH_TARGETS:
-            raise ValueError('Only existing Small Room Reverb1/A Time and Mix in this batch pilot')
+        if type(edit) is not SettingEdit or (edit.family,edit.param_id) not in profile.targets:
+            raise ValueError(f'Only {profile.description} in this batch profile')
         key=(edit.family,edit.param_id)
         if key in seen:raise ValueError('No repeated settings in a reviewed batch')
         seen.add(key);admitted.append(action);edits.append(edit)
@@ -145,6 +149,7 @@ class Context:
     staged_models: bool = False
     model_state: tuple = ()
     batch: bool = False
+    batch_scope: str = 'reverb'
 
     @property
     def state(self):
@@ -162,7 +167,7 @@ def inspect(dev):
         entries = []
         reg = Registry()
         for (family,pid),row in measured.PARAMS.items():
-            if type(dev) is BatchSettingsWriter and (family,pid) not in CONSUMER_BATCH_TARGETS:
+            if type(dev) in BATCH_WRITER_TYPES and (family,pid) not in scope_for(dev).targets:
                 continue
             fixture = measured.FIXTURES[family]
             blocks = [b for b in initial['status'] if b['effect_id']==fixture.effect_id]
@@ -217,13 +222,13 @@ def inspect(dev):
             raise ReadOnly('Current sound changed during planning inspection')
         dev._identity()
         return Context(frozen,tuple(entries),tuple(bypasses),transitions,models,type(dev) is StagedModelWriter,model_state,
-            type(dev) is BatchSettingsWriter)
+            type(dev) in BATCH_WRITER_TYPES,scope_for(dev).name if type(dev) in BATCH_WRITER_TYPES else 'reverb')
 
 
 def system_for(context):
     if context.batch:
         return SYSTEM.replace('one scalar adjustment per proposal, not a new preset or multiple steps',
-            'one or two existing Small Room Reverb settings in one reviewed batch, not a new preset')
+            SCOPES[context.batch_scope].description+' in one reviewed batch, not a new preset')
     if context.models:
         return TRANSITION_SYSTEM+' One qualified Amp A model reset is also available. It replaces shared A voicing and leaves the amp bypassed. Never claim a ready voiced/engaged new tone.'+(
             ' For a changed model SEND first bypasses an active amp in the current scene; an already matching model leaves its active/bypassed state unchanged. Bypass is not audio mute.' if context.staged_models else '')
@@ -231,7 +236,10 @@ def system_for(context):
 
 
 def schema_for(context):
-    if context.batch:return BATCH_SCHEMA
+    if context.batch:
+        schema=deepcopy(SCALAR_SCHEMA)
+        schema['properties']['actions']['maxItems']=SCOPES[context.batch_scope].limit
+        return schema
     return MODEL_SCHEMA if context.models else TRANSITION_SCHEMA if context.transitions else SCHEMA
 
 
@@ -277,7 +285,7 @@ def plan_note(context):
             name,bypassed,level=context.model_state
             lines.append(f'Current verified Amp1/A: {name}; bypassed={bypassed}; Level={level:g} dB. Do not invent a different starting amp/state.')
     if context.batch:
-        lines[1]='One or two set_param actions for existing Reverb1/A Small Room Time and Mix only.'
+        lines[1]=SCOPES[context.batch_scope].instruction
         lines.append('One target/mute consent covers this exact finite batch, not later requests. '
             'No scene, model, bypass, controller, level, routing or Store changes. No partial plan admission.')
     return '\n'.join(lines)
@@ -295,7 +303,7 @@ def validate(raw, context):
     if raw.get('actions')==[]:
         return dict(summary=summary,clarification=question,actions=[])
     if context.batch:
-        actions,_=batch_proposal(raw.get('actions'),context.state['preset'][0],context.state['scene'])
+        actions,_=batch_proposal(raw.get('actions'),context.state['preset'][0],context.state['scene'],context.batch_scope)
         base=replace(context,batch=False)
         for action in actions:
             validate(dict(summary=summary,clarification=None,actions=[action]),base)

@@ -21,6 +21,7 @@ from .current_writer import CurrentSoundWriter
 from .model_writer import ModelCurrentWriter
 from .staged_model_writer import StagedModelWriter
 from .batch_settings import BatchSettingsWriter
+from .batch_profiles import BATCH_WRITER_TYPES,MultiFamilySettingsWriter,scope_for
 from .edit_workflow import EditWorkflow
 
 OTHER_WRITER_FLAGS = ('TONECOMMAND_AXEFX3_REVIEWED_AMP',
@@ -42,10 +43,12 @@ def configured_writer():
     models = os.environ.get('TONECOMMAND_AXEFX3_AI_MODELS_3302') == '1'
     staged = os.environ.get('TONECOMMAND_AXEFX3_AI_STAGED_MODELS_3302') == '1'
     batch = os.environ.get('TONECOMMAND_AXEFX3_AI_BATCH_3302') == '1'
+    multi = os.environ.get('TONECOMMAND_AXEFX3_AI_MULTIFAMILY_3302') == '1'
     release3302 = os.environ.get('TONECOMMAND_AXEFX3_REVIEWED_AMP_3302') == '1'
-    if ai or transitions or models or staged or batch:
-        if sum((ai,transitions,models,staged,batch))!=1 or any(os.environ.get(k)=='1' for k in OTHER_WRITER_FLAGS):
+    if ai or transitions or models or staged or batch or multi:
+        if sum((ai,transitions,models,staged,batch,multi))!=1 or any(os.environ.get(k)=='1' for k in OTHER_WRITER_FLAGS):
             return None
+        if multi:return MultiFamilySettingsWriter
         if batch:return BatchSettingsWriter
         return StagedModelWriter if staged else ModelCurrentWriter if models else CurrentSoundWriter if transitions else SettingsWriter
     if release3302:
@@ -65,7 +68,8 @@ def connect(chassis):
     models=os.environ.get('TONECOMMAND_AXEFX3_AI_MODELS_3302')=='1'
     staged=os.environ.get('TONECOMMAND_AXEFX3_AI_STAGED_MODELS_3302')=='1'
     batch=os.environ.get('TONECOMMAND_AXEFX3_AI_BATCH_3302')=='1'
-    if (ai or transitions or models or staged or batch) and (sum((ai,transitions,models,staged,batch))!=1 or any(os.environ.get(k)=='1' for k in OTHER_WRITER_FLAGS)):
+    multi=os.environ.get('TONECOMMAND_AXEFX3_AI_MULTIFAMILY_3302')=='1'
+    if (ai or transitions or models or staged or batch or multi) and (sum((ai,transitions,models,staged,batch,multi))!=1 or any(os.environ.get(k)=='1' for k in OTHER_WRITER_FLAGS)):
         raise ReadOnly('The shared AI writer cannot overlap another writer')
     if not enabled():
         from .adapter import AxeFxIII
@@ -102,6 +106,14 @@ class BatchTransition(Transition):
 
 class BatchConfirmation(Confirmation):
     actions: list[dict] = Field(min_length=1,max_length=2)
+
+
+class MultiBatchTransition(Transition):
+    actions: list[dict] = Field(min_length=1,max_length=3)
+
+
+class MultiBatchConfirmation(Confirmation):
+    actions: list[dict] = Field(min_length=1,max_length=3)
 
 
 def register(app, host):
@@ -149,10 +161,14 @@ def register(app, host):
             dev = selected()
             if dev is None:
                 return dict(configured=False, available=False)
-            if type(dev) in (SettingsWriter,CurrentSoundWriter,ModelCurrentWriter,StagedModelWriter,BatchSettingsWriter):
+            if type(dev) in (SettingsWriter,CurrentSoundWriter,ModelCurrentWriter,StagedModelWriter,*BATCH_WRITER_TYPES):
                 return dict(configured=True, available=False, ai_planning=True,
-                    batch=type(dev) is BatchSettingsWriter,
-                    reason='Use the request field for one or two existing Reverb1/A Time and Mix adjustments.'
+                    batch=type(dev) in BATCH_WRITER_TYPES,
+                    batch_scope=scope_for(dev).name if type(dev) in BATCH_WRITER_TYPES else None,
+                    batch_limit=scope_for(dev).limit if type(dev) in BATCH_WRITER_TYPES else 1,
+                    reason='Use the request field for up to three measured existing Amp/Delay/Reverb settings.'
+                        if type(dev) is MultiFamilySettingsWriter else
+                        'Use the request field for one or two existing Reverb1/A Time and Mix adjustments.'
                         if type(dev) is BatchSettingsWriter else
                         'Use the request field for one measured setting, effect bypass or existing scene recall.'
                         if type(dev) in (CurrentSoundWriter,ModelCurrentWriter,StagedModelWriter) else 'Use the request field for one measured current-sound adjustment.')
@@ -178,7 +194,7 @@ def register(app, host):
 
     @app.post('/api/axefx3/edit/prepare')
     def prepare(body: Preparation, request: Request):
-        if type(selected()) in (SettingsWriter,CurrentSoundWriter,ModelCurrentWriter,StagedModelWriter,BatchSettingsWriter):
+        if type(selected()) in (SettingsWriter,CurrentSoundWriter,ModelCurrentWriter,StagedModelWriter,*BATCH_WRITER_TYPES):
             flow.discard()
             return refused('Use the request field to prepare AI edits through the planner')
         # This is manual bounded editing, not permission to enter the III AI
@@ -198,21 +214,24 @@ def register(app, host):
         return result
 
     @app.post('/api/axefx3/edit/review')
-    def review(body: Transition | BatchTransition, request: Request):
-        if len(body.actions)>1 and type(selected()) is not BatchSettingsWriter:
-            return refused('This writer accepts one action per review',422)
+    def review(body: Transition | BatchTransition | MultiBatchTransition, request: Request):
+        dev=selected();limit=scope_for(dev).limit if type(dev) in BATCH_WRITER_TYPES else 1
+        if len(body.actions)>limit:
+            flow.discard();return refused('This writer does not accept that many actions per review',422)
         return call(request, 'review', **body.model_dump())
 
     @app.post('/api/axefx3/edit/confirm')
-    def confirm(body: Confirmation | BatchConfirmation, request: Request):
-        if len(body.actions)>1 and type(selected()) is not BatchSettingsWriter:
-            return refused('This writer accepts one action per review',422)
+    def confirm(body: Confirmation | BatchConfirmation | MultiBatchConfirmation, request: Request):
+        dev=selected();limit=scope_for(dev).limit if type(dev) in BATCH_WRITER_TYPES else 1
+        if len(body.actions)>limit:
+            flow.discard();return refused('This writer does not accept that many actions per review',422)
         return call(request, 'confirm', **body.model_dump())
 
     @app.post('/api/axefx3/edit/send')
-    def send(body: Confirmation | BatchConfirmation, request: Request):
-        if len(body.actions)>1 and type(selected()) is not BatchSettingsWriter:
-            return refused('This writer accepts one action per review',422)
+    def send(body: Confirmation | BatchConfirmation | MultiBatchConfirmation, request: Request):
+        dev=selected();limit=scope_for(dev).limit if type(dev) in BATCH_WRITER_TYPES else 1
+        if len(body.actions)>limit:
+            flow.discard();return refused('This writer does not accept that many actions per review',422)
         return call(request, 'send', **body.model_dump())
 
     @app.post('/api/axefx3/edit/discard')

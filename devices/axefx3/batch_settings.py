@@ -51,7 +51,10 @@ class BatchReview:
     expires: float
 
     def preview(self):
+        labels={'DISTORT':'Amp','REVERB':'Reverb','DELAY':'Delay','FUZZ':'Drive',
+            'COMP':'Compressor','GEQ':'Graphic EQ','CHORUS':'Chorus','PHASER':'Phaser'}
         return dict(batch=True,count=len(self.edits),family='BATCH',control='Measured settings',
+            blocks=list(dict.fromkeys(labels.get(e.family,e.family)+' 1/A' for e in self.edits)),
             changes=deepcopy(list(self.changes)),stored=False,shared_channel=True,
             warning='One finite batch on existing channel A. Shared scenes use the changed settings. '
                 'No model, level, bypass, route, controller or Store changes. '
