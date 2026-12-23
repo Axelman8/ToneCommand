@@ -105,6 +105,19 @@ def test_scalar_review_invalidates_batch_review(device):
     assert not ports.writes
 
 
+def test_late_change_to_the_requested_word_is_not_adopted_as_verified(device,monkeypatch):
+    dev,ports=device
+    review=dev.review_settings(edits())
+    original=SettingsWriter.apply_setting
+    def changed(self,inner,**kwargs):
+        result=original(self,inner,**kwargs)
+        ports.words[58][1]-=100
+        return result
+    monkeypatch.setattr(SettingsWriter,'apply_setting',changed)
+    with pytest.raises(SettingsReadbackError):dev.apply_settings(review,external_audio_muted=True)
+    assert dev._uncertain and len(ports.writes)==1
+
+
 def test_expiry_never_extends_to_a_fresh_inner_review(device,monkeypatch):
     dev,ports=device
     review=dev.review_settings(edits())
