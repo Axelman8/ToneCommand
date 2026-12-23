@@ -1,5 +1,15 @@
 # Architecture
 
+## Active Delay scalar context,23 December2026
+
+The existing Digital Mono Delay1/A scalar fixture can retain either observed
+bypass state. Existing Time/Feedback/Mix words, ranges, signed zero, Tempo NONE
+dependencies, modifiers, independent display/full-state checks and exact SET
+boundary are unchanged. This is not new engage/model/level/scene/controller or
+Store permission. Default connections and unqualified effect contexts stay
+read-only. `server.py` remains9,472 lines. Native acceptance is recorded
+separately in docs/AFX3-ACTIVE-DELAY.md before releasing this measured context.
+
 ## Optional two-setting Reverb consumer, 23 December 2026
 
 The mutually exclusive `TONECOMMAND_AXEFX3_AI_BATCH_3302` profile binds the
