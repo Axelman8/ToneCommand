@@ -20,6 +20,7 @@ from .settings_writer import SettingsWriter, SettingsReadbackError
 from .current_writer import CurrentSoundWriter
 from .model_writer import ModelCurrentWriter
 from .staged_model_writer import StagedModelWriter
+from .batch_settings import BatchSettingsWriter
 from .edit_workflow import EditWorkflow
 
 OTHER_WRITER_FLAGS = ('TONECOMMAND_AXEFX3_REVIEWED_AMP',
@@ -40,10 +41,12 @@ def configured_writer():
     transitions = os.environ.get('TONECOMMAND_AXEFX3_AI_TRANSITIONS_3302') == '1'
     models = os.environ.get('TONECOMMAND_AXEFX3_AI_MODELS_3302') == '1'
     staged = os.environ.get('TONECOMMAND_AXEFX3_AI_STAGED_MODELS_3302') == '1'
+    batch = os.environ.get('TONECOMMAND_AXEFX3_AI_BATCH_3302') == '1'
     release3302 = os.environ.get('TONECOMMAND_AXEFX3_REVIEWED_AMP_3302') == '1'
-    if ai or transitions or models or staged:
-        if sum((ai,transitions,models,staged))!=1 or any(os.environ.get(k)=='1' for k in OTHER_WRITER_FLAGS):
+    if ai or transitions or models or staged or batch:
+        if sum((ai,transitions,models,staged,batch))!=1 or any(os.environ.get(k)=='1' for k in OTHER_WRITER_FLAGS):
             return None
+        if batch:return BatchSettingsWriter
         return StagedModelWriter if staged else ModelCurrentWriter if models else CurrentSoundWriter if transitions else SettingsWriter
     if release3302:
         return Release3302AmpWriter if not (legacy or beta5) else None
@@ -61,7 +64,8 @@ def connect(chassis):
     transitions=os.environ.get('TONECOMMAND_AXEFX3_AI_TRANSITIONS_3302')=='1'
     models=os.environ.get('TONECOMMAND_AXEFX3_AI_MODELS_3302')=='1'
     staged=os.environ.get('TONECOMMAND_AXEFX3_AI_STAGED_MODELS_3302')=='1'
-    if (ai or transitions or models or staged) and (sum((ai,transitions,models,staged))!=1 or any(os.environ.get(k)=='1' for k in OTHER_WRITER_FLAGS)):
+    batch=os.environ.get('TONECOMMAND_AXEFX3_AI_BATCH_3302')=='1'
+    if (ai or transitions or models or staged or batch) and (sum((ai,transitions,models,staged,batch))!=1 or any(os.environ.get(k)=='1' for k in OTHER_WRITER_FLAGS)):
         raise ReadOnly('The shared AI writer cannot overlap another writer')
     if not enabled():
         from .adapter import AxeFxIII
@@ -90,6 +94,14 @@ class Confirmation(Transition):
     target_confirmed: StrictBool
     external_audio_muted: StrictBool
     acknowledge_channel_reset: StrictBool = False
+
+
+class BatchTransition(Transition):
+    actions: list[dict] = Field(min_length=1,max_length=2)
+
+
+class BatchConfirmation(Confirmation):
+    actions: list[dict] = Field(min_length=1,max_length=2)
 
 
 def register(app, host):
@@ -137,9 +149,12 @@ def register(app, host):
             dev = selected()
             if dev is None:
                 return dict(configured=False, available=False)
-            if type(dev) in (SettingsWriter,CurrentSoundWriter,ModelCurrentWriter,StagedModelWriter):
+            if type(dev) in (SettingsWriter,CurrentSoundWriter,ModelCurrentWriter,StagedModelWriter,BatchSettingsWriter):
                 return dict(configured=True, available=False, ai_planning=True,
-                    reason='Use the request field for one measured setting, effect bypass or existing scene recall.'
+                    batch=type(dev) is BatchSettingsWriter,
+                    reason='Use the request field for one or two existing Reverb1/A Time and Mix adjustments.'
+                        if type(dev) is BatchSettingsWriter else
+                        'Use the request field for one measured setting, effect bypass or existing scene recall.'
                         if type(dev) in (CurrentSoundWriter,ModelCurrentWriter,StagedModelWriter) else 'Use the request field for one measured current-sound adjustment.')
             try:
                 dev._identity()  # Exact measured identity, never just a version label.
@@ -163,7 +178,7 @@ def register(app, host):
 
     @app.post('/api/axefx3/edit/prepare')
     def prepare(body: Preparation, request: Request):
-        if type(selected()) in (SettingsWriter,CurrentSoundWriter,ModelCurrentWriter,StagedModelWriter):
+        if type(selected()) in (SettingsWriter,CurrentSoundWriter,ModelCurrentWriter,StagedModelWriter,BatchSettingsWriter):
             flow.discard()
             return refused('Use the request field to prepare AI edits through the planner')
         # This is manual bounded editing, not permission to enter the III AI
@@ -183,15 +198,21 @@ def register(app, host):
         return result
 
     @app.post('/api/axefx3/edit/review')
-    def review(body: Transition, request: Request):
+    def review(body: Transition | BatchTransition, request: Request):
+        if len(body.actions)>1 and type(selected()) is not BatchSettingsWriter:
+            return refused('This writer accepts one action per review',422)
         return call(request, 'review', **body.model_dump())
 
     @app.post('/api/axefx3/edit/confirm')
-    def confirm(body: Confirmation, request: Request):
+    def confirm(body: Confirmation | BatchConfirmation, request: Request):
+        if len(body.actions)>1 and type(selected()) is not BatchSettingsWriter:
+            return refused('This writer accepts one action per review',422)
         return call(request, 'confirm', **body.model_dump())
 
     @app.post('/api/axefx3/edit/send')
-    def send(body: Confirmation, request: Request):
+    def send(body: Confirmation | BatchConfirmation, request: Request):
+        if len(body.actions)>1 and type(selected()) is not BatchSettingsWriter:
+            return refused('This writer accepts one action per review',422)
         return call(request, 'send', **body.model_dump())
 
     @app.post('/api/axefx3/edit/discard')
