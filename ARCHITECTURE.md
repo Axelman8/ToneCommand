@@ -1,5 +1,15 @@
 # Architecture
 
+## Selected Astra text-only profile,31 December2026
+
+The existing Codex runner admits one separately measured binary/model pair:
+native0.178.0-alpha.5 with the already selected gpt-6.3-astra. Exact fingerprints,
+old profile checks, fixed command/environment, owned process, strict host schema
+and refusal behavior remain unchanged. No account/model/provider or device
+permission change. `server.py` remains9,510 lines. Qualification records and
+scope are in docs/CODEX-63-TEXT-PROFILE.md; this is consuming-fork support, not a
+Codex backend added to the public effect slices.
+
 ## Active Chorus scalar context,31 December2026
 
 The existing Analog Stereo Chorus1/A scalar fixture can retain either observed

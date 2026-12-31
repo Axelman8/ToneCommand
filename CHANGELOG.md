@@ -4,6 +4,17 @@ Notable changes to ToneCommand. Dates are UTC.
 
 ## Unreleased
 
+### Existing Codex pairing with GPT-6.3 Astra
+- Qualify the unchanged measured0.178.0-alpha.5 native binary with the already
+  selected gpt-6.3-astra model. Retain all prior exact pairs and refuse older
+  unqualified combinations or future models. No account/provider/model change.
+- Record13 local synthetic-provider scenarios and three real-account schema/
+  shared-planner cases, with unchanged protected settings. Command, process,
+  tool, output and hardware boundaries remain unchanged.
+- Isolate the existing synchronous fake-port scalar fixture's reader clock,
+  matching the focused effect contributions. Native writer/review/scene clocks
+  and all negative cases stay unchanged.
+
 ### Active Analog Stereo Chorus and T808 Mod Drive settings
 - Preserve either initial bypass state for existing Chorus1/A and Drive1/A
   scalar rows. Retain all model/channel/firmware/range/modifier/zero/display

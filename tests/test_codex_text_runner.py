@@ -27,6 +27,8 @@ def test_each_exact_qualified_profile_passes_without_executing_a_process(tmp_pat
     ('4fd2f057bad603bf53dc202457ffd0c3591de62e867a8b01e73816e3fbce5a73','gpt-6.2-sol'),
     ('ce1945eb440b5481ed1233ebaf32b7056ee7e4e452fa62ffe1cbfb26103cdee0','gpt-6.2-sol'),
     ('6f212784bac8fed8614e971c6a72e2fcbc4fdeee47fa9e2791dd5bac6bdbd1b1','gpt-6.1-sol'),
+    ('4fd2f057bad603bf53dc202457ffd0c3591de62e867a8b01e73816e3fbce5a73','gpt-6.3-astra'),
+    ('ce1945eb440b5481ed1233ebaf32b7056ee7e4e452fa62ffe1cbfb26103cdee0','gpt-6.3-astra'),
     ('0'*64,'gpt-6.2-sol')])
 def test_known_models_and_binaries_are_not_cross_qualified(tmp_path,monkeypatch,digest,model):
     binary=tmp_path/'codex.exe';binary.write_bytes(b'synthetic-native-image')
@@ -102,13 +104,14 @@ def test_custom_account_home_or_provider_is_not_silently_changed(tmp_path,monkey
     with pytest.raises(b.BoundaryError):runner.configured_model('gpt-6.1-sol')
 
 
-def test_saved_model_is_used_without_modifying_config(tmp_path,monkeypatch):
+@pytest.mark.parametrize('selected',['gpt-6.1-sol','gpt-6.3-astra'])
+def test_saved_model_is_used_without_modifying_config(tmp_path,monkeypatch,selected):
     monkeypatch.setattr(Path,'home',classmethod(lambda cls:tmp_path))
     monkeypatch.delenv('CODEX_HOME',raising=False)
     folder=tmp_path/'.codex';folder.mkdir()
-    config=folder/'config.toml';config.write_text('model="gpt-6.1-sol"\n',encoding='utf-8')
+    config=folder/'config.toml';config.write_text(f'model="{selected}"\n',encoding='utf-8')
     before=config.read_bytes()
-    assert runner.configured_model()=='gpt-6.1-sol' and config.read_bytes()==before
+    assert runner.configured_model()==selected and config.read_bytes()==before
 
 
 @pytest.fixture

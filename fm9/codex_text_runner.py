@@ -28,12 +28,13 @@ QUALIFIED_BINARIES = {
     'ce1945eb440b5481ed1233ebaf32b7056ee7e4e452fa62ffe1cbfb26103cdee0': '0.169.0',
     '6f212784bac8fed8614e971c6a72e2fcbc4fdeee47fa9e2791dd5bac6bdbd1b1': '0.178.0-alpha.5',
 }
-QUALIFIED_MODELS = frozenset({'gpt-6.1-sol', 'gpt-6.2-sol'})
+QUALIFIED_MODELS = frozenset({'gpt-6.1-sol', 'gpt-6.2-sol', 'gpt-6.3-astra'})
 # Qualification belongs to a measured binary/model pair, not their product.
 QUALIFIED_PROFILES = frozenset({
     ('4fd2f057bad603bf53dc202457ffd0c3591de62e867a8b01e73816e3fbce5a73', 'gpt-6.1-sol'),
     ('ce1945eb440b5481ed1233ebaf32b7056ee7e4e452fa62ffe1cbfb26103cdee0', 'gpt-6.1-sol'),
     ('6f212784bac8fed8614e971c6a72e2fcbc4fdeee47fa9e2791dd5bac6bdbd1b1', 'gpt-6.2-sol'),
+    ('6f212784bac8fed8614e971c6a72e2fcbc4fdeee47fa9e2791dd5bac6bdbd1b1', 'gpt-6.3-astra'),
 })
 
 
