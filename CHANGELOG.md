@@ -14,6 +14,9 @@ Notable changes to ToneCommand. Dates are UTC.
 - Isolate the existing synchronous fake-port scalar fixture's reader clock,
   matching the focused effect contributions. Native writer/review/scene clocks
   and all negative cases stay unchanged.
+- Verify actual selected-Astra/Chrome/native single-setting Chorus and Drive
+  requests through Review/Confirm/SEND and independent full restoration. The
+  same frozen runtime passes10717 tests with20skipped; no account or model write.
 
 ### Active Analog Stereo Chorus and T808 Mod Drive settings
 - Preserve either initial bypass state for existing Chorus1/A and Drive1/A
@@ -22,6 +25,11 @@ Notable changes to ToneCommand. Dates are UTC.
   Store or MK1 promotion. Existing explicit profiles and mute requirement stay.
 - Add active/bypassed restoration, no-op/zero, preflight/display/uncertainty
   and ordinary planner/Review/SEND regression cases. Native proof is separate.
+- Record exact-source MK2 native active edits, independent editor comparisons
+  and complete explicit restoration. Keep real-provider acceptance distinct.
+- Use the existing reader-only packet clock for the synchronous existing-scalar
+  fake fixture; assert native writer/review/scene clocks stay real. Production
+  timeouts and all negative/security checks are unchanged.
 
 ### Optional three-setting Amp/Delay/Reverb proposal
 - Qualify the exact consuming runtime on real saved-Codex/Chrome Request,

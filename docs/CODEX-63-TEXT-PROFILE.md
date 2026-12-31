@@ -42,3 +42,22 @@ The boundary decoder, owned process, output limits, refusal behavior and
 hardware permissions are unchanged. This private Codex change is not part of
 the focused public Chorus/Drive contributions, whose public-provider acceptance
 remains distinct.
+
+## Native application acceptance
+
+Clean runtime `7ed2912d3be0e1da5fd5c83b216b11e60085cd8f` passed the actual
+selected-Astra/Chrome/shared Request/Review/Confirm/SEND path separately for
+active Analog Stereo Chorus Depth35->37 and T808 Mod Drive0->0.2. Each case
+had one locked row, one Confirm, one SEND and exactly one scalar SET, zero
+pre-SEND writes, mocks, browser errors or Store. Complete observed preservation,
+independent Axe-Edit1.15.09 comparisons, separate scalar restoration, original
+bypass/eight-map restoration and fresh full-original capture passed for both.
+Only muted329/S1 was used;326/328 unchanged. Original digest:
+`ab0ff16c6c6cb70282d321c7e9a75cd4c89ccd7a16ae9727b81af7dbf4210e6e`.
+
+The frozen same runtime's full simulator regression passed10717 tests with
+20skipped,0failures/errors873.39s and the existing Windows USB-discovery warning.
+Artifacts:`codex63-active-effects-full-20261231.xml`, both
+`active-{chorus,drive}-ai-browser-v4-20261231.json` and corresponding native/
+editor records. All six protected configuration files stayed byte-identical.
+This is not listening, physicalMK1 or exact-public supported-provider proof.
