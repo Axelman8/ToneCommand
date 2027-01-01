@@ -13,6 +13,13 @@ IR installation, NAM/global or Store right. MK1/other firmware are not promoted.
 `server.py` remains9,510 lines. Component-native and full consuming workflow
 proofs are separate. See docs/AFX3-DYNACAB-NATIVE.md.
 
+Exact consuming7072888 passed a real saved-Codex four-scene normal build:
+314 SETs, four persisted maps, independent editor numeric/mixer reads and a
+fresh complete native preservation check. Windows lacked a foreground/capture,
+so this is not a four-scene visual tour. The earlier component's active/bypassed
+and scalar regression proofs remain separate. No reference-spectrum refinement,
+physical MK1, other Cab slots/channels or Store scope is promoted.
+
 ## Unregistered native Dyna-Cab component, 1 January 2027
 
 `dynacab_map.py` separates native names/ordinals from editor display numbers.

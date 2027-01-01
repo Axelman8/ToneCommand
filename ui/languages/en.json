@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "catalog_version": "1.6.2-lang.2",
-  "catalog_sha256": "ade0a122781fb073233626594d1c312e6a8a3852fd809e78c705710d302f4edd",
+  "catalog_sha256": "a8179a605c7895494d1cf2bb97efecd02accd8895de620ac988789aea3f73cf9",
   "locale": "en",
   "name": "English",
   "translations": {
@@ -9,6 +9,7 @@
     " (IR3/4 only)": " (IR3/4 only)",
     " Active IR: ": " Active IR: ",
     " Catalog name: {{v0}}. Only the Fractal name was shortened to at most 27 ASCII characters; the model is unchanged.": " Catalog name: {{v0}}. Only the Fractal name was shortened to at most 27 ASCII characters; the model is unchanged.",
+    " Dyna-Cab: ": " Dyna-Cab: ",
     " Fast Pos can override scene bypass through pedal movement; Off uses scene-controlled bypass. Global CC mapping stays on your device.": " Fast Pos can override scene bypass through pedal movement; Off uses scene-controlled bypass. Global CC mapping stays on your device.",
     " Nothing permanently stored. No automatic Undo.": " Nothing permanently stored. No automatic Undo.",
     " Nothing selected or installed yet.": " Nothing selected or installed yet.",

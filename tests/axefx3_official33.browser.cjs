@@ -161,6 +161,7 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('n
   blocked=false;dynacabEnabled=true;
   const dyna={source:'dynacab',name:'4x12 1960TV',channel:'A',microphone:'Dynamic 1',mic_position:3,distance_cm:4.8};
   proposal.dynacab=dyna;proposal.cab_choices=design.voices.map(()=>({...dyna}));
+  proposal.scene_comparison={notice:'Settings comparison, not listening proof.',rows:[{scene:1,name:'Dyna scene',same_as:[],cab_names:[dyna.name]}]};
   proposal.actions=[{kind:'dynacab',eid:62,pid:31,value:1},{kind:'dynacab',eid:62,pid:85,value:31},
     {kind:'dynacab',eid:62,pid:89,value:2},{kind:'dynacab',eid:62,pid:93,value:3},{kind:'dynacab',eid:62,pid:97,value:4.8}];
   await page.reload();await page.waitForFunction(()=>!busy&&state?.dynacab_supported);
@@ -173,6 +174,8 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('n
   assert.match(await page.locator('#sceneRows').innerText(),/4x12 1960TV.*Dyna-Cab A.*Dynamic 1.*3\/10.*4.8 cm/);
   assert.match(await page.locator('#actions').textContent(),/Microphone position: 3\/10/);
   assert.match(await page.locator('#actions').textContent(),/Microphone distance: 4.8 cm/);
+  assert.match(await page.locator('#pane-plan').textContent(),/Dyna-Cab: 4x12 1960TV/);
+  assert(!(await page.locator('#pane-plan').textContent()).includes('Active IR: 4x12 1960TV'));
   assert(!(await page.locator('#actions').textContent()).includes('"pid":85'));
   assert.match(await page.locator('#capabilityLimits').textContent(),/One Dyna-Cab A/);
   assert(!(await page.locator('#capabilityLimits').textContent()).includes('does not enable NAM, Dyna-Cabs'));

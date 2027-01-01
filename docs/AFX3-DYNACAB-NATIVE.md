@@ -1,8 +1,9 @@
 # Axe-Fx III Dyna-Cab component
 
-Status: native component verified. The consuming normal builder/UI integration
-is a separate qualification; this document does not claim an upstream release
-or a fully qualified normal AI/SEND run.
+Status: native component and a normal four-scene AI/build workflow verified on
+the exact MK2 profile below. This is an unofficial integration, not an upstream
+release or a blanket firmware/MK1 qualification. The final editor comparison was
+semantic-only; four-scene visual cycling needs an accessible Windows desktop.
 
 ## Measured source
 
@@ -88,6 +89,46 @@ Total30 native SETs; no Store, install or global write. Complete final state
 matches the original digest above. The editor's accessible Bypass button name
 did not reflect its state; independent grid bypass and native status were used
 instead. This is not proof of other Cab slots/channels or an audible tone match.
+
+## Normal AI/build acceptance
+
+Consuming source707288804d6b44f906bd4f58cfcb8f869f201f3f used the owner's saved
+Codex/gpt-6.3-astra connection, not a synthetic planner or MIDI simulator. An
+original four-scene request went through normal PLAN, REVIEW, CONFIRM and SEND.
+TC chose 2x12 LEAD80, Dynamic1, position3.8/10 and distance5cm for shared CabA.
+Glass Clean, Warm Crunch, Full Rhythm and Singing Lead used four different Amp
+models and configured effect states. All631 operations were checked,314 actual
+SETs read back, four persisted scene maps verified and Output1 set to-6dB.
+No Store, controller, pack/NAM installation, global-I/O or firmware action.
+
+Independent Axe-Edit1.15.09 semantic reads confirmed the named Dyna cabinet/mic,
+physical position/distance and Cab1/A. The two visible M buttons both expose the
+stale name "M: Off"; their actual TogglePattern states were0 and1 respectively,
+with both Solo states0, independently confirming IR1 unmuted and IR2 muted.
+No parameter, scene, channel or save input was used by that check. The editor
+closed normally, and fresh complete native state matched the completed SEND
+state exactly. This is not a screenshot or independent four-scene visual tour.
+Windows returned no foreground window and screen capture failed; no desktop
+security setting was bypassed. The earlier visual attempt stopped before input.
+
+The test leaves preset329/scene1 as an UNSAVED AI-DynaStudio fixture. References
+326/328 remain untouched. Component restoration proofs above concern the
+earlier component fixtures; the complete new preset was not automatically
+discarded or silently stored. Functional readback does not establish a matched
+reference recording, safe physical loudness or a successful listening test.
+
+## Using the normal workspace
+
+In REQUEST, open Design Options and choose Cabinet source: Dyna-Cab (shared A).
+State the desired scenes/roles and any preferred supplied cabinet/microphone or
+physical position/distance in the request. Automatic, Factory IR and User IR
+remain separate choices. Check the shared CabA disclosure and physical mic
+settings in PLAN/REVIEW, then use normal CONFIRM/SEND with external audio muted.
+Changing the cabinet-source preference invalidates the old proposal. Afterwards
+audition at low physical volume. Saving is a separate, explicitly confirmed
+action. The Dyna pack must already be installed; TC does not install it here.
+Reference-spectrum comparison/refinement is a later scope, not Tone Match or a
+generated correction IR, and is not claimed complete by this cabinet feature.
 
 ## Negative evidence retained
 

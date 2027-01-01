@@ -1169,7 +1169,7 @@ function showSceneComparison(plan){
         scene.reference_scene?tcText("Compared with scene {{v0}}: {{v1}}", {v0:(scene.reference_scene), v1:(scene.changes.join('; ')||tcText("No different tonal character; only other settings."))}):tcText("Base tone for this design.");
       p.append(document.createTextNode(description));
       if(scene.small_variation){const warning=document.createElement('span');warning.className='warning';warning.textContent=tcText(" Small parameter change, not proven audible contrast.");p.append(warning);}
-      const cab=document.createElement('span');cab.className='hint';cab.textContent=tcText(" Active IR: ")+scene.cab_names.join(' + ');p.append(cab);panel.append(p);
+      const cab=document.createElement('span');cab.className='hint';cab.textContent=(plan.dynacab?tcText(" Dyna-Cab: "):tcText(" Active IR: "))+scene.cab_names.join(' + ');p.append(cab);panel.append(p);
     }
   }
 }

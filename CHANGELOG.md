@@ -13,8 +13,10 @@ Notable changes to ToneCommand. Dates are UTC.
   static IR substitution, pack upload, second slot/channel or Store permission.
 - Run typed mode/cabinet/mic/physical-position/distance operations through the
   existing build transaction with quiet staging and independent display/full
-  preservation checks. Keep component-native acceptance separate from pending
-  complete normal-workflow acceptance.
+  preservation checks. Verify a real saved-Codex four-scene normal build,
+  314 SETs/four scene maps, plus independent editor mic/mixer values and a fresh
+  complete post-editor comparison. Keep the semantic-only final editor proof
+  distinct from pending four-scene visual cycling and listening tests.
 
 ### Unregistered Axe-Fx III Dyna-Cab component
 - Record58 native cabinet choices and four microphones, keeping editor display
