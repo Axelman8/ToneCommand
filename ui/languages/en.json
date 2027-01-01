@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "catalog_version": "1.6.2-lang.2",
-  "catalog_sha256": "15d098d1e96674faf4f6d6176e44b9a4049cd463f0af40960462674e9b3f0f54",
+  "catalog_sha256": "a3f65dc8a74c01cf4ff4ef766a17bfe48edfa298367809273b3949f70e6ddf84",
   "locale": "en",
   "name": "English",
   "translations": {
@@ -330,6 +330,7 @@
     "Geen access token of wachtwoord": "Geen access token of wachtwoord",
     "General controls remain read-only. Request one or two existing Reverb Time/Mix settings through one REVIEW, CONFIRM and SEND. No Store or automatic Undo.": "General controls remain read-only. Request one or two existing Reverb Time/Mix settings through one REVIEW, CONFIRM and SEND. No Store or automatic Undo.",
     "General controls remain read-only. Request up to three measured existing Amp, Delay or Reverb settings through one REVIEW, CONFIRM and SEND. No Store or automatic Undo.": "General controls remain read-only. Request up to three measured existing Amp, Delay or Reverb settings through one REVIEW, CONFIRM and SEND. No Store or automatic Undo.",
+    "General controls remain read-only. Request up to three measured existing Amp, Drive, Chorus, Delay or Reverb settings through one REVIEW, CONFIRM and SEND. No Store or automatic Undo.": "General controls remain read-only. Request up to three measured existing Amp, Drive, Chorus, Delay or Reverb settings through one REVIEW, CONFIRM and SEND. No Store or automatic Undo.",
     "General controls remain read-only. This opt-in proposal edits only Amp 1/channel A Gain or Mid through REVIEW, CONFIRM and SEND. No Store or automatic Undo.": "General controls remain read-only. This opt-in proposal edits only Amp 1/channel A Gain or Mid through REVIEW, CONFIRM and SEND. No Store or automatic Undo.",
     "General controls remain read-only. Use the request field for one measured current-sound adjustment through REVIEW, CONFIRM and SEND. No Store or automatic Undo.": "General controls remain read-only. Use the request field for one measured current-sound adjustment through REVIEW, CONFIRM and SEND. No Store or automatic Undo.",
     "Get a problem report": "Get a problem report",
@@ -923,6 +924,7 @@
     "Firmware-specific name list, not a live amp inventory or download. The models are already on the Fractal.",
     "General controls remain read-only. Request one or two existing Reverb Time/Mix settings through one REVIEW, CONFIRM and SEND. No Store or automatic Undo.",
     "General controls remain read-only. Request up to three measured existing Amp, Delay or Reverb settings through one REVIEW, CONFIRM and SEND. No Store or automatic Undo.",
+    "General controls remain read-only. Request up to three measured existing Amp, Drive, Chorus, Delay or Reverb settings through one REVIEW, CONFIRM and SEND. No Store or automatic Undo.",
     "General controls remain read-only. This opt-in proposal edits only Amp 1/channel A Gain or Mid through REVIEW, CONFIRM and SEND. No Store or automatic Undo.",
     "General controls remain read-only. Use the request field for one measured current-sound adjustment through REVIEW, CONFIRM and SEND. No Store or automatic Undo.",
     "Historical read-only evaluation. This launcher does not build presets. Use the current MK1 development guide for the separately guarded experimental AI builder; do not bypass this launcher's safety restrictions.",

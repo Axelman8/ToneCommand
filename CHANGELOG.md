@@ -4,6 +4,17 @@ Notable changes to ToneCommand. Dates are UTC.
 
 ## Unreleased
 
+### Measured guitar-settings batch caller
+- Add a separate exclusive three-setting caller for the already measured
+  Amp, Drive, Chorus, Delay and Reverb controls through the shared request,
+  Review, Confirm and SEND flow. Retain the old scopes and default read-only
+  connection. No new parameter, model, bypass/level, scene/controller or Store
+  permission. Keep native qualification distinct from synthetic tests.
+- Reuse the generic batch preview and add scope, consent, partial-write,
+  no-retry, baseline-preservation, legacy-caller and UI regression cases.
+- Refuse the new ambient experimental flag in ordinary Build/CurrentSound
+  launchers rather than silently selecting a different writer.
+
 ### Existing Codex pairing with GPT-6.3 Astra
 - Qualify the unchanged measured0.178.0-alpha.5 native binary with the already
   selected gpt-6.3-astra model. Retain all prior exact pairs and refuse older

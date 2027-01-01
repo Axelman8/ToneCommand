@@ -67,7 +67,8 @@ def test_browser_owner_handoff_keeps_selected_workspace(workspace, entry):
                                  'stale-controllers', 'stale-reviewed-edit','stale-core-policy','stale-policy-baseline', 'occupied-old', 'new', 'new-settings', 'second-port',
                                  'reuse-current','new-current','wrong-mode','current-mk1','current-conflict',
                                  'build-batch-conflict','current-batch-conflict',
-                                 'build-multifamily-conflict','current-multifamily-conflict'])
+                                 'build-multifamily-conflict','current-multifamily-conflict',
+                                 'build-guitar-conflict','current-guitar-conflict'])
 def test_launcher_reuses_only_exact_runtime_and_never_kills_or_writes(tmp_path, case):
     source = tmp_path / 'checkout with spaces'
     (source / 'tools').mkdir(parents=True)
@@ -107,7 +108,7 @@ def test_launcher_reuses_only_exact_runtime_and_never_kills_or_writes(tmp_path, 
         current_sound_profile='StagedModelWriter' if case in ('reuse-current','new-current','wrong-mode') else ''))
     extra = '-Connect -AxeFxVariant mk2' if case=='reuse-connect' else ''
     if case in ('reuse-current','new-current','current-conflict','current-batch-conflict',
-                'current-multifamily-conflict'):extra='-Workspace CurrentSound'
+                'current-multifamily-conflict','current-guitar-conflict'):extra='-Workspace CurrentSound'
     if case=='current-mk1':extra='-Workspace CurrentSound -AxeFxVariant mk1'
     if case=='new-settings':
         settings=tmp_path / 'existing settings'
@@ -152,8 +153,9 @@ $env:TONECOMMAND_STORE_SLOTS_FILE='sentinel-policy'
 if ($global:tcCase -eq 'current-conflict') { $env:TONECOMMAND_AXEFX3_AI_3302='1' }
 if ($global:tcCase.EndsWith('batch-conflict')) { $env:TONECOMMAND_AXEFX3_AI_BATCH_3302='1' }
 if ($global:tcCase.EndsWith('multifamily-conflict')) { $env:TONECOMMAND_AXEFX3_AI_MULTIFAMILY_3302='1' }
+if ($global:tcCase.EndsWith('guitar-conflict')) { $env:TONECOMMAND_AXEFX3_AI_GUITAR_BATCH_3302='1' }
 try { & '%s' -NoBrowser %s; $ok=$true } catch { $ok=$false;$failure=$_.Exception.Message }
-@{ok=$ok;started=$global:started;posts=$global:posts;device=$env:TONECOMMAND_DEVICE;ai=$env:TONECOMMAND_AI_SETTINGS;policy=$env:TONECOMMAND_STORE_SLOTS_FILE;stage=$env:TONECOMMAND_AXEFX3_AI_STAGED_MODELS_3302;conflict=$env:TONECOMMAND_AXEFX3_AI_3302;batch=$env:TONECOMMAND_AXEFX3_AI_BATCH_3302;multifamily=$env:TONECOMMAND_AXEFX3_AI_MULTIFAMILY_3302;failure=$failure} | ConvertTo-Json -Compress
+@{ok=$ok;started=$global:started;posts=$global:posts;device=$env:TONECOMMAND_DEVICE;ai=$env:TONECOMMAND_AI_SETTINGS;policy=$env:TONECOMMAND_STORE_SLOTS_FILE;stage=$env:TONECOMMAND_AXEFX3_AI_STAGED_MODELS_3302;conflict=$env:TONECOMMAND_AXEFX3_AI_3302;batch=$env:TONECOMMAND_AXEFX3_AI_BATCH_3302;multifamily=$env:TONECOMMAND_AXEFX3_AI_MULTIFAMILY_3302;guitar=$env:TONECOMMAND_AXEFX3_AI_GUITAR_BATCH_3302;failure=$failure} | ConvertTo-Json -Compress
 ''' % (case, state.replace("'", "''"), str(launcher).replace("'", "''"),extra)
     result = subprocess.run([PS, '-NoProfile', '-Command', command], capture_output=True,
                             encoding='utf-8', errors='replace', timeout=35, check=True)
@@ -166,3 +168,4 @@ try { & '%s' -NoBrowser %s; $ok=$true } catch { $ok=$false;$failure=$_.Exception
     assert observed['conflict']==('1' if case=='current-conflict' else None)
     assert observed['batch']==('1' if case.endswith('batch-conflict') else None)
     assert observed['multifamily']==('1' if case.endswith('multifamily-conflict') else None)
+    assert observed['guitar']==('1' if case.endswith('guitar-conflict') else None)
