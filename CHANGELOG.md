@@ -4,6 +4,12 @@ Notable changes to ToneCommand. Dates are UTC.
 
 ## Unreleased
 
+### Upstream 1.6.11 integration
+- Incorporate the reviewed upstream release and site/version metadata while
+  retaining the unofficial FX3 build, Dyna-Cab and reviewed-source features.
+  Preserve the shipped English, Dutch and German catalogue and all existing
+  device, account, model, allowlist and write boundaries. No new MIDI code.
+
 ### Source-grounded Axe-Fx III planning
 - Reuse a reviewed, cited equipment-reference catalogue automatically for
   matching plain-text requests. Seed the Master of Puppets reference with
@@ -45,6 +51,7 @@ Notable changes to ToneCommand. Dates are UTC.
   exact context/missing-fact checks, never an IR fallback or write permission.
 - Add offline synthetic coverage. No native frames, installed catalog, AI/UI
   activation, transport/endpoint, firmware promotion or hardware claim yet.
+## 1.6.11 (2027-01-01)
 
 ### Measured guitar-settings batch caller
 - Add a separate exclusive three-setting caller for the already measured
