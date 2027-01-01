@@ -87,7 +87,8 @@ def test_held_store_flag_removes_only_store_inheritance_without_cache_alias(monk
 def test_scope_text_distinguishes_store_from_automatic_ai_storage(child):
     description=scope.describe(child.dev)
     assert 'separate permanent confirmation' in description['scope']
-    assert 'No NAM or Dyna-Cabs' in description['scope']
+    assert 'Measured Dyna-Cab1/A/IR1 shared by all scenes. No NAM.' in description['scope']
+    assert 'No NAM or Dyna-Cabs' not in description['scope']
 
 
 @pytest.mark.parametrize('failure',['output','readback','post_survey'])

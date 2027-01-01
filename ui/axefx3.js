@@ -72,6 +72,20 @@ for(const [target,label] of [['volume',tcText("Volume expression source")],['pit
 const expressionHint=document.createElement('p');expressionHint.className='hint';expressionHint.textContent=tcText("Choose each effect's expression source yourself. These are Fractal modifier sources, not physical pedal jacks or MIDI CC numbers. Only verified sources are offered. Volume and Pitch use Auto Engage Off.");
 expressionOptions.append(expressionHint);el('requestOptions').append(expressionOptions);
 const expressionCurrent=document.createElement('p');expressionCurrent.className='hint';expressionOptions.append(expressionCurrent);
+const cabinetOptions=document.createElement('div');cabinetOptions.id='cabinetSourceOptions';cabinetOptions.className='formbar';cabinetOptions.hidden=true;
+const cabinetPreferenceLabel=document.createElement('label');cabinetPreferenceLabel.id='cabinetSourceLabel';
+const cabinetPreference=document.createElement('select');cabinetPreference.id='cabinetSourcePreference';
+cabinetPreference.append(new Option(tcText("Automatic"),'auto'),new Option(tcText("Factory IR"),'factory'),new Option(tcText("User IR"),'user'));
+const dynacabPreference=new Option(tcText("Dyna-Cab (shared A)"),'dynacab');dynacabPreference.hidden=true;cabinetPreference.append(dynacabPreference);
+cabinetPreferenceLabel.append(document.createTextNode(tcText("Cabinet source")+' '),cabinetPreference);cabinetOptions.append(cabinetPreferenceLabel);el('requestOptions').append(cabinetOptions);
+cabinetPreference.onchange=()=>{resetDialogue();invalidate();controls();};
+window.addEventListener('tc-language-changed',()=>{
+  cabinetPreferenceLabel.firstChild.nodeValue=tcText("Cabinet source")+' ';
+  const labels={auto:tcText("Automatic"),factory:tcText("Factory IR"),user:tcText("User IR"),dynacab:tcText("Dyna-Cab (shared A)")};
+  for(const option of cabinetPreference.options)option.textContent=labels[option.value];
+});
+const dynacabLibraryOption=new Option('Dyna-Cab','dynacab');dynacabLibraryOption.hidden=true;el('cabKind').append(dynacabLibraryOption);
+el('cabKind').onchange=()=>{controls();renderCabs();};
 function renderDeviceChoices(info, connected=!!state?.connected) {
   const detected = new Set((Array.isArray(info?.detected) ? info.detected : []).map(device => device?.kind));
   if (connected) detected.add('axefx3');
@@ -450,6 +464,12 @@ function renderCapabilities(){
     limits.textContent=tcText("Fixed serial chain, first block instances only. Empty presets or this exact existing chain are supported. This builder does not enable NAM, Dyna-Cabs, FullRes, arbitrary routing, extra instances or automatic Undo.")+' '+
       (state.official_store_supported?tcText("Preset storage is separate: use Settings > Save current preset and confirm the destination."):tcText("Permanent preset storage is not qualified for this profile."));
     controllers.hidden=limits.hidden=false;
+    if(state.dynacab_supported){
+      current.textContent+=' '+tcText("One Dyna-Cab A microphone setup is shared by every scene.");
+      limits.textContent=tcText("Fixed serial chain, first block instances only. Empty presets or this exact existing chain are supported. No NAM, FullRes, arbitrary routing, extra instances or automatic Undo.")+' '+
+        tcText("One Dyna-Cab A microphone setup is shared by every scene.")+' '+
+        (state.official_store_supported?tcText("Preset storage is separate: use Settings > Save current preset and confirm the destination."):tcText("Permanent preset storage is not qualified for this profile."));
+    }
   }else if(state.beta5_core_supported){
     current.textContent=tcText("FW {{version}}: the bounded Beta5 route supports one AMP/CAB scene on channel A. Effects, new controller bindings and NAM are not enabled by this route.",values);
   }else{
@@ -459,6 +479,13 @@ function renderCapabilities(){
 }
 window.addEventListener('tc-language-changed',renderCapabilities);
 function controls(){
+  cabinetOptions.hidden=!state?.official33_supported||editingExisting();
+  dynacabPreference.hidden=!state?.dynacab_supported;
+  if(!state?.dynacab_supported&&cabinetPreference.value==='dynacab')cabinetPreference.value='auto';
+  cabinetPreference.disabled=busy||!state?.official33_supported||editingExisting();
+  dynacabLibraryOption.hidden=!state?.dynacab_supported;
+  if(!state?.dynacab_supported&&el('cabKind').value==='dynacab')el('cabKind').value='factory';
+  el('cabFile').hidden=el('cabImport').hidden=el('cabKind').value==='dynacab';
   renderFirmware();
   renderCapabilities();
   renderExistingReference();
@@ -607,9 +634,11 @@ function renderAmps(amps){
 }
 function renderCabs(){
   const query=el('cabSearch').value.trim().toLocaleLowerCase();
-  const all=state?.cab_inventory||[],matches=all.filter(c=>`${c.position} ${c.name}`.toLocaleLowerCase().includes(query));
+  const dyna=el('cabKind').value==='dynacab'&&!!state?.dynacab_supported;
+  const all=dyna?(state.dynacab_catalog?.cabinets||[]).map(name=>({name,position:'Dyna-Cab'})):(state?.cab_inventory||[]),matches=all.filter(c=>`${c.position} ${c.name}`.toLocaleLowerCase().includes(query));
   el('cabInventoryCount').textContent=tcText("{{v0}} non-empty names available; {{v1}} matches{{v2}}", {v0:(all.length), v1:(matches.length), v2:(matches.length>100?tcText(", showing the first 100. Refine your search."):'.')});
   el('cabNames').replaceChildren();
+  if(dyna)el('cabInventoryCount').textContent=tcText("Dyna-Cab catalogue: {{count}} cabinets and {{mics}} microphones. No IR import or installation.",{count:all.length,mics:state.dynacab_catalog?.microphones?.length||0});
   for(const cab of matches.slice(0,100)){const row=document.createElement('li');row.textContent=`${cab.position}: ${cab.name}${cab.fullres?tcText(" (IR3/4 only)"):''}`;el('cabNames').append(row);}
   const mix=state?.cab_mix;el('cabMixer').replaceChildren();
   el('cabMixerNote').textContent=mix?.supported?tcText("Cab 1 / {{v0}}: current independent reading.", {v0:('ABCD'[mix.channel])}):(mix?.reason||tcText("No verified current mix was read."));
@@ -849,6 +878,7 @@ el('connectDevice').onclick=()=>run(async()=>{
 el('newDesign').onclick=()=>run(async()=>{
   if((el('prompt').value||proposal)&&!confirm(tcText("Start a new design? This clears the request and proposal, not the Fractal.")))return;
   await api('discard',{});invalidate();el('prompt').value='';audioReference=null;el('audioFile').value='';
+  cabinetPreference.value='auto';
   resetIntake();
   el('audioStart').value='0';el('audioLength').value='60';audioReferenceKey='';
   el('recordingFile').value='';clearAudioComparison();
@@ -1180,13 +1210,15 @@ function showDesign(plan){
   }
   const design=plan.design, controller=plan.controller;
   if(plan.mode==='official33'){
-    el('toneChoice').textContent=`Official33.01 | ${design.voices.length} channel voice(s), ${design.scenes.length} scenes | AMP / CAB + configured effects`;
+    el('toneChoice').textContent=`Axe-Fx III FW ${state?.firmware||'33'} | ${design.voices.length} channel voice(s), ${design.scenes.length} scenes | AMP / CAB + configured effects`;
     el('controllerChoice').textContent=design.controllers.length?design.controllers.map(c=>`${c.target}: ${c.source}, Auto Engage ${c.auto_engage}`).join(' | '):tcText('No new controller assignment. Global CC mapping unchanged.');
     el('planWarnings').replaceChildren();for(const warning of plan.warnings||[]){const li=document.createElement('li');li.textContent=warning;el('planWarnings').append(li);}
     el('sceneTable').hidden=false;el('sceneRows').replaceChildren();
     for(const [index,scene] of design.scenes.entries()){
       const v=design.voices[scene.voice],on=name=>scene.effects.includes(name),row=document.createElement('tr');
-      const extra=[`${plan.cab_choices[scene.voice].name} | IR1 only | `+tcText("Output A {{level}} dB (construction {{staging}} dB)",{
+      const cab=plan.cab_choices[scene.voice];
+      const cabDescription=cab.source==='dynacab'?`${cab.name} | Dyna-Cab A / ${cab.microphone} / ${cab.mic_position}/10 / ${cab.distance_cm} cm | `: `${cab.name} | IR1 only | `;
+      const extra=[cabDescription+tcText("Output A {{level}} dB (construction {{staging}} dB)",{
         level:plan.output_level_db??-18,staging:plan.output_staging_level_db??-18})];
       if(on('drive')){
         const drive=v.drive,labels=(plan.drive_models||[]).find(item=>item.voice===scene.voice);
@@ -1327,6 +1359,7 @@ el('generate').onclick=()=>run(async()=>{
   proposal=await api('plan',{prompt:el('prompt').value,expected_preset:state.preset,scenes:Number(el('scenes').value),wah_source:el('wah').value||null,
     wah_auto_engage:el('wah').value?(el('wahMode').value||null):null,audio_reference:audioReference,
     ...(state.official33_supported?{volume_source:expressionSelectors.volume.value||null,pitch_source:expressionSelectors.pitch.value||null}:{}),
+    ...(state.official33_supported?{cabinet_source:cabinetPreference.value}:{}),
     ...(state.route_options_supported?{mode:el('buildRoute').value}:{}),
     ...(state.scene_contract_supported?{scene_contract:(state.official33_supported||el('buildRoute').value==='amp')&&Number(el('scenes').value)>1&&!adjusting}:{}),
     nam_query:el('namWithRequest').checked?(el('namQuery').value||null):null,
@@ -1364,7 +1397,18 @@ function showProposal(){
   el('route').textContent=proposal.required_route.join(' → ');
   el('actionCount').textContent=tcText("View all {{v0}} changes", {v0:(proposal.actions.length)});
   el('actions').replaceChildren();
-  for(const action of proposal.actions){const li=document.createElement('li');li.textContent=JSON.stringify(action);el('actions').append(li);}
+  for(const action of proposal.actions){
+    const li=document.createElement('li');
+    if(action.kind==='dynacab'){
+      const cab=proposal.dynacab;
+      const description=action.pid===31?(action.value===1?'Dyna-Cab':'Legacy IR staging'):
+        action.pid===85?cab?.name:action.pid===89?cab?.microphone:
+        action.pid===93?tcText("Microphone position: {{value}}/10",{value:action.value}):
+        action.pid===97?tcText("Microphone distance: {{value}} cm",{value:action.value}):null;
+      li.textContent=description?`Cab A / IR1: ${description}`:JSON.stringify(action);
+    }else li.textContent=JSON.stringify(action);
+    el('actions').append(li);
+  }
   el('requestPreview').textContent=el('prompt').value.slice(0,160)+(el('prompt').value.length>160?'...':'');
   el('requestPreview').hidden=false;el('requestPanel').open=false;
   el('confirmTarget').textContent=`Preset ${proposal.target.preset}: ${proposal.name}`;
@@ -1376,6 +1420,7 @@ function showProposal(){
 }
 el('discard').onclick=()=>run(async()=>{invalidate();await api('discard',{});note(tcText("Proposal discarded. Nothing sent."));});
 el('cabImport').onclick=()=>run(async()=>{
+  if(el('cabKind').value==='dynacab')throw new Error(tcText("The Dyna-Cab catalogue is read-only. No IR import or installation."));
   const file=el('cabFile').files[0];if(!file)throw new Error(tcText("Choose a cab name list."));
   if(file.size>2*1024*1024)throw new Error(tcText("Up to 2 MiB of text."));
   invalidate();const result=await api('cabs',{kind:el('cabKind').value,text:await file.text()});

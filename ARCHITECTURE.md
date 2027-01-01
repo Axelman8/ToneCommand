@@ -1,5 +1,18 @@
 # Architecture
 
+## Shared-A Dyna-Cab builder, 1 January2027
+
+`dynacab_build.py` defines a closed, physical-unit source alternative to the
+existing Legacy bank/slot objects. The normal official build compiler and
+request UI share the measured roster, explicit cabinet-source preference and
+one Cab1/A/IR1 setup across1-8 scenes. Different or mixed Dyna setups refuse
+before Review. Amp/effect voice channels remain separate. The existing build
+transaction handles typed Dyna operations, quiet Output/Cab staging, exact-once
+writes and independent display/full-state checks. No new transport/endpoint,
+IR installation, NAM/global or Store right. MK1/other firmware are not promoted.
+`server.py` remains9,510 lines. Component-native and full consuming workflow
+proofs are separate. See docs/AFX3-DYNACAB-NATIVE.md.
+
 ## Unregistered native Dyna-Cab component, 1 January 2027
 
 `dynacab_map.py` separates native names/ordinals from editor display numbers.

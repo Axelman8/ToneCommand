@@ -16,7 +16,7 @@ import mido
 from fm9.safety import sysex_guard
 from . import firmware_identity
 from . import official33_scope
-from . import official33_controls as c,official33_plan as plans,official33_state,official33_amp_details,official33_drive
+from . import official33_controls as c,official33_plan as plans,official33_state,official33_amp_details,official33_drive,dynacab_build
 from .official33_ops import Operation as Op,TARGETS,owner,curve,default_modifier
 
 
@@ -76,7 +76,9 @@ def prepare_base(now):
             if b['effect_id'] in (37,42) and b['bypassed']:
                 raise ValueError('Input/Output must already be active')
         if any(now['bulk']['62'][ch*106+31]!=0 for ch in range(4)):
-            raise ValueError('Only an existing Legacy Cab or an empty preset is admitted; no Dyna-Cab conversion')
+            if (not dynacab_build.supported_state(now) or now['bulk']['62'][31]!=1
+                    or any(now['bulk']['62'][ch*106+31]!=0 for ch in (1,2,3))):
+                raise ValueError('Only Legacy or the measured shared Dyna-Cab A layout is admitted; no other mode conversion')
         if any(now['bulk']['54'][ch*33+15:ch*33+20]!=[0]*5 for ch in range(4)):
             raise ValueError('Unmeasured PEQ filter types; no implicit filter-mode reset')
 
@@ -97,6 +99,7 @@ LEVEL_PIDS={94:6,118:3,46:4,58:21,78:11,70:18,66:14,50:11,54:20,110:39,102:6}
 
 def operations(plan,initial):
     d=plans.Design.model_validate(plan['design']);empty=not initial['grid'];ops=[]
+    dyna=dynacab_build.shared(d.voices)
     auto_wah=any(v.target=='wah' and v.auto_engage=='Fast Pos' for v in d.controllers)
     shared_wah=next((d.voices[s.voice].wah for s in d.scenes if 'wah' in s.effects),None) if auto_wah else None
     if empty:ops.extend((Op('select',42),Op('insert',42)))
@@ -121,13 +124,22 @@ def operations(plan,initial):
         full=plans.Voice.model_validate(raw)
         settings=plans.values(full)
         for eid in c.NODES[1:-1]:
+            if eid==62 and dyna is not None and channel!=0:continue
             ops.extend((Op('channel',eid,value=channel),Op('bypass',eid,value=True)))
             if eid==62:
+                if channel==0 and (dyna is not None or not empty and initial['bulk']['62'][31]==1):
+                    ops.append(Op('dynacab',62,31,0))
                 ops.append(Op('cab',62,28,-12.))
-                ops.extend((Op('cab',62,0,voice.cab.bank),Op('cab',62,4,voice.cab.slot-1)))
+                if dyna is None:ops.extend((Op('cab',62,0,voice.cab.bank),Op('cab',62,4,voice.cab.slot-1)))
                 ops.extend(Op('cab',62,pid,0.) for pid in range(8,16))
                 ops.extend(Op('cab',62,pid,0 if pid==24 else 1) for pid in range(24,28))
-                ops.append(Op('cab',62,28,0.));continue
+                ops.append(Op('cab',62,28,0.))
+                if dyna is not None:
+                    ops.extend((Op('dynacab',62,31,1),
+                        Op('dynacab',62,85,dynacab_build.mapping.cabinet_ordinal(dyna.cabinet)),
+                        Op('dynacab',62,89,dynacab_build.mapping.MICROPHONES.index(dyna.microphone)),
+                        Op('dynacab',62,93,dyna.position),Op('dynacab',62,97,dyna.distance_cm)))
+                continue
             level=LEVEL_PIDS[eid];stage=0. if eid==118 else -18. if eid==58 else -12.
             ops.append(Op('param',eid,level,stage))
             if eid==118 and plan.get('drive_ordinals',[8]*4)[min(channel,len(d.voices)-1)]!=8:
@@ -153,7 +165,7 @@ def operations(plan,initial):
         if eid==94:ops.append(Op('scope',94,value=1 if auto_wah else 0))
     for number,scene in enumerate(d.scenes,1):
         ops.extend((Op('scene',value=number),Op('channel',37,value=0),Op('channel',42,value=0)))
-        ops.extend(Op('channel',eid,value=(0 if 'wah' in scene.effects else 1) if eid==94 and auto_wah else scene.voice) for eid in c.NODES[1:-1])
+        ops.extend(Op('channel',eid,value=0 if eid==62 and dyna is not None else (0 if 'wah' in scene.effects else 1) if eid==94 and auto_wah else scene.voice) for eid in c.NODES[1:-1])
         ops.extend((Op('bypass',58,value=False),Op('bypass',62,value=False)))
         ops.extend(Op('bypass',eid,value=name not in scene.effects) for name,eid in plans.EFFECTS.items())
     # A separately inspected unconnected layout can be rebuilt in a NEW review.
@@ -181,6 +193,9 @@ def _status(state,eid):return next(b for b in state['status'] if b['effect_id']=
 
 def expected(before,after,op):
     wanted=deepcopy(before);eid,pid,value=op.eid,op.pid,op.value;kind=op.kind
+    if kind=='dynacab':
+        if eid!=62:raise ValueError('Only Cab1/A Dyna-Cab')
+        dynacab_build.expected(before,after,pid,value);return
     if kind in ('drive_model','drive_param'):
         if eid!=118 or kind=='drive_model' and pid:raise ValueError('Only Drive1 model/voicing')
         typed=official33_drive.Model(value) if kind=='drive_model' else official33_drive.Scalar(pid,value)
@@ -251,7 +266,7 @@ def verify_scene(now,plan,number):
         raise ValueError('Persisted scene number/name differs')
     for eid in c.NODES:
         block=_status(now,eid)
-        channel=0 if eid in (37,42) else scene.voice
+        channel=0 if eid in (37,42) or eid==62 and dynacab_build.shared(design.voices) is not None else scene.voice
         if eid==94 and auto_wah:channel=0 if 'wah' in scene.effects else 1
         name=next((k for k,v in plans.EFFECTS.items() if v==eid),None)
         bypass=False if eid in (37,42,58,62) else name not in scene.effects
@@ -263,6 +278,10 @@ def verify_scene(now,plan,number):
 
 
 def skip(now,op):
+    if op.kind=='dynacab':
+        if op.eid!=62:raise ValueError('Only Cab1/A Dyna-Cab')
+        edit=dynacab_build.checked(now,op.pid,op.value)
+        return abs(now['bulk']['62'][op.pid]-edit.row.expected_word(op.value))<=(0 if edit.row.labels else 1)
     if op.kind in ('drive_model','drive_param'):
         op.frame(now)
         base=_status(now,118)['channel']*44
@@ -303,6 +322,9 @@ def skip(now,op):
 
 
 def verify_display(dev,op):
+    if op.kind=='dynacab':
+        if op.eid!=62:raise ValueError('Only Cab1/A Dyna-Cab')
+        dynacab_build.verify_display(dev,op.pid,op.value);return
     if op.kind in ('allocate','source','auto','scope'):
         from . import official33_controllers
         official33_controllers.verify_display(dev,op);return
@@ -396,7 +418,7 @@ class Reviews:
                     if op.kind=='verify':
                         verify_scene(before,ticket['plan'],op.value);results.append(dict(ok=True,detail=f'Scene {op.value} persisted map verified',hardware_sent=False));continue
                     if skip(before,op):
-                        if op.kind in ('amp_detail','drive_param','allocate','source','auto','scope'):verify_display(dev,op)
+                        if op.kind in ('dynacab','amp_detail','drive_param','allocate','source','auto','scope'):verify_display(dev,op)
                         results.append(dict(ok=True,detail=f'{op.kind}: {op.eid} already verified or controlled; no reset',hardware_sent=False));continue
                     frame=op.frame(before);self.guard.check(frame[5])
                     if self.clock()>=ticket['expires']:raise ValueError('Build review expired after preflights; no SET')

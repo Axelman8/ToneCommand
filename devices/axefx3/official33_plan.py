@@ -8,7 +8,7 @@ from typing import Annotated,Literal
 from pydantic import BaseModel,ConfigDict,Field,StrictInt,model_validator
 
 from . import amp_catalog,beta5_core_plan,official33_amp_details,official33_drive
-from . import official33_scope
+from . import official33_scope,dynacab_build
 from .official33_controls import NODES,LABELS,OUTPUT_STAGING_DB,OUTPUT_FINAL_DB
 
 Text=Annotated[str,Field(min_length=1,max_length=31,pattern=r'^[ -~]+$')]
@@ -111,7 +111,7 @@ class Voice(Shape):
     amp_model:Annotated[str,Field(min_length=1,max_length=120)]
     amp:beta5_core_plan.Voice
     amp_details:Annotated[list[official33_amp_details.Detail],Field(max_length=28)]=Field(default_factory=list)
-    cab:beta5_core_plan.Cab
+    cab:beta5_core_plan.Cab|dynacab_build.DynaCab
     wah:Wah|None=None
     drive:Drive|None=None
     compressor:Compressor|None=None
@@ -191,19 +191,25 @@ def compile_design(reg,raw,contract=None):
     from .official33_controls import control
     from . import official33_quality,scene_contract
     d=Design.model_validate(raw);amps=amp_catalog.roster(amp_catalog.FIRMWARE)
+    dyna=dynacab_build.shared(d.voices)
+    if dyna is not None and not dynacab_build.supported(reg):
+        raise ValueError('Dyna-Cab builds are qualified only on MK2 firmware33.02.20261113; no IR substitute')
     if d.controllers and not official33_scope.controllers(reg.firmware,getattr(reg,'hardware_variant',None)):
         raise ValueError('New controller bindings need separate qualification on this firmware')
     cabs=beta5_core_plan.cabinet_choices(reg);ordinals=[];choices=[];drive_ordinals=[]
     for index,voice in enumerate(d.voices):
         found=[int(i) for i,name in amps.items() if name==voice.amp_model]
         if len(found)!=1:raise ValueError('Select an exact amplifier from the supplied current catalog')
-        ordinals.append(found[0]);cab=cabs.get((voice.cab.bank,voice.cab.slot-1))
+        ordinals.append(found[0])
+        cab=None if dyna is not None else cabs.get((voice.cab.bank,voice.cab.slot-1))
         selected=voice.drive.model if voice.drive and voice.drive.model else 'T808 Mod'
         matches=[n for n,name in official33_drive.choices(reg).items() if name==selected]
         if len(matches)!=1:raise ValueError('Select an exact qualified Drive model from the supplied current choices')
         drive_ordinals.append(matches[0])
-        if cab is None:raise ValueError('Selected cabinet is unavailable, unnamed or reserved for NAM')
-        choices.append(dict(channel='ABCD'[index],name=cab,bank=voice.cab.bank,slot=voice.cab.slot,position=f'bank {voice.cab.bank}, slot {voice.cab.slot}'))
+        if dyna is None:
+            if cab is None:raise ValueError('Selected cabinet is unavailable, unnamed or reserved for NAM')
+            choices.append(dict(channel='ABCD'[index],name=cab,bank=voice.cab.bank,slot=voice.cab.slot,position=f'bank {voice.cab.bank}, slot {voice.cab.slot}'))
+        else:choices.append(dynacab_build.choice(dyna))
         for eid,params in values(voice).items():
             for pid,value in params.items():control(eid,pid).validate(value)
     details=official33_amp_details.rows(reg,d.voices,ordinals)
@@ -221,17 +227,18 @@ def compile_design(reg,raw,contract=None):
         musical_rules=rule_facts,musical_contract=contract,
         channel_mapping=[dict(scene=n+1,
             wah=('A' if 'wah' in s.effects else 'B') if any(c.target=='wah' and c.auto_engage=='Fast Pos' for c in d.controllers) else 'ABCD'[s.voice],
-            **{key:'ABCD'[s.voice] for key in ('amp','cab','drive','compressor','chorus','delay','reverb','geq','peq','pitch','volume')}) for n,s in enumerate(d.scenes)],
+            **{key:('A' if dyna is not None and key=='cab' else 'ABCD'[s.voice]) for key in ('amp','cab','drive','compressor','chorus','delay','reverb','geq','peq','pitch','volume')}) for n,s in enumerate(d.scenes)],
         scene_intent=dict(goals=[dict(scene=i+1,role=s.name,target=s.intent,
             realization='Channel '+ 'ABCD'[s.voice]+': '+d.voices[s.voice].amp_model+'; effects: '+(', '.join(s.effects) or 'none')) for i,s in enumerate(d.scenes)]),
         required_route=list(LABELS),warnings=[
             'Bounded serial guitar route, first instances only. Unused effects are bypassed.',
             'Up to four channel voices and eight scenes. Scenes using the same voice share its settings.',
-            'IR1 only; IR2-4 are explicitly muted. No Dyna-Cab, FullRes or shared-memory installation.',
+            ('Dyna-Cab1/A/IR1 is shared by all scenes; IR2-4 are muted. No pack installation or other Dyna slots/channels.' if dyna is not None else 'IR1 only; IR2-4 are explicitly muted. No Dyna-Cab, FullRes or shared-memory installation.'),
             'Keep external audio muted during construction. Quiet staging and feedback limits are not a physical limiter.',
             f'Final Output 1 is {OUTPUT_FINAL_DB:g} dB, {OUTPUT_FINAL_DB-OUTPUT_STAGING_DB:g} dB above the previous {OUTPUT_STAGING_DB:g} dB default. Lower physical monitoring before auditioning.',
             'Controller sources do not configure global CC mapping or prove physical sweep. Auto wah uses a shared A voicing; inactive scenes use bypassed B.',
             'Edit buffer only. No Store, automatic Undo or proof of a matching sound.'])
+    if dyna is not None:result['dynacab']=dynacab_build.choice(dyna)
     if details:result['amp_details']=details
     if any(n!=8 for n in drive_ordinals):
         result['drive_ordinals']=drive_ordinals
@@ -254,6 +261,7 @@ def reference(reg):
         firmware_inheritance=firmware_policy.report(reg.firmware,getattr(reg,'hardware_variant',None)),
         amp_models=amp_catalog.roster(amp_catalog.FIRMWARE),
         cabs=[dict(bank=b,slot=o+1,name=n) for (b,o),n in sorted(beta5_core_plan.cabinet_choices(reg).items())],
+        dynacab=dynacab_build.reference(reg),
         route=list(LABELS),channels='A-D',scenes='1-8',scene_counts=list(range(1,9)),amp_channels=4,
         effect_catalog=effect_capabilities.reference(reg,'amp'),musical_rules=rule_facts,
         optional_amp_details=official33_amp_details.reference(reg),
@@ -265,11 +273,20 @@ def reference(reg):
         output_level_db=OUTPUT_FINAL_DB,output_staging_level_db=OUTPUT_STAGING_DB,
         amp_level_db_max=-12,delay_feedback_max_percent=35,
         existing_preset_workflow='Full reviewed rebuild of this exact route, not a targeted text patch preserving original settings',
-        unsupported=['NAM','Store','arbitrary routing','global CC changes','Dyna-Cabs','unmeasured effects/models']
+        unsupported=['NAM','Store','arbitrary routing','global CC changes','unmeasured effects/models']
+            + ([] if dynacab_build.supported(reg) else ['Dyna-Cabs'])
             + ([] if official33_scope.controllers(reg.firmware,getattr(reg,'hardware_variant',None)) else ['new controller bindings'])))
 
 
 SYSTEM='''Design a playable Axe-Fx III AMP/CAB preset using the supplied exact catalog.
+Cabinet sources are distinct. Legacy IRs use bank/slot. A qualified Dyna-Cab
+uses source="dynacab", cabinet, microphone, position (0 Cap to10 Edge) and
+distance_cm (0..24), no bank/slot or invented native numbers. Read dynacab.available.
+This first Dyna-Cab build shares one identical Cab1/A/IR1 setup across ALL voices
+and scenes; IR2-4 stay muted. For differing or mixed Legacy/Dyna setups, ask a
+clarification rather than silently dropping the request. Never replace a Dyna-Cab
+request with a similarly named static IR. Do not claim pack installation or an
+exact historical microphone model from generic Dyna microphone names.
 Read firmware_comparison as metadata evidence, never permission to use new
 controls. Do not reject the whole request merely because firmware differs.
 Use the available host controls. If a specifically requested new option is not

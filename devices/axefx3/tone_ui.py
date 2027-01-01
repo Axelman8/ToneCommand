@@ -18,7 +18,7 @@ from . import audio_measurements, request_intake, design_dialogue,wah_voicing,sc
 from .audio_measurements import Measurements
 from . import beta5_core, beta5_core_plan
 from . import official33_build,official33_plan
-from . import official33_scope
+from . import official33_scope,dynacab_build
 from . import expression_choices,official_store
 from . import official33_quality,existing_reference
 from . import existing_review,existing_ui
@@ -39,6 +39,7 @@ class Request(BaseModel):
     audio_reference: Measurements | None = None
     nam_query: str | None = Field(default=None, min_length=1, max_length=250)
     mode: Literal['auto','amp','nam','serial'] = 'auto'
+    cabinet_source:Literal['auto','factory','user','dynacab']='auto'
     source_kind: Literal['tone','rig'] = 'tone'
     rig_mode: Literal['closest','faithful','simplified'] = 'closest'
     nam_slot: StrictInt | None = Field(default=None,ge=1,le=256)
@@ -240,6 +241,7 @@ def register(app, host):
                     return dict(connected=True,workspace=workspace,firmware=dev.reg.firmware,
                         profile={**policy,'bounded_write_supported':True},audio_analysis_version=2,
                         official33_supported=True,ai_clarification_supported=True,amp_refresh_supported=True,scene_contract_supported=True,
+                        dynacab_supported=dynacab_build.supported(dev.reg),dynacab_catalog=dynacab_build.reference(dev.reg),
                         existing_edit_supported=existing_review.RELEASED and official33_scope.existing_edits(dev),
                         expression_bindings=expression_choices.existing(now),
                         controller_bindings_supported=official33_scope.controllers(dev.reg.firmware,getattr(dev.reg,'hardware_variant',None)),
@@ -250,7 +252,8 @@ def register(app, host):
                         route_blocks=[dict(label=official33_plan.LABELS[i],channel='ABCD'[next(b['channel'] for b in now['status'] if b['effect_id']==eid)],
                             bypassed=next(b['bypassed'] for b in now['status'] if b['effect_id']==eid)) for i,eid in enumerate(official33_plan.NODES)] if now['grid']==official33_build.c.grid(True) else [],
                         scene_names=now['scenes'],request_scene_limit=8,
-                        warning='Bounded AMP/CAB route: up to8 scenes, four voices and configured guitar effects. Controller and Store permissions are separate. No NAM, Dyna-Cabs or automatic Undo.'
+                        warning='Bounded AMP/CAB route: up to8 scenes, four voices and configured guitar effects. Controller and Store permissions are separate. No NAM or automatic Undo.'
+                            + (' Dyna-Cab uses one shared Cab1/A/IR1 microphone setup for all scenes.' if dynacab_build.supported(dev.reg) else ' Dyna-Cabs are unavailable for this profile.')
                             + (' Explicit firmware compatibility consent is active; readback failure stops execution.' if official33_scope.consented(dev) else ''))
                 if beta5_core.supported(dev):
                     now=beta5_core.snapshot(dev)
@@ -465,6 +468,10 @@ def register(app, host):
                 if official and (body.mode not in ('auto','amp') or body.nam_slot is not None
                         or body.nam_query or body.refine_token or body.source_kind!='tone'):
                     raise ValueError('This official route supports AMP/CAB, effects, up to8 scenes and External controllers; not NAM, rig translation or refinement')
+                if body.cabinet_source!='auto' and not official:
+                    raise ValueError('Cabinet source preference requires the official AMP/CAB build route')
+                if body.cabinet_source=='dynacab' and not dynacab_build.supported(dev.reg):
+                    raise ValueError('Dyna-Cab is not qualified for this firmware/chassis; no IR substitute')
                 if official:
                     counts=request_intake.scene_counts(body.prompt)
                     if len(counts)==1 and 1<=counts[0]<=8 and not body.resolution.scene_count_override:
@@ -492,6 +499,13 @@ def register(app, host):
                     raise ValueError('Shared musical rules changed during planning; generate a fresh proposal')
                 if official and len(compiled['scenes'])!=body.scenes:
                     raise ValueError('Provide the requested scene count or ask a clarification; do not omit scenes')
+                if official and body.cabinet_source!='auto':
+                    for voice in compiled['design']['voices']:
+                        cab=voice['cab'];is_dyna=cab.get('source')=='dynacab'
+                        if body.cabinet_source=='dynacab':
+                            if not is_dyna:raise ValueError('The player selected Dyna-Cab; no static IR substitute')
+                        elif is_dyna or cab['bank'] not in ((0,1) if body.cabinet_source=='factory' else (2,3)):
+                            raise ValueError('Use the cabinet source selected by the player or ask a clarification')
                 if official:
                     choices=dict(wah=body.wah_source,volume=body.volume_source,pitch=body.pitch_source)
                     explicit=body.prompt+' '+' '.join(a.text for a in body.answers)
@@ -506,6 +520,15 @@ def register(app, host):
             if body.audio_reference:
                 context+='\nUser supplied local measurements, not hearing or an isolated guitar: '+body.audio_reference.model_dump_json()
             reference=grammar.reference(dev.reg);musical_rules=''
+            if official and body.cabinet_source!='auto':
+                data=json.loads(reference)
+                data['cabinet_source_preference']=body.cabinet_source
+                if body.cabinet_source=='dynacab':data['cabs']=[]
+                else:
+                    banks=(0,1) if body.cabinet_source=='factory' else (2,3)
+                    data['cabs']=[c for c in data['cabs'] if c['bank'] in banks]
+                    data['dynacab']=dict(available=False,reason='The player selected a Legacy IR source')
+                reference=json.dumps(data,ensure_ascii=False)
             if official:
                 rule_facts,musical_rules=official33_quality.rules()
                 if json.loads(reference)['musical_rules']!=rule_facts:

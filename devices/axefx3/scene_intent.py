@@ -77,7 +77,7 @@ def scenes(plan):
             # Omitted model defaults are unknown, not a distinct tonal choice.
             amp={**voice['amp'],**{key:explicit[s['voice']][key] for key in common}}
             result.append(dict(name=s['name'],base=dict(model=voice['amp_model'],amp=amp,cab=voice['cab']),
-                effects=effects,channels={key:s['voice'] for key in ('amp','cab',*effects)}))
+                effects=effects,channels={key:(0 if key=='cab' and voice['cab'].get('source')=='dynacab' else s['voice']) for key in ('amp','cab',*effects)}))
     elif plan.get('mode') == 'album':
         from .album_planning import layout
         for item in layout(d):

@@ -71,6 +71,10 @@ class Operation:
         if self.kind=='cab':
             if eid!=62:raise ValueError('Only Cab1')
             return c.cab_frame(pid,value)
+        if self.kind=='dynacab':
+            from . import dynacab_build
+            if eid!=62:raise ValueError('Only Cab1/A Dyna-Cab')
+            return dynacab_build.checked(state,pid,value).frame()
         if self.kind=='channel':
             if pid or (eid in (37,42) and value!=0):raise ValueError('Input/Output stay on A')
             return c.channel_frame(eid,value)

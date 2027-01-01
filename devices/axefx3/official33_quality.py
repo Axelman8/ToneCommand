@@ -17,9 +17,12 @@ The current host profile and JSON schema are the ONLY executable parameter
 and model reference. The FM9 document cannot authorize an extra block, model,
 filter, global setting, controller, file install, capture or stored preset.
 Use the exact fixed serial route, at most four complete A-D voices and eight
-scenes. All blocks in a voice share that voice's channel; changes on shared
-channels affect every scene that uses them. Do not promise independent per-scene
-EQ or levels on the same voice. Keep a coherent cab per voice and name its IR.
+scenes. Normally blocks in a voice share its channel; changes on shared channels
+affect every scene that uses them. The qualified Dyna-Cab alternative explicitly
+shares Cab1/A/IR1 across all voices, with one identical cabinet/microphone/position/
+distance setup. Do not assign that setup to B-D or mix it with Legacy IR voices.
+Do not promise independent per-scene EQ or levels on the same voice. Name the
+chosen Legacy IR or native Dyna cabinet/microphone honestly, not an IR fallback.
 Only the supplied effect models are available. Digital Mono delay is NOT a
 stereo delay; Analog Stereo chorus may add modulation/width where appropriate.
 Small Room reverb can have a useful decay/mix, but is not a hall/plate/shimmer

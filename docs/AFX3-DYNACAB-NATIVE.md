@@ -1,8 +1,8 @@
 # Axe-Fx III Dyna-Cab component
 
-Status: unregistered component. Native TC-writer acceptance and normal AI/GUI
-acceptance are separate from the editor measurements below. Do not expose a
-usable Dyna-Cab choice or claim an upstream release from this source alone.
+Status: native component verified. The consuming normal builder/UI integration
+is a separate qualification; this document does not claim an upstream release
+or a fully qualified normal AI/SEND run.
 
 ## Measured source
 
@@ -40,8 +40,8 @@ the generic82 zero setter. Position endpoints display Cap/Edge, not numbers.
 Normalized numeric bulk values use the existing65534 scale; enum bulk words are
 direct indices. Codec corpus comparison covers82 correlated editor steps and86
 captured SET frames, including all58 native cabinet ordinals, all microphones,
-numeric endpoints/intermediates and the mode round trip. This is not yet a
-component-native write acceptance claim.
+numeric endpoints/intermediates and the mode round trip. Corpus and component
+native evidence are recorded separately.
 
 After the changed fixture, two complete matching native observations differed
 only at Cab words31/85/89/93/97. Other channels, blocks, modifiers, grid, bypass,
@@ -65,11 +65,29 @@ other than mode require Dyna-Cab already selected; no hidden mode transition.
 Modifier ownership of any of the five controls stops editing. No level, mute,
 pan, second slot, other channel/instance, route, controller or Store permission.
 
-The component is not registered, enabled by a flag or used by the normal app.
-Physical MK1, other firmware and the actual shared AI/browser workflow remain
-separate qualification scopes. A matching name or firmware cache never enables
-the writer automatically. Further registration needs actual native component,
-independent display/preservation/restoration and review/SEND evidence.
+The separate scalar component remains unregistered. The consuming normal build
+compiler uses its captured codecs through closed typed operations, not a second
+transaction or copied preserving writer. One shared Cab1/A/IR1 microphone setup
+may serve all1-8 scenes; other voices may have different Amp/effect settings.
+All voice.cab objects must use the same Dyna setup. Mixed sources/different mic
+setups refuse before Review. Dyna transitions require bypassed CabA and quiet
+OutputA staging, then independently verified physical settings. Static IRs are
+not a fallback. No pack installation is performed; the Dyna pack must exist on
+the unit. Physical MK1, other firmware and the actual shared AI/browser workflow
+remain separate qualification scopes. A name/cache never grants write rights.
+
+## Component acceptance on the exact MK2
+
+Clean source04a3b215d5448c952c82165430a22733fc2bcc88 passed669 mandatory and
+affected tests, plus native tests with Cab active and bypassed. Each case used
+nine Dyna SETs, including literal-zero position/distance and maximum distance,
+then five explicit restoration SETs. Independent editor checks verified cabinet,
+mic, physical position and distance, then the restored Legacy configuration.
+Two additional native Amp Gain SETs tested the unchanged scalar transaction.
+Total30 native SETs; no Store, install or global write. Complete final state
+matches the original digest above. The editor's accessible Bypass button name
+did not reflect its state; independent grid bypass and native status were used
+instead. This is not proof of other Cab slots/channels or an audible tone match.
 
 ## Negative evidence retained
 

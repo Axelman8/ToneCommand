@@ -4,7 +4,7 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('n
 (async()=>{
  const browser=await chromium.launch({headless:true,...(process.env.TC_BROWSER_EXECUTABLE?{executablePath:process.env.TC_BROWSER_EXECUTABLE}:{})});
  try{
-  const page=await browser.newPage();const errors=[],plans=[],sends=[],revisions=[],stores=[];let blocked=false,refuseRevision=false,profileMode='official',connected=true,preset=324,storePreviews=0,discards=0;
+  const page=await browser.newPage();const errors=[],plans=[],sends=[],revisions=[],stores=[];let blocked=false,refuseRevision=false,profileMode='official',connected=true,preset=324,storePreviews=0,discards=0,dynacabEnabled=false;
   page.on('pageerror',e=>errors.push(e.message));
   const routeNames=['Input 1','Wah 1','Drive 1','Compressor 1','Amp 1','Cab 1','Chorus 1','Delay 1','Reverb 1','Graphic EQ 1','Parametric EQ 1','Pitch 1','Volume/Pan 1','Output 1'];
   const reference={blocks:[{family:'REVERB',instance:2,effect_id:67,channel:'A',bypassed_in_current_scene:false}],
@@ -23,7 +23,7 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('n
    if(u.pathname==='/axefx3'||u.pathname==='/axefx3.js')return route.fulfill({contentType:name.endsWith('.js')?'text/javascript':'text/html',body:fs.readFileSync(path.join(__dirname,'../ui',name==='axefx3'?'axefx3.html':name))});
    if(u.pathname==='/axefx3.css')return route.fulfill({contentType:'text/css',body:fs.readFileSync(path.join(__dirname,'../ui/index.html'),'utf8').split('<style>')[1].split('</style>')[0]});
    if(u.pathname==='/api/device')return route.fulfill({json:{detected:[{kind:'axefx3'}],active:'axefx3'}});
-   if(u.pathname==='/api/axefx3/state')return route.fulfill({json:{connected,preset,name:'<EMPTY>',scene:1,firmware:'33.01.20261031',profile:{variant:'mk2',preset_count:1024},official33_supported:profileMode==='official',official_store_supported:profileMode==='official',beta5_core_supported:profileMode==='beta5',scene_contract_supported:profileMode==='official',ai_clarification_supported:true,request_scene_limit:8,route:[],cab_count:0,route_problem:blocked?'Existing graph is read-only':null,existing_reference:blocked?reference:null}});
+   if(u.pathname==='/api/axefx3/state')return route.fulfill({json:{connected,preset,name:'<EMPTY>',scene:1,firmware:dynacabEnabled?'33.02.20261113':'33.01.20261031',profile:{variant:'mk2',preset_count:1024},official33_supported:profileMode==='official',official_store_supported:profileMode==='official',beta5_core_supported:profileMode==='beta5',scene_contract_supported:profileMode==='official',ai_clarification_supported:true,request_scene_limit:8,route:[],cab_count:0,dynacab_supported:dynacabEnabled,dynacab_catalog:dynacabEnabled?{cabinets:['4x12 1960TV','1x12 Blankenship'],microphones:['Condenser','Ribbon','Dynamic 1','Dynamic 2']}:null,route_problem:blocked?'Existing graph is read-only':null,existing_reference:blocked?reference:null}});
    if(u.pathname==='/api/axefx3/store/prepare'){
     storePreviews++;return route.fulfill({json:{token:'store-token-'+storePreviews,preset:req.postDataJSON().expected_preset,name:'Current buffer',replaces:'Previous stored tone',permanent:true,readonly:true}});
    }
@@ -48,6 +48,8 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('n
   assert(!(await page.locator('#capabilitiesPanel').textContent()).includes('FW32.06'));
   await page.locator('#workspaceSettings>summary').click();await page.selectOption('#tc-language-select','nl');
   await page.waitForFunction(()=>el('capabilityProfile').textContent.includes('maximaal 8 scenes'));
+  assert.match(await page.locator('#cabinetSourceLabel').textContent(),/Cabinetbron/);
+  assert.equal(await page.locator('#cabinetSourcePreference option[value="factory"]').textContent(),'Fabrieks-IR');
   await page.selectOption('#tc-language-select','en');await page.waitForFunction(()=>el('capabilityProfile').textContent.includes('up to 8 scenes'));
   await page.locator('#workspaceSettings>summary').click();assert.equal(plans.length+sends.length+revisions.length,0);
   // A separately confirmed Store is available without a new AI plan.
@@ -156,7 +158,33 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('n
   assert.match(await page.locator('#existingReference').textContent(),/REVERB 2 \| A \| ACTIVE/);
   assert.match(await page.locator('#existingReference').textContent(),/3 active modifiers/);
   assert.equal(await page.locator('#existingReference button').count(),0);
-  blocked=false;profileMode='beta5';await page.reload();await page.waitForFunction(()=>!busy&&state?.beta5_core_supported);
+  blocked=false;dynacabEnabled=true;
+  const dyna={source:'dynacab',name:'4x12 1960TV',channel:'A',microphone:'Dynamic 1',mic_position:3,distance_cm:4.8};
+  proposal.dynacab=dyna;proposal.cab_choices=design.voices.map(()=>({...dyna}));
+  proposal.actions=[{kind:'dynacab',eid:62,pid:31,value:1},{kind:'dynacab',eid:62,pid:85,value:31},
+    {kind:'dynacab',eid:62,pid:89,value:2},{kind:'dynacab',eid:62,pid:93,value:3},{kind:'dynacab',eid:62,pid:97,value:4.8}];
+  await page.reload();await page.waitForFunction(()=>!busy&&state?.dynacab_supported);
+  await page.locator('#requestOptions').evaluate(e=>e.open=true);
+  await page.selectOption('#cabinetSourcePreference','dynacab');
+  assert.equal(await page.locator('#cabinetSourcePreference').inputValue(),'dynacab');
+  await page.fill('#prompt','An original eight-scene guitar preset with one shared Dyna-Cab A setup.');
+  await page.click('#engage');await page.waitForFunction(()=>!busy&&currentStage===1);
+  assert.equal(plans.at(-1).cabinet_source,'dynacab');
+  assert.match(await page.locator('#sceneRows').innerText(),/4x12 1960TV.*Dyna-Cab A.*Dynamic 1.*3\/10.*4.8 cm/);
+  assert.match(await page.locator('#actions').textContent(),/Microphone position: 3\/10/);
+  assert.match(await page.locator('#actions').textContent(),/Microphone distance: 4.8 cm/);
+  assert(!(await page.locator('#actions').textContent()).includes('"pid":85'));
+  assert.match(await page.locator('#capabilityLimits').textContent(),/One Dyna-Cab A/);
+  assert(!(await page.locator('#capabilityLimits').textContent()).includes('does not enable NAM, Dyna-Cabs'));
+  const beforeSourceChange=plans.length;
+  await page.evaluate(()=>navigate(0));await page.locator('#requestPanel').evaluate(e=>e.open=true);
+  await page.locator('#requestOptions').evaluate(e=>e.open=true);
+  await page.selectOption('#cabinetSourcePreference','factory');
+  assert(await page.evaluate(()=>proposal===null));assert.equal(plans.length,beforeSourceChange);
+  dynacabEnabled=false;await page.reload();await page.waitForFunction(()=>!busy&&state?.connected);
+  assert(await page.locator('#cabinetSourcePreference option[value="dynacab"]').evaluate(e=>e.hidden));
+  assert.equal(await page.locator('#cabinetSourcePreference').inputValue(),'auto');
+  profileMode='beta5';await page.reload();await page.waitForFunction(()=>!busy&&state?.beta5_core_supported);
   assert(await page.locator('#existingReference').isHidden());
   assert.match(await page.locator('#capabilityProfile').textContent(),/one AMP\/CAB scene/);assert(await page.locator('#capabilityControllers').isHidden());
   profileMode='unknown';await page.reload();await page.waitForFunction(()=>!busy&&state?.connected);

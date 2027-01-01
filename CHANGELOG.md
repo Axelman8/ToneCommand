@@ -4,6 +4,18 @@ Notable changes to ToneCommand. Dates are UTC.
 
 ## Unreleased
 
+### Shared-A Dyna-Cab build integration
+- Keep automatic, Factory IR, User IR and native Dyna-Cab choices distinct in
+  the normal request flow. Expose the measured58-cabinet/four-microphone roster
+  only for the qualified MK2/FW33.02 profile. A source change invalidates Review.
+- Compile one shared Cab1/A/IR1 mic setup across1-8 scenes, retaining separate
+  Amp/effect voices. Reject mixed or different Dyna setups before Review; no
+  static IR substitution, pack upload, second slot/channel or Store permission.
+- Run typed mode/cabinet/mic/physical-position/distance operations through the
+  existing build transaction with quiet staging and independent display/full
+  preservation checks. Keep component-native acceptance separate from pending
+  complete normal-workflow acceptance.
+
 ### Unregistered Axe-Fx III Dyna-Cab component
 - Record58 native cabinet choices and four microphones, keeping editor display
   numbers separate from native ordinals. Add captured mode, cabinet, mic,
@@ -11,8 +23,9 @@ Notable changes to ToneCommand. Dates are UTC.
 - Reuse the preserving scalar transaction through closed internal type/display
   hooks, with a separate DynaCabEdit output boundary. Preserve all old scalar
   defaults, scopes, routes and permissions; no AI/GUI activation or Store.
-- Record independent editor/corpus and complete original-state restoration
-  evidence separately from pending TC-native and normal-workflow acceptance.
+- Record independent editor/corpus and active/bypassed native component tests:
+  thirty native SETs, old scalar regression and exact original-state recovery.
+  Normal-workflow acceptance remains separate.
 
 ### Axe-Fx III Dyna-Cab intent foundation
 - Keep Factory IR, User IR and native Dyna-Cab sources distinct. Add immutable
