@@ -12,6 +12,13 @@ Notable changes to ToneCommand. Dates are UTC.
   permission. Keep native qualification distinct from synthetic tests.
 - Reuse the generic batch preview and add scope, consent, partial-write,
   no-retry, baseline-preservation, legacy-caller and UI regression cases.
+- Record exact-source MK2 three-setting native apply, independent Axe-Edit
+  comparison, literal-zero restoration and original-bypass/eight-map checks.
+  Keep the known local public Windows1314 fixture and consuming AI acceptance
+  separate; all14 actual required public-head CI checks passed.
+- Verify the actual saved-Codex/gpt-6.3-astra/Chrome three-card request through
+  one Confirm and SEND, exactly three SETs and explicit complete restoration.
+  The same frozen consuming runtime passed10760 tests/20 skipped/zero failures.
 - Refuse the new ambient experimental flag in ordinary Build/CurrentSound
   launchers rather than silently selecting a different writer.
 
