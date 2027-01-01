@@ -161,6 +161,10 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('n
   blocked=false;dynacabEnabled=true;
   const dyna={source:'dynacab',name:'4x12 1960TV',channel:'A',microphone:'Dynamic 1',mic_position:3,distance_cm:4.8};
   proposal.dynacab=dyna;proposal.cab_choices=design.voices.map(()=>({...dyna}));
+  proposal.rig_evidence={artist:'Test artist',work:'Test record',claims:[{certainty:'reported',text:'Reported equipment, not device commands.'}],
+    sources:[{title:'Reviewed interview',url:'https://example.com/recording'}],
+    adaptation:{amp_basis:'A supported amp approximation.',cabinet_adaptation:'A supported shared Dyna cabinet.',
+      microphone_adaptation:'A generic Dynamic mic, not an exact historical model.',effects_adaptation:'Requested live effects.',uncertainties:['No recorded listening proof.']}};
   proposal.scene_comparison={notice:'Settings comparison, not listening proof.',rows:[{scene:1,name:'Dyna scene',same_as:[],cab_names:[dyna.name]}]};
   proposal.actions=[{kind:'dynacab',eid:62,pid:31,value:1},{kind:'dynacab',eid:62,pid:85,value:31},
     {kind:'dynacab',eid:62,pid:89,value:2},{kind:'dynacab',eid:62,pid:93,value:3},{kind:'dynacab',eid:62,pid:97,value:4.8}];
@@ -176,6 +180,11 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('n
   assert.match(await page.locator('#actions').textContent(),/Microphone distance: 4.8 cm/);
   assert.match(await page.locator('#pane-plan').textContent(),/Dyna-Cab: 4x12 1960TV/);
   assert(!(await page.locator('#pane-plan').textContent()).includes('Active IR: 4x12 1960TV'));
+  assert(await page.locator('#rigEvidence0').isVisible());assert(!(await page.locator('#rigEvidence0').evaluate(e=>e.open)));
+  await page.locator('#rigEvidence0>summary').click();
+  assert.match(await page.locator('#rigEvidence0').innerText(),/Reviewed source library, not live web research/);
+  assert.equal(await page.locator('#rigEvidence0 a').getAttribute('href'),'https://example.com/recording');
+  assert.match(await page.locator('#rigEvidence0').innerText(),/generic Dynamic mic/);
   assert(!(await page.locator('#actions').textContent()).includes('"pid":85'));
   assert.match(await page.locator('#capabilityLimits').textContent(),/One Dyna-Cab A/);
   assert(!(await page.locator('#capabilityLimits').textContent()).includes('does not enable NAM, Dyna-Cabs'));

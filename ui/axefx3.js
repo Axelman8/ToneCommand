@@ -302,6 +302,10 @@ const comparisonPanels=['pane-plan','pane-review'].map((id,index)=>{
   panel.setAttribute('aria-label',tcText("Review of planned tone differences"));
   el(id).querySelector('.stagecard').prepend(panel);return panel;
 });
+const rigEvidencePanels=['pane-plan','pane-review'].map((id,index)=>{
+  const panel=document.createElement('details');panel.id='rigEvidence'+index;panel.hidden=true;
+  el(id).querySelector('.stagecard').prepend(panel);return panel;
+});
 let pedalDraft={},pedalSaved={};
 const pedalPanels=['pane-plan','pane-review'].map((id,index)=>{
   const panel=document.createElement('section');panel.id=index?'pedalReview':'pedalPlan';
@@ -1173,6 +1177,26 @@ function showSceneComparison(plan){
     }
   }
 }
+function showRigEvidence(plan){
+  for(const panel of rigEvidencePanels){
+    panel.replaceChildren();panel.hidden=!plan.rig_evidence;panel.open=false;
+    if(panel.hidden)continue;
+    const evidence=plan.rig_evidence,summary=document.createElement('summary');
+    summary.textContent=tcText("Rig references and adaptations")+` | ${evidence.artist} / ${evidence.work}`;panel.append(summary);
+    const notice=document.createElement('p');notice.className='hint';
+    notice.textContent=tcText("Reviewed source library, not live web research or an audible match. Sources do not authorize device writes.");panel.append(notice);
+    for(const fact of evidence.claims){const p=document.createElement('p');p.textContent=`${fact.certainty}: ${fact.text}`;panel.append(p);}
+    const choices=evidence.adaptation;
+    for(const [key,label] of [['amp_basis',tcText("Amplifier basis")],['cabinet_adaptation',tcText("Cabinet adaptation")],
+        ['microphone_adaptation',tcText("Microphone adaptation")],['effects_adaptation',tcText("Effects adaptation")]]){
+      const p=document.createElement('p');p.textContent=label+': '+choices[key];panel.append(p);
+    }
+    for(const uncertainty of choices.uncertainties){const p=document.createElement('p');p.className='hint';p.textContent=tcText("Uncertain / interpreted: ")+uncertainty;panel.append(p);}
+    for(const source of evidence.sources){const p=document.createElement('p'),a=document.createElement('a');
+      a.textContent=source.title;a.href=source.url;a.target='_blank';a.rel='noopener noreferrer';p.append(a);panel.append(p);
+    }
+  }
+}
 function existingValue(row,value,current=false){
   if(row.value_labels&&Object.hasOwn(row.value_labels,String(value)))return row.value_labels[String(value)];
   const native=Number.isInteger(row.display_decimals)&&row.display_decimals>=0&&row.display_decimals<=6;
@@ -1180,6 +1204,7 @@ function existingValue(row,value,current=false){
   return `${places===null?value:Number(value.toFixed(places))}${row.unit?' '+row.unit:''}`;
 }
 function showDesign(plan){
+  showRigEvidence(plan);
   for(const panel of existingDeltas){panel.replaceChildren();panel.hidden=plan.mode!=='existing33';}
   if(plan.mode==='existing33'){
     intentPanel.hidden=true;for(const p of comparisonPanels)p.hidden=true;

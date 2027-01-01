@@ -4,6 +4,7 @@ No raw MIDI/action input, NAM install, globals, Store or acoustic claims.
 Four actual channel voices can be reused in up to eight explicitly named scenes.
 """
 import json
+from . import rig_research
 from typing import Annotated,Literal
 from pydantic import BaseModel,ConfigDict,Field,StrictInt,model_validator
 
@@ -143,6 +144,7 @@ class Design(Shape):
     voices:Annotated[list[Voice],Field(min_length=1,max_length=4)]
     scenes:Annotated[list[Scene],Field(min_length=1,max_length=8)]
     controllers:Annotated[list[Controller],Field(max_length=3)]=Field(default_factory=list)
+    research:rig_research.Use|None=None
 
     @model_validator(mode='after')
     def coherent(self):
@@ -214,6 +216,7 @@ def compile_design(reg,raw,contract=None):
             for pid,value in params.items():control(eid,pid).validate(value)
     details=official33_amp_details.rows(reg,d.voices,ordinals)
     design=d.model_dump(mode='json')
+    if design['research'] is None:design.pop('research')
     # Preserve the old public grammar byte-for-byte when no details are used.
     for voice in design['voices']:
         if not voice['amp_details']:voice.pop('amp_details')
@@ -239,6 +242,7 @@ def compile_design(reg,raw,contract=None):
             'Controller sources do not configure global CC mapping or prove physical sweep. Auto wah uses a shared A voicing; inactive scenes use bypassed B.',
             'Edit buffer only. No Store, automatic Undo or proof of a matching sound.'])
     if dyna is not None:result['dynacab']=dynacab_build.choice(dyna)
+    if d.research is not None:result['rig_evidence']=rig_research.report(d.research)
     if details:result['amp_details']=details
     if any(n!=8 for n in drive_ordinals):
         result['drive_ordinals']=drive_ordinals
@@ -278,7 +282,7 @@ def reference(reg):
             + ([] if official33_scope.controllers(reg.firmware,getattr(reg,'hardware_variant',None)) else ['new controller bindings'])))
 
 
-SYSTEM='''Design a playable Axe-Fx III AMP/CAB preset using the supplied exact catalog.
+SYSTEM=rig_research.SYSTEM+'\n'+'''Design a playable Axe-Fx III AMP/CAB preset using the supplied exact catalog.
 Cabinet sources are distinct. Legacy IRs use bank/slot. A qualified Dyna-Cab
 uses source="dynacab", cabinet, microphone, position (0 Cap to10 Edge) and
 distance_cm (0..24), no bank/slot or invented native numbers. Read dynacab.available.

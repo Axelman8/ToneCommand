@@ -1,11 +1,17 @@
 {
   "schema": 1,
   "catalog_version": "1.6.2-lang.2",
-  "catalog_sha256": "a8179a605c7895494d1cf2bb97efecd02accd8895de620ac988789aea3f73cf9",
+  "catalog_sha256": "2ddf0e87a9fce241ff89c81044abf0362bbe4569718418ac01fe635ffd99dc9e",
   "locale": "nl",
   "name": "Nederlands",
   "coverage": "Core request, Settings and navigation labels; untranslated and protected text stays English.",
   "translations": {
+    "Rig references and adaptations": "Rigbronnen en aanpassingen",
+    "Amplifier basis": "Versterkerbasis",
+    "Cabinet adaptation": "Cabinetaanpassing",
+    "Microphone adaptation": "Microfoonaanpassing",
+    "Effects adaptation": "Effectaanpassing",
+    "Uncertain / interpreted: ": "Onzeker / geïnterpreteerd: ",
     "Microphone position: {{value}}/10": "Microfoonpositie: {{value}}/10",
     "Microphone distance: {{value}} cm": "Microfoonafstand: {{value}} cm",
     "Automatic": "Automatisch",

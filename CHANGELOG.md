@@ -4,6 +4,16 @@ Notable changes to ToneCommand. Dates are UTC.
 
 ## Unreleased
 
+### Source-grounded Axe-Fx III planning
+- Reuse a reviewed, cited equipment-reference catalogue automatically for
+  matching plain-text requests. Seed the Master of Puppets reference with
+  engineering interviews, published uncertainty and manufacturer wah context.
+- Separate reported gear from the AI's Amp/Cab/microphone/effect adaptations in
+  normal PLAN/REVIEW. Freeze evidence across Review/SEND and reject invented
+  citations. Preserve ordinary unmatched requests and controller choice.
+- This is reviewed-library reuse, not live web search, song/audio retrieval,
+  an exact recording match or extra device/write/Store permission.
+
 ### Shared-A Dyna-Cab build integration
 - Keep automatic, Factory IR, User IR and native Dyna-Cab choices distinct in
   the normal request flow. Expose the measured58-cabinet/four-microphone roster

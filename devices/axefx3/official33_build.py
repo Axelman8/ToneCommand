@@ -385,6 +385,8 @@ class Reviews:
         if any(checked[k]!=plan[k] for k in ('name','amp_ordinals','cab_choices','required_route',
                                             'musical_rules','musical_contract')):
             raise ValueError('Design differs from the current catalog')
+        if checked.get('rig_evidence')!=plan.get('rig_evidence'):
+            raise ValueError('Rig evidence changed since planning; generate a fresh proposal')
         now=snapshot(dev);prepare_base(now)
         if not same(now,initial) or not same(snapshot(dev),now):raise ValueError('State changed during planning')
         ops=operations(checked,now);token=secrets.token_urlsafe(32)

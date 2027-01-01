@@ -143,7 +143,7 @@ def prepare(ask,prompt,reference,count,turn,*,request_text=None,musical_rules=''
     facts=json.loads(reference)
     reference=json.dumps({key:facts[key] for key in ('firmware','scene_counts','amp_channels',
         'drive_executable','compressor_executable','geq_executable','wah_controller','route',
-        'effect_catalog','output_level_db','amp_level_db_max','musical_rules') if key in facts})
+        'effect_catalog','output_level_db','amp_level_db_max','musical_rules','rig_reference') if key in facts})
     shape=design_dialogue.schema(Brief.model_json_schema())
     failures=[]
     def check(raw):

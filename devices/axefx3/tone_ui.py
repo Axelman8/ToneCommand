@@ -18,7 +18,7 @@ from . import audio_measurements, request_intake, design_dialogue,wah_voicing,sc
 from .audio_measurements import Measurements
 from . import beta5_core, beta5_core_plan
 from . import official33_build,official33_plan
-from . import official33_scope,dynacab_build
+from . import official33_scope,dynacab_build,rig_research
 from . import expression_choices,official_store
 from . import official33_quality,existing_reference
 from . import existing_review,existing_ui
@@ -478,9 +478,11 @@ def register(app, host):
                         body=body.model_copy(update=dict(scenes=counts[0]))
                 initial=engine.snapshot(dev);engine.prepare_base(initial)
                 if initial['preset'][0]!=body.expected_preset:raise ValueError('Target changed; regenerate')
+                rig_reference=rig_research.match(body.prompt) if official else None
                 intake=dict(ready=True,scenes=body.scenes,questions=[],message='Bounded official guitar route' if official else 'One-scene Beta5 core')
                 binding=dict(request=body.model_dump(exclude={'dialogue_token','answers'}),
                     variant=initial['variant'],firmware=initial['firmware'],catalogs=initial.get('catalogs',sorted((b,o,n) for (b,o),n in dev.reg.cab_catalog.names.items())))
+                if rig_reference:binding['rig_reference']=(rig_reference['reference_id'],rig_reference['catalogue_sha256'])
                 turn=conversations.begin(body.dialogue_token,body.answers,binding,dev,'amp','plan',engine.digest(initial))
             acquired=host._settings_lock.acquire(blocking=False)
             if not acquired:raise HTTPException(423,'AI settings are in use')
@@ -499,6 +501,15 @@ def register(app, host):
                     raise ValueError('Shared musical rules changed during planning; generate a fresh proposal')
                 if official and len(compiled['scenes'])!=body.scenes:
                     raise ValueError('Provide the requested scene count or ask a clarification; do not omit scenes')
+                if official:
+                    evidence=compiled.get('rig_evidence')
+                    if rig_reference:
+                        if not evidence or evidence['reference_id']!=rig_reference['reference_id']:
+                            message='Use the selected reviewed rig reference and disclose the live-device adaptations'
+                            failures.append(message);raise ValueError(message)
+                        if evidence['catalogue_sha256']!=rig_reference['catalogue_sha256']:
+                            raise ValueError('Rig reference catalogue changed during planning; generate a fresh proposal')
+                    elif evidence:raise ValueError('No reviewed rig reference matched this request; do not invent research')
                 if official and body.cabinet_source!='auto':
                     for voice in compiled['design']['voices']:
                         cab=voice['cab'];is_dyna=cab.get('source')=='dynacab'
@@ -520,6 +531,7 @@ def register(app, host):
             if body.audio_reference:
                 context+='\nUser supplied local measurements, not hearing or an isolated guitar: '+body.audio_reference.model_dump_json()
             reference=grammar.reference(dev.reg);musical_rules=''
+            if rig_reference:reference=json.dumps(dict(json.loads(reference),rig_reference=rig_reference),ensure_ascii=False)
             if official and body.cabinet_source!='auto':
                 data=json.loads(reference)
                 data['cabinet_source_preference']=body.cabinet_source

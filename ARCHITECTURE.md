@@ -1,5 +1,19 @@
 # Architecture
 
+## Reviewed rig evidence in the normal FX3 plan, 1 January2027
+
+`rig_research.py` uses the existing grounding envelope for a small reviewed
+data catalogue. The host matches artist/work aliases and supplies cited claims
+to the musical brief and design passes. The AI returns only a known reference,
+known source ids and disclosed live-device adaptations; this is not live web
+search, music retrieval or hardware authority. Unknown references remain honest
+interpretations. `compile_design` derives fresh provenance and fingerprints it;
+normal Review and SEND reject source drift. PLAN/REVIEW use one collapsed
+source/adaptation disclosure, not a new family editor. The existing typed
+writer, Dyna scope, controller choices and separate Store path are unchanged.
+`server.py` remains9,510 lines. Runtime/launcher hashes include the evidence
+catalogue; no endpoint or broad exception is added.
+
 ## Shared-A Dyna-Cab builder, 1 January2027
 
 `dynacab_build.py` defines a closed, physical-unit source alternative to the

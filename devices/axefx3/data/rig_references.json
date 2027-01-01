@@ -1,0 +1,33 @@
+{
+  "schema_version": 1,
+  "device": "Axe-Fx III; evidence metadata only",
+  "source": "Reviewed engineering interviews and manufacturer documentation, 2027-01-01",
+  "generated_by": "Reviewed rig-reference catalogue, not an audio or preset extractor",
+  "keyed_by": "Reference id, source id and claim id",
+  "content": "Short equipment facts, uncertainty and provenance; never device commands",
+  "warning": "Sources do not prove a tone match or authorize settings. No music, transcript or preset is downloaded.",
+  "references": {
+    "metallica-master-of-puppets-1986": {
+      "artist": "Metallica",
+      "work": "Master of Puppets",
+      "year": 1986,
+      "artist_aliases": ["Metallica"],
+      "work_aliases": ["Master of Puppets", "MOP"],
+      "sources": [
+        {"id": "mix-interview", "title": "MIX: Classic Track, Master of Puppets", "url": "https://www.mixonline.com/recording/classic-tracks/classic-track-master-of-puppets-metallica", "kind": "engineer_interview"},
+        {"id": "musicradar-interview", "title": "MusicRadar: Flemming Rasmussen on Master of Puppets", "url": "https://www.musicradar.com/artists/producers-engineers/all-the-albums-i-did-with-metallica-were-recorded-on-24-track-analogue-tape-theres-not-a-computer-in-sight-how-flemming-rasmussen-produced-metallicas-classic-master-of-puppets", "kind": "reported_interview"},
+        {"id": "mixdown-analysis", "title": "Mixdown: Master of Puppets recording notes and adaptation", "url": "https://mixdownmag.com.au/features/how-to-get-the-metallica-master-of-puppets-tone/", "kind": "secondary_analysis"},
+        {"id": "dunlop-wah", "title": "Dunlop: Kirk Hammett Cry Baby Wah", "url": "https://www.jimdunlop.com/kirk-hammett-cry-baby-wah/", "kind": "manufacturer"}
+      ],
+      "claims": [
+        {"id": "amp-basis", "source_ids": ["musicradar-interview", "mixdown-analysis"], "category": "amp", "certainty": "reported", "text": "The reported high-gain basis is Mesa/Boogie Mark IIC+, with accounts describing Marshall power amplification and Marshall 4x12 cabinets."},
+        {"id": "recording-eq", "source_ids": ["mix-interview"], "category": "eq", "certainty": "reported", "text": "The engineer describes SM57 microphones and Aphex EQ in an amplifier insert. This supports deliberate EQ shaping, not a claim that a particular drive pedal created the rhythm tone."},
+        {"id": "layered-width", "source_ids": ["mix-interview"], "category": "production", "certainty": "reported", "text": "Rhythm width and density came from multiple separately played guitar tracks. One serial live preset cannot reproduce those separate performances."},
+        {"id": "ambience", "source_ids": ["mix-interview"], "category": "effects", "certainty": "reported", "text": "The production favoured a dry, direct presentation with recorded room ambience. Added live delay or reverb must be identified as an adaptation, not copied album settings."},
+        {"id": "cab-mic-uncertainty", "source_ids": ["mixdown-analysis"], "category": "cabinet", "certainty": "uncertain", "text": "The exact cabinet/speaker selection is not established consistently. A single Dyna cabinet and generic Dynamic microphone are practical approximations, not an authenticated speaker and SM57 combination."},
+        {"id": "clean-and-values", "source_ids": ["mixdown-analysis"], "category": "settings", "certainty": "uncertain", "text": "Published session-note interpretations are starting points, not verified Fractal parameter values. Clean/intro voicing, precise cuts and scene balancing still need a disclosed interpretation."},
+        {"id": "wah-adaptation", "source_ids": ["dunlop-wah"], "category": "wah", "certainty": "manufacturer", "text": "The signature Cry Baby is based on Hammett's rack-wah settings. It does not establish a specific 1986 pedal or album passage. Fractal Cry Babe is a requested live-style approximation, not an exact KH95 model."}
+      ]
+    }
+  }
+}
