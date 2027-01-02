@@ -1,5 +1,16 @@
 # Architecture
 
+## Shared measured-effects caller,2January2027
+
+`MeasuredEffectsSettingsWriter` is a separate exclusive caller for the26
+already measured table rows across eight families, with at most three scalar
+settings per proposal and at the component boundary. No table row, fixture,
+identity, range, dependency, transport or existing scope is widened. The
+normal shared planner bridge and preserving writer remain responsible for
+fresh context, all-or-none review, exact one-use SETs and stop-on-uncertainty.
+No new screen, route, default permission, insertion or Store. `server.py`
+remains9,472 lines. Native acceptance is separate from simulator tests.
+
 ## Separate measured guitar-settings caller,1 January2027
 
 `GuitarSettingsWriter` is an exact caller tag inheriting the existing preserving

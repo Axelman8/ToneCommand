@@ -63,6 +63,7 @@ class BatchReview:
 
 class BatchSettingsWriter(SettingsWriter):
     """Same exact SET boundary; no app activation or second MIDI owner."""
+    LIMIT = MAX_SETTINGS
 
     def review_setting(self, edit):
         with self._lock:
@@ -72,9 +73,9 @@ class BatchSettingsWriter(SettingsWriter):
     def review_settings(self, edits):
         with self._lock:
             self._batch_review, self._review = None, None
-            if (type(edits) is not tuple or not 1 <= len(edits) <= MAX_SETTINGS
+            if (type(edits) is not tuple or not 1 <= len(edits) <= self.LIMIT
                     or any(type(edit) is not SettingEdit for edit in edits)):
-                raise ValueError('One to eight exact immutable SettingEdit objects required')
+                raise ValueError('A bounded tuple of exact immutable SettingEdit objects required')
             checked = tuple(SettingEdit(e.preset, e.family, e.param_id, e.value) for e in edits)
             if (len({e.preset for e in checked}) != 1
                     or len({(e.family, e.param_id) for e in checked}) != len(checked)):
