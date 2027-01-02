@@ -1,9 +1,9 @@
 # Experimental MK1 text-to-preset test
 
-**Current named package: Unofficial MK1 test1, based on TC1.6.11.**
+**Current named package: Unofficial MK1 test2, based on TC1.6.11.**
 Read [MK1-PACKAGE-20270102.md](MK1-PACKAGE-20270102.md) first. This refresh
-packages the last completed integration d4135af, not the unfinished Dyna-Cab C
-consumer candidate. MK2 features are included as source, not enabled on MK1.
+packages completed shared integration f4077f4, including the latest Dyna-Cab C
+caller. MK2-only features are included as source, not enabled on MK1.
 For Git/VS Code development see [MK1-DEVELOPMENT.md](MK1-DEVELOPMENT.md).
 Old release ZIPs remain historical; extract this package to a NEW directory.
 **Historical downloads:** October packages retain their original scope and

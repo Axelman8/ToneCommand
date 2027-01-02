@@ -1,12 +1,37 @@
 # Architecture
 
-## Unofficial MK1 distribution refresh,2 January2027
+## Unofficial MK1 distribution refresh2,2 January2027
+
+Refresh the existing two-entry-point package on completed shared integration
+f4077f4, including the measured Dyna-Cab request caller as source only. The
+MK1 trial still imports its own closed device boundary, not the MK2 writer.
+No native codec, firmware qualification, capability, endpoint or MK1 write
+permission is added. Both manifest versions match test.2; guides distinguish
+the available one-scene MK1 trial from MK2-only Dyna-Cab acceptance.
+`server.py` has9,517 lines. Package1 remains an immutable historical download.
+
+## Earlier unofficial MK1 distribution refresh,2 January2027
 
 The existing named-source package builder now emits both independent launcher
 manifests. The read-only manifest records the source inventory; the AI verifier
 also covers that read-only manifest. No native codec, firmware qualification,
 capability, endpoint or source-write permission changes. The new VS Code tasks
-use the package launchers, not the generic server. `server.py` remains9,510 lines.
+use the package launchers, not the generic server. At that checkpoint,
+`server.py` had9,510 lines.
+
+## Native Dyna-Cab shared request caller,2 January2027
+
+Port the small public request caller while retaining the existing full FX3
+workspace, saved Codex account/model, source fingerprints, origin hardening and
+New Request controls. Up to four exact native Cab1/A/IR1 settings or one
+separate explicit mode change reuse the shared preserving batch and native
+writers. The compact source selector stays in the existing request screen;
+unsupported Factory/User IR selection clarifies before AI, never an IR fallback.
+Only the existing private map's pure measured_catalog() adapter is added;
+native frames/scales are unchanged. No default activation, other slot/channel,
+level, bypass, routing, controller or Store permission. Separate public and
+consuming-provider/native/browser acceptance records are required. Current
+`server.py` has9,517 lines. See docs/AFX3-DYNACAB-REQUESTS.md.
 
 ## Reviewed rig evidence in the normal FX3 plan, 1 January2027
 
