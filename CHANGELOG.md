@@ -4,6 +4,15 @@ Notable changes to ToneCommand. Dates are UTC.
 
 ## Unreleased
 
+### Native Dyna-Cab shared request caller
+- Integrate the bounded public request/Review/Confirm/SEND caller without
+  replacing the existing full FX3 workspace or saved planner. Reuse shared
+  native/batch preservation for up to four exact Cab1/A/IR1 settings or one
+  separate explicit mode change. Distinguish Factory IR/User IR/Dyna-Cab;
+  unsupported source selection clarifies, never falls back to a named IR.
+- Preserve existing private origin protection, new-request controls, language
+  keys and default writer settings. No Store or new default write permission.
+
 ### Upstream 1.6.11 integration
 - Incorporate the reviewed upstream release and site/version metadata while
   retaining the unofficial FX3 build, Dyna-Cab and reviewed-source features.

@@ -11,6 +11,7 @@ from types import MappingProxyType
 from fm9 import protocol as shared
 from . import readonly_protocol as protocol
 from .settings_map import FIRMWARE, IDENTITY_SHA256, Fixture
+from .dynacab_intent import CabinetEntry, CatalogContext, DynaCabCatalog
 
 
 CACHE_SHA256 = '98af8a096c0a1ce5376e515d64f42688aff88b7902102c44ff6680fec3e6989b'
@@ -37,6 +38,15 @@ DISPLAY_NUMBERS = (
     32,34,37,38,41,43,42,48,
 )
 MICROPHONES = ('Condenser', 'Ribbon', 'Dynamic 1', 'Dynamic 2')
+
+
+def measured_catalog():
+    """Return the recorded inventory as metadata, never native write approval."""
+    return DynaCabCatalog(
+        CatalogContext('axe-fx-iii', 'mk2', FIRMWARE),
+        'docs/AFX3-DYNACAB-NATIVE.md; Axe-Edit1.15.09; ' + CACHE_SHA256,
+        tuple(CabinetEntry(name, MICROPHONES) for name in CABINETS),
+    )
 
 
 def cabinet_ordinal(name):

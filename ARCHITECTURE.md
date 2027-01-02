@@ -1,5 +1,19 @@
 # Architecture
 
+## Native Dyna-Cab shared request caller,2 January2027
+
+Port the small public request caller while retaining the existing full FX3
+workspace, saved Codex account/model, source fingerprints, origin hardening and
+New Request controls. Up to four exact native Cab1/A/IR1 settings or one
+separate explicit mode change reuse the shared preserving batch and native
+writers. The compact source selector stays in the existing request screen;
+unsupported Factory/User IR selection clarifies before AI, never an IR fallback.
+Only the existing private map's pure measured_catalog() adapter is added;
+native frames/scales are unchanged. No default activation, other slot/channel,
+level, bypass, routing, controller or Store permission. Separate public and
+consuming-provider/native/browser acceptance records are required. Current
+`server.py` has9,517 lines. See docs/AFX3-DYNACAB-REQUESTS.md.
+
 ## Reviewed rig evidence in the normal FX3 plan, 1 January2027
 
 `rig_research.py` uses the existing grounding envelope for a small reviewed
