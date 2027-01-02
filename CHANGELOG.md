@@ -4,6 +4,11 @@ Notable changes to ToneCommand. Dates are UTC.
 
 ## Unreleased
 
+- Add a read-only Axe-Fx III effect-coverage ledger separating43 physical
+  families, shared registry candidates, measured settings and caller scope.
+  Retain exact profile/context evidence and unknown native parameter totals;
+  no new hardware rights, route, family screen or implicit MK1 promotion.
+
 ## 1.6.11 (2027-01-01)
 
 ### Measured guitar-settings batch caller

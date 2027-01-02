@@ -1,5 +1,15 @@
 # Architecture
 
+## Evidence-separated effect coverage,2January2027
+
+`devices/axefx3/effect_coverage.py` describes43 physical families and the existing
+measured settings table without importing a device or granting execution.
+`tools/axefx3_effect_coverage.py` adds the shared registry's candidate counts,
+explicitly not native addresses/scales. Profile-qualified component records,
+caller declarations and current-state eligibility stay distinct. Complete
+builder scope and unknown native parameter totals are not guessed. No HTTP,
+transport, permission or app default changes. `server.py` remains9,472 lines.
+
 ## Separate measured guitar-settings caller,1 January2027
 
 `GuitarSettingsWriter` is an exact caller tag inheriting the existing preserving
