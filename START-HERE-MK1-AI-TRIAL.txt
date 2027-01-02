@@ -1,5 +1,11 @@
 Unofficial ToneCommand MK1 experimental AI builder
 
+UPDATED PACKAGE: 1.6.11-fx3.5-mk1-test.1, based on completed TC1.6.11 source.
+Read docs/MK1-PACKAGE-20270102.md for current scope, scenarios and feedback.
+Open MK1-Package.code-workspace for package-specific VS Code tasks.
+For read-only firmware/report checks use Start-MK1.cmd in this SAME package.
+Newer firmware is not automatically admitted for experimental writes.
+
 This is NOT the previous read-only test and NOT a production MK1 release.
 Use a NEW folder. Do not overwrite your old TC checkout or change its guard.
 

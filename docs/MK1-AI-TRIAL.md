@@ -1,9 +1,14 @@
 # Experimental MK1 text-to-preset test
 
-**Historical named-package instructions.** Current MK1/MK2 source development
-uses one maintained branch and `ToneCommand.cmd`; see
-[MK1-DEVELOPMENT.md](MK1-DEVELOPMENT.md). Old release ZIPs retain their original
-version, source and limited model scope. Do not install over your working clone.
+**Current named package: Unofficial MK1 test1, based on TC1.6.11.**
+Read [MK1-PACKAGE-20270102.md](MK1-PACKAGE-20270102.md) first. This refresh
+packages the last completed integration d4135af, not the unfinished Dyna-Cab C
+consumer candidate. MK2 features are included as source, not enabled on MK1.
+For Git/VS Code development see [MK1-DEVELOPMENT.md](MK1-DEVELOPMENT.md).
+Old release ZIPs remain historical; extract this package to a NEW directory.
+**Historical downloads:** October packages retain their original scope and
+must not be treated as this release. Use the current package guide above or
+MK1-DEVELOPMENT.md for source development; no old guard is bypassed.
 New test source is branded Unofficial FX3; report fork problems to
 [Axelman8/ToneCommand](https://github.com/Axelman8/ToneCommand/issues).
 

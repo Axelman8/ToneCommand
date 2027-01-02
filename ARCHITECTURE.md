@@ -1,5 +1,13 @@
 # Architecture
 
+## Unofficial MK1 distribution refresh,2 January2027
+
+The existing named-source package builder now emits both independent launcher
+manifests. The read-only manifest records the source inventory; the AI verifier
+also covers that read-only manifest. No native codec, firmware qualification,
+capability, endpoint or source-write permission changes. The new VS Code tasks
+use the package launchers, not the generic server. `server.py` remains9,510 lines.
+
 ## Reviewed rig evidence in the normal FX3 plan, 1 January2027
 
 `rig_research.py` uses the existing grounding envelope for a small reviewed

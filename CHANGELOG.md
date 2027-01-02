@@ -4,6 +4,13 @@ Notable changes to ToneCommand. Dates are UTC.
 
 ## Unreleased
 
+### Unofficial MK1 package1 on TC1.6.11
+- Refresh the immutable test download from completed integration d4135af.
+  Bundle separate read-only and experimental AI integrity manifests, English
+  scenarios and a package-specific VS Code workspace. Preserve the exact MK1
+  firmware gate, output boundary and no-Store/NAM policy. Pending Dyna-Cab C
+  consumer changes and MK2-only capabilities are not promoted to MK1.
+
 ### Upstream 1.6.11 integration
 - Incorporate the reviewed upstream release and site/version metadata while
   retaining the unofficial FX3 build, Dyna-Cab and reviewed-source features.

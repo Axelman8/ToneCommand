@@ -7,6 +7,7 @@ import subprocess
 import zipfile
 
 from tools.mk1_ai_trial import VERSION
+from tools.mk1_tester import VERSION as READONLY_VERSION
 from tools.release_audit import inspect_blob
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -32,6 +33,10 @@ def build(destination=None):
         'docs/MK1-AI-TRIAL.md', 'tests/test_mk1_ai_trial.py'}
     if not required <= files.keys():
         raise ValueError('Incomplete trial source')
+    readonly = dict(version=READONLY_VERSION, source_commit=revision, read_only=True,
+        mk1_hardware_accepted=False,
+        files={name: hashlib.sha256(data).hexdigest() for name, data in sorted(files.items())})
+    files['MK1-PACKAGE.json'] = json.dumps(readonly, indent=2).encode('utf-8')
     manifest = dict(version=VERSION, source_commit=revision, experimental=True,
         mk1_hardware_accepted=False, permanent_storage=False,
         files={name: hashlib.sha256(data).hexdigest() for name, data in sorted(files.items())})

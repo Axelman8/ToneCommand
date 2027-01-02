@@ -27,7 +27,7 @@ from fm9 import ai_settings, planner
 from devices.axefx3 import mk1_trial as trial
 
 ROOT = Path(__file__).resolve().parents[1]
-VERSION = '1.5.16-fx3.4-mk1-ai-trial.1'
+VERSION = '1.6.11-fx3.5-mk1-test.1'
 
 
 def verify_package(root=ROOT):

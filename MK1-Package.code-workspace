@@ -1,0 +1,10 @@
+{
+  "folders": [{"path": "."}],
+  "settings": {"python.defaultInterpreterPath": "${workspaceFolder}/.venv/Scripts/python.exe"},
+  "tasks": {"version": "2.0.0", "tasks": [
+    {"label": "MK1 package: install and check", "type": "shell", "command": ".\\Install-MK1-AI-Trial.cmd", "problemMatcher": []},
+    {"label": "MK1 package: read-only report", "type": "shell", "command": ".\\Start-MK1.cmd", "problemMatcher": []},
+    {"label": "MK1 package: experimental AI builder", "type": "shell", "command": ".\\Start-MK1-AI-Trial.cmd", "problemMatcher": []},
+    {"label": "MK1 package: offline scenarios", "type": "shell", "command": ".\\.venv\\Scripts\\python.exe -m pytest tests/test_mk1_ai_trial.py tests/test_mk1_tester.py tests/test_mk1_package_refresh.py -q", "options": {"env": {"TONECOMMAND_SIM": "1"}}, "problemMatcher": []}
+  ]}
+}
