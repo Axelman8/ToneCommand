@@ -4,6 +4,12 @@ Notable changes to ToneCommand. Dates are UTC.
 
 ## Unreleased
 
+- Add a separate exclusive measured-effects AI caller for up to three settings
+  across all eight existing measured component families. Include Phaser,
+  Compressor and GEQ without changing old scopes, native rows, fixture or
+  firmware restrictions. Reuse shared Review/Confirm/SEND and preserving writer;
+  cap this component at three, no model/bypass/level/controller/Store writes.
+
 ## 1.6.11 (2027-01-01)
 
 ### Measured guitar-settings batch caller
